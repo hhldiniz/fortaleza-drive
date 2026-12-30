@@ -1,0 +1,124 @@
+# Fotos de referência
+
+As cores e os tipos de fachada destes prédios foram conferidos, a olho, em fotos do Wikimedia Commons. As fotos não são distribuídas com o jogo.
+
+Autores: Joelkaula (78), GLandovsky (27), Fronteira (2), Ivan Stesso (2), Esquilo (2), Lyssuel Calvet from São Luis, Brasil (1), Amancio do Compromisso (1), handerson1755 (1), Paul R. Burley (1), W26 (1).
+
+| Prédio | Foto | Autor | Licença |
+|---|---|---|---|
+| Correios | [Agência Central dos Correios em Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Ag%C3%AAncia_Central_dos_Correios_em_Fortaleza_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Antiga Escola Normal | [Antiga Escola Normal 02.jpg](https://commons.wikimedia.org/wiki/File:Antiga_Escola_Normal_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Antiga Alfândega (Caixa Cultural) | [Antiga alfândega de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Antiga_alf%C3%A2ndega_de_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Antigo Colégio das Doroteias | [Antigo Colégio Doroteias 01.jpg](https://commons.wikimedia.org/wiki/File:Antigo_Col%C3%A9gio_Doroteias_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Arquivo Público do Ceará | [Arquivo Público CE 02.jpg](https://commons.wikimedia.org/wiki/File:Arquivo_P%C3%BAblico_CE_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Torre areia da Volta da Jurema | [Avenida Beira Mar (Fortaleza) 19.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_19.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Blue Tree Towers | [Avenida Beira Mar (Fortaleza) 34.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_34.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Edifício Solar Volta da Jurema, Torre marrom da Volta da Jurema, Torre tijolo e branca | [Avenida Beira Mar (Fortaleza) 36.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_36.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hotel Beira Mar | [Avenida Beira Mar (Fortaleza) 41.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_41.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Edifício Solar da Praia | [Avenida Beira Mar (Fortaleza) 42.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_42.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre de granito marrom, Torre branca e preta | [Avenida Beira Mar (Fortaleza) 46.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_46.jpg) | Joelkaula | CC BY-SA 4.0 |
+| One Residencial | [Avenida Beira Mar (Fortaleza) 49.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_49.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hotel Golden Fortaleza | [Avenida Beira Mar (Fortaleza) 51.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_51.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre branca curva da Beira-Mar | [Avenida Beira Mar (Fortaleza) 52.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_52.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre dupla branca de vidro azul | [Avenida Beira Mar (Fortaleza) 54.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_54.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Prédio branco e verde | [Avenida Beira Mar (Fortaleza) 56.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_56.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre branca de lateral verde-água | [Avenida Beira Mar (Fortaleza) 57.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_57.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre areia do Mucuripe | [Avenida Beira Mar (Fortaleza) 59.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_59.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Sobrado cor de telha | [Avenida Beira Mar (Fortaleza) 64.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_64.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hotel Sonata de Iracema | [Avenida Beira Mar (Fortaleza) 67.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_67.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre de tijolo do Jardim Japonês | [Avenida Beira Mar com Rua José Napoleão, Meireles, Fortaleza, setembro de 2023 (2).jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_com_Rua_Jos%C3%A9_Napole%C3%A3o,_Meireles,_Fortaleza,_setembro_de_2023_%282%29.jpg) | Fronteira | CC BY-SA 4.0 |
+| Torre bordô da Abolição | [Avenida da Abolição 02.jpg](https://commons.wikimedia.org/wiki/File:Avenida_da_Aboli%C3%A7%C3%A3o_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| BS Design Corporate Towers | [BS Design Corporate Towers 03.jpg](https://commons.wikimedia.org/wiki/File:BS_Design_Corporate_Towers_03.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Banco Central | [Banco Central do Brasil de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Banco_Central_do_Brasil_de_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Banco Frota Gentil | [Banco Frota & Gentil 01.jpg](https://commons.wikimedia.org/wiki/File:Banco_Frota_%26_Gentil_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Sobrado roxo do Dragão do Mar, Sobrado amarelo do Dragão do Mar, Sobrado rosa do Dragão do Mar, Sobrado ocre do Dragão do Mar | [Bares perto do Centro Cultural Dragão do Mar.jpg](https://commons.wikimedia.org/wiki/File:Bares_perto_do_Centro_Cultural_Drag%C3%A3o_do_Mar.jpg) | Lyssuel Calvet from São Luis, Brasil | CC BY 2.0 |
+| Biblioteca Estadual do Ceará | [Biblioteca Estadual do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Biblioteca_Estadual_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Muros da antiga Casa de Detenção | [Casa de Detenção 01.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Deten%C3%A7%C3%A3o_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Muros da antiga Casa de Detenção | [Casa de Detenção 02.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Deten%C3%A7%C3%A3o_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Casa de Juvenal Galeno | [Casa de Juvenal Galeno 01.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Juvenal_Galeno_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Center Um | [Center Um Shopping 03.jpg](https://commons.wikimedia.org/wiki/File:Center_Um_Shopping_03.jpg) | Amancio do Compromisso | CC BY 4.0 |
+| Centro Cultural Banco do Nordeste | [Centro Cultural Banco do Nordeste 02.jpg](https://commons.wikimedia.org/wiki/File:Centro_Cultural_Banco_do_Nordeste_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centro Cultural Belchior | [Centro Cultural Belchior 01.jpg](https://commons.wikimedia.org/wiki/File:Centro_Cultural_Belchior_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centro de Turismo (Antiga Cadeia Pública) | [Centro de Turismo do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Turismo_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Chalé da RFFSA | [Chalé RFFSA 01.jpg](https://commons.wikimedia.org/wiki/File:Chal%C3%A9_RFFSA_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Galpão da Estação das Artes | [Chalé RFFSA 02.jpg](https://commons.wikimedia.org/wiki/File:Chal%C3%A9_RFFSA_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Edifício e Cineteatro São Luiz | [Cinema São Luiz. Ph Ivan Stesso.jpg](https://commons.wikimedia.org/wiki/File:Cinema_S%C3%A3o_Luiz._Ph_Ivan_Stesso.jpg) | Ivan Stesso | CC BY-SA 4.0 |
+| Colégio Justiniano de Serpa | [Colégio Estadual Justiniano de Serpa 01.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Estadual_Justiniano_de_Serpa_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Colégio Justiniano de Serpa | [Colégio Estadual Justiniano de Serpa 02.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Estadual_Justiniano_de_Serpa_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Colégio da Imaculada Conceição | [Colégio da Imaculada Conceição 02.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_da_Imaculada_Concei%C3%A7%C3%A3o_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centro de Design do Ceará | [Complexo Cultural Estação das Artes 01.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Cultural_Esta%C3%A7%C3%A3o_das_Artes_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Palácio da Abolição | [Complexo Palácio da Abolição CE 01.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Mausoléu Castelo Branco | [Complexo Palácio da Abolição CE 02.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Antigo prédio da Contax | [Contax Site Nascente - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Contax_Site_Nascente_-_panoramio.jpg) | handerson1755 | CC BY-SA 3.0 |
+| Edifício Antônio Gomes Guimarães | [Edifício Antonio Gomes Guimarães 01.jpg](https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Antonio_Gomes_Guimar%C3%A3es_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Escola Jesus, Maria e José | [Escola Jesus, Maria e José - Fortaleza CE 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_Jesus,_Maria_e_Jos%C3%A9_-_Fortaleza_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Escola de Gastronomia e Hotelaria do Ceará | [Escola de Gastronomia e Hotelaria do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_de_Gastronomia_e_Hotelaria_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Estação João Felipe | [Estação ferroviária João Felipe 01.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_ferrovi%C3%A1ria_Jo%C3%A3o_Felipe_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Estoril | [Estoril em Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Estoril_em_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Fortaleza de Nossa Senhora da Assunção | [Fortaleza Nossa Senhora da Assunção 02.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_Nossa_Senhora_da_Assun%C3%A7%C3%A3o_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Quartel da 10ª Região Militar | [Fortaleza de Nossa Senhora da Assunção 01.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_de_Nossa_Senhora_da_Assun%C3%A7%C3%A3o_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Estação das Artes (galpões) | [Galpões RFFSA - Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Galp%C3%B5es_RFFSA_-_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Hospital Geral César Cals | [Hospital Cesar Cals 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Cesar_Cals_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hospital Cura d'Ars | [Hospital Cura d'Ars 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Cura_d%27Ars_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre laranja e preta, Hotel Bourbon, Torre estreita cor de tijolo, Torre escura com frisos creme, Torre branca atrás do Bourbon, Torre tijolo e branca | [Hotels in Fortaleza.jpg](https://commons.wikimedia.org/wiki/File:Hotels_in_Fortaleza.jpg) | Esquilo | CC BY-SA 3.0 |
+| Hub Cultural Porto Dragão | [Hub Cultural Porto Dragão 01.jpg](https://commons.wikimedia.org/wiki/File:Hub_Cultural_Porto_Drag%C3%A3o_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de Cristo Rei (conjunto) | [Igreja de Cristo Rei 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Cristo_Rei_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de Cristo Rei, Igreja de Cristo Rei (torre) | [Igreja de Cristo Rei 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Cristo_Rei_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja do Patrocínio, Igreja do Patrocínio (torre) | [Igreja de Nossa Senhora do Patrocínio 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_do_Patroc%C3%ADnio_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Prédio de brises na Praça José de Alencar | [Igreja de Nossa Senhora do Patrocínio 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_do_Patroc%C3%ADnio_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de Santa Luzia, Igreja de Santa Luzia (torre) | [Igreja de Santa Luzia - Meireles.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Santa_Luzia_-_Meireles.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de São Pedro Apóstolo | [Igreja de São Pedro Apóstolo 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_Ap%C3%B3stolo_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de São Pedro Apóstolo (torre) | [Igreja de São Pedro Apóstolo 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_Ap%C3%B3stolo_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de São Pedro dos Pescadores | [Igreja de São Pedro dos Pescadores 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_dos_Pescadores_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja do Pequeno Grande | [Igreja do Pequeno Grande 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Pequeno_Grande_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja do Rosário | [Igreja do Rosário - Fortaleza CE.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Ros%C3%A1rio_-_Fortaleza_CE.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Igreja do Rosário (torre) | [Igreja do Rosário de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Ros%C3%A1rio_de_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Instituto Doutor José Frota | [Instituto Doutor José Frota - IJF 01.jpg](https://commons.wikimedia.org/wiki/File:Instituto_Doutor_Jos%C3%A9_Frota_-_IJF_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Lord Hotel | [Lord Hotel em Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Lord_Hotel_em_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| MIS – prédio anexo | [MIS-CE - Casa de Fausto Cabral 01.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| MIS – Casarão de Fausto Cabral | [MIS-CE - Casa de Fausto Cabral 02.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Casarão dos Fabricantes | [Mercado Central Fortaleza 7550 01.jpg](https://commons.wikimedia.org/wiki/File:Mercado_Central_Fortaleza_7550_01.jpg) | Paul R. Burley | CC BY-SA 4.0 |
+| Mercado Central | [Mercado Central de Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Mercado_Central_de_Fortaleza_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Mercado dos Pinhões, Mercado dos Pinhões (vão central) | [Mercado dos Pinhões 01.jpg](https://commons.wikimedia.org/wiki/File:Mercado_dos_Pinh%C3%B5es_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Museu da Indústria | [Museu da Indústria 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_da_Ind%C3%BAstria_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Museu do Ceará | [Museu do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_do_Cear%C3%A1_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Nordeste Palace Hotel | [Nordeste Palace Hotel 02.jpg](https://commons.wikimedia.org/wiki/File:Nordeste_Palace_Hotel_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Palacete Brasil | [Palacete Brasil 01.jpg](https://commons.wikimedia.org/wiki/File:Palacete_Brasil_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Palacete Ceará | [Palacete Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Palacete_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Paço Municipal | [Palácio João Brígido em Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_Jo%C3%A3o_Br%C3%ADgido_em_Fortaleza_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Palácio Maçônico Luiz Moraes Correa | [Palácio Maçônico Luiz Moraes Correa 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_Ma%C3%A7%C3%B4nico_Luiz_Moraes_Correa_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Palácio da Fazenda | [Palácio da Fazenda 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Fazenda_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Palácio da Luz | [Palácio da Luz 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Luz_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Praia Mansa, Torre vermelho-escura de faixas brancas | [Praia do Meireles 02.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre azul e tijolo da Beira-Mar, Hotel Luzeiros, Torre escura da Beira-Mar, Prédio creme da Beira-Mar, Landscape Beira Mar, Torre marrom-acinzentada | [Praia do Meireles 04.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles_04.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hotel Oásis Atlântico, Praiano Hotel, Torre branca de topo curvo, Torre bege atrás do Praiano, Prédio cinza de varandas laranja | [Praia do Meireles 06.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles_06.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre com varandas ao lado do Luzeiros | [Praia do Meireles 11.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles_11.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre marrom da Beira-Mar, Torre branca da Beira-Mar, Torre de malha branca, Torre creme e dourada, Torre branca de janelas pequenas, Edifício São Carlos, Torre marrom de quinas douradas, Torre branca e areia, Torre creme de varandas marrons, Hotel creme da Praia de Iracema, Torre branca e areia com painel azul, Torre laranja-queimada, Torre branca de topo de tijolo, Torre creme de varandas em zigue-zague | [Praia do Meireles.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles.jpg) | Esquilo | CC BY-SA 3.0 |
+| Prédio de tijolo atrás do Hotel Beira Mar, Torre branca de faixas azuis | [Praia do Náutico 06.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_N%C3%A1utico_06.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Casa cinza da Praça Almirante Saldanha, Casa azul da Praça Almirante Saldanha | [Praça Almirante Saldanha 01.jpg](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Almirante_Saldanha_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Justiça Federal | [Praça General Murilo Borges 02.jpg](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_General_Murilo_Borges_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centurion Business Center, Palladium Business Center | [Praça Portugal 02.jpg](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Portugal_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Rua José Avelino, 515 | [Rua José Avelino, 515 - Fortaleza, Ceará, Brasil.jpg](https://commons.wikimedia.org/wiki/File:Rua_Jos%C3%A9_Avelino,_515_-_Fortaleza,_Cear%C3%A1,_Brasil.jpg) | W26 | CC BY 4.0 |
+| Torre branca de vidro verde | [Rua Pedro Natale Rossi, Meireles, Fortaleza, setembro de 2023 (1).jpg](https://commons.wikimedia.org/wiki/File:Rua_Pedro_Natale_Rossi,_Meireles,_Fortaleza,_setembro_de_2023_%281%29.jpg) | Fronteira | CC BY-SA 4.0 |
+| Sobrado redondo verde | [Rua dos Tabajaras 02.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Casa vermelha pintada, Casa amarela de empena, Casa branca de empena | [Rua dos Tabajaras 05.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_05.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Casa turquesa, nº 601 | [Rua dos Tabajaras 14.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_14.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Sobrado rosa de esquina | [Rua dos Tabajaras 16.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_16.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Prédio cinza-esverdeado | [Rua dos Tabajaras 17.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_17.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hotel de esquina Visita Iracema | [Rua dos Tabajaras 18.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_18.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Casa verde, nº 602 | [Rua dos Tabajaras 20.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_20.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Casa verde-água da Rua dos Tabajaras | [Rua dos Tabajaras 29.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_29.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Casa rosa da Rua dos Tabajaras | [Rua dos Tabajaras 30.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_30.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Pirata Bar, casa amarela | [Rua dos Tabajaras 31.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_31.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Pirata Bar, casarão amarelo | [Rua dos Tabajaras 32.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_32.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Pirata Bar, casarão azul | [Rua dos Tabajaras 35.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_35.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Santa Casa de Misericórdia | [Santa Casa de Misericórdia Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Santa_Casa_de_Miseric%C3%B3rdia_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Secretaria de Finanças | [Secretaria de Finanças de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Secretaria_de_Finan%C3%A7as_de_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Seminário da Prainha | [Seminário da Prainha em Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Semin%C3%A1rio_da_Prainha_em_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Igreja da Prainha, Igreja da Prainha (torre) | [Seminário da Prainha em Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Semin%C3%A1rio_da_Prainha_em_Fortaleza_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Sobrado Dr. José Lourenço | [Sobrado Dr. José Lourenço - Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Sobrado_Dr._Jos%C3%A9_Louren%C3%A7o_-_Fortaleza_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Solar Carvalho Mota | [Solar Carvalho Mota 02.jpg](https://commons.wikimedia.org/wiki/File:Solar_Carvalho_Mota_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Teatro Antonieta Noronha | [Teatro Antonieta Noronha 01.jpg](https://commons.wikimedia.org/wiki/File:Teatro_Antonieta_Noronha_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Teatro Carlos Câmara | [Teatro Carlos Câmara 01.jpg](https://commons.wikimedia.org/wiki/File:Teatro_Carlos_C%C3%A2mara_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Teatro São José | [Teatro São José 01.jpg](https://commons.wikimedia.org/wiki/File:Teatro_S%C3%A3o_Jos%C3%A9_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Theatro José de Alencar | [Theatro José de Alencar. Ph Ivan Stesso.jpg](https://commons.wikimedia.org/wiki/File:Theatro_Jos%C3%A9_de_Alencar._Ph_Ivan_Stesso.jpg) | Ivan Stesso | CC BY-SA 4.0 |

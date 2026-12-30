@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Dirigir em Fortaleza</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body class="menu">
+<canvas id="view" tabindex="-1"></canvas>
+
+<div id="hud">
+  <div id="plate" aria-live="polite"><strong id="street"></strong><span id="hood"></span></div>
+  <div id="speed"><b id="kmh">0</b><span>km/h</span></div>
+  <div id="alert" role="status"></div>
+  <div id="tools">
+    <button type="button" data-act="cam">Câmera</button>
+    <button type="button" data-act="reset">Voltar à rua</button>
+    <button type="button" data-act="menu">Lugares</button>
+  </div>
+  <div id="touch">
+    <div><button type="button" data-key="ArrowLeft" aria-label="Virar à esquerda">◀</button><button type="button" data-key="ArrowRight" aria-label="Virar à direita">▶</button></div>
+    <div><button type="button" data-key="ArrowDown">Freio</button><button type="button" data-key="ArrowUp">Acelerar</button></div>
+  </div>
+</div>
+
+<main id="menu">
+  <div id="panel">
+    <h1>Dirigir em Fortaleza</h1>
+    <p id="status">Carregando a cidade…</p>
+    <div id="places"></div>
+    <dl id="keys">
+      <div><dt>Setas ou WASD</dt><dd>dirigir</dd></div>
+      <div><dt>Espaço</dt><dd>freio de mão</dd></div>
+      <div><dt>C</dt><dd>trocar câmera</dd></div>
+      <div><dt>R</dt><dd>voltar à rua</dd></div>
+      <div><dt>M</dt><dd>escolher lugar</dd></div>
+    </dl>
+  </div>
+</main>
+
+<p id="credit">Dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> e Prefeitura de Fortaleza. Fachadas conferidas em fotos do <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> (Joelkaula, GLandovsky e outros)</p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

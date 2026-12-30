@@ -1,0 +1,84 @@
+@font-face { font-family: Overpass; font-weight: 600; src: url(vendor/overpass-600.woff2) format("woff2"); }
+@font-face { font-family: Overpass; font-weight: 800; src: url(vendor/overpass-800.woff2) format("woff2"); }
+
+:root {
+  --plate: #0b3f8f;
+  --ink: #10223d;
+  --paper: #f6f4ec;
+  --sun: #ffc63a;
+  font: 600 16px/1.35 Overpass, system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #a9d3e6; overscroll-behavior: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action: manipulation; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* Placa de logradouro */
+#plate {
+  position: fixed; left: 16px; right: 16px; top: max(16px, env(safe-area-inset-top)); margin: 0 auto;
+  width: fit-content; pointer-events: none; padding: 10px 22px 8px; text-align: center; color: #fff;
+  background: var(--plate); border-radius: 7px;
+  box-shadow: inset 0 0 0 2px var(--plate), inset 0 0 0 3.5px #fff, 0 4px 14px #0a1c3a55;
+}
+#street { display: block; font-weight: 800; font-size: clamp(18px, 2.6vw, 26px); line-height: 1.15; text-wrap: balance; }
+#hood { font-size: 14px; }
+
+#speed {
+  position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: 40px; color: #fff; text-align: right;
+  text-shadow: 0 1px 6px #0a1c3acc;
+}
+#speed b { display: block; font-size: 60px; line-height: .9; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+#alert {
+  position: fixed; left: 50%; top: 112px; transform: translateX(-50%); padding: 8px 18px 6px;
+  border-radius: 6px; background: var(--sun); font-weight: 800; opacity: 0; transition: opacity .2s; white-space: nowrap;
+}
+#alert.on { opacity: 1; }
+
+#tools { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); display: grid; gap: 6px; }
+#tools button { padding: 8px 12px 6px; border-radius: 6px; background: #f6f4ecd9; font-size: 14px; text-align: left; }
+#tools button:hover { background: #fff; }
+
+#touch { display: none; }
+#touch > div { position: fixed; bottom: 44px; display: flex; gap: 10px; }
+#touch > div:first-child { left: max(16px, env(safe-area-inset-left)); }
+#touch > div:last-child { right: max(16px, env(safe-area-inset-right)); }
+#touch button { width: 76px; height: 76px; border-radius: 50%; background: #f6f4ecb3; font-size: 15px; user-select: none; -webkit-user-select: none; touch-action: none; }
+#touch button.on { background: var(--sun); }
+
+#menu { position: fixed; inset: 0; display: none; align-items: center; padding: 24px clamp(16px, 6vw, 88px); overflow: auto; }
+.menu #menu { display: flex; }
+.menu #hud { display: none; }
+#panel { width: min(430px, 100%); margin: auto 0; padding: 28px; background: var(--paper); border-radius: 12px; box-shadow: 0 14px 50px #0a1c3a59; }
+h1 { font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.01em; }
+#status { margin: 8px 0 18px; }
+#places { display: grid; gap: 6px; }
+#places button { display: block; width: 100%; padding: 11px 14px 9px; text-align: left; color: #fff; background: var(--plate); border-radius: 6px; font-weight: 800; }
+#places button span { display: block; font-weight: 600; font-size: 14px; }
+#places button:hover { background: #1453b5; }
+#keys { margin-top: 20px; display: grid; gap: 3px; font-size: 14px; }
+#keys div { display: flex; gap: 10px; }
+#keys dt { flex: 0 0 116px; font-weight: 800; }
+
+#credit { position: fixed; left: 8px; right: 8px; text-align: right; pointer-events: none; bottom: 6px; font-size: 12px; color: #fff; text-shadow: 0 0 4px #0a1c3a, 0 0 4px #0a1c3a; }
+#credit a { color: inherit; pointer-events: auto; }
+
+@media (pointer: coarse) {
+  #touch { display: block; }
+  #keys { display: none; }
+  #speed { bottom: 138px; }
+  #speed b { font-size: 44px; }
+  #credit { font-size: 10px; }
+}
+@media (max-width: 700px) {
+  #tools { top: 96px; }
+  #alert { top: 96px; }
+}
+@media (max-height: 460px) {
+  #speed b { font-size: 36px; }
+  #tools { top: 12px; }
+  #alert { top: 84px; }
+}
+@media (prefers-reduced-motion: reduce) { #alert { transition: none; } }
