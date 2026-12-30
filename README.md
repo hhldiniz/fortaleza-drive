@@ -68,6 +68,8 @@ KartaView não respondeu. Mapillary exige conta (`tools/mapillary.py` está pron
 
 ## Licenças
 
+Código: MIT (`LICENSE`). Ela não cobre os dados do mapa nem os arquivos de terceiros abaixo.
+
 Dados © colaboradores do OpenStreetMap (ODbL), incluindo edificações da Prefeitura
 de Fortaleza; `web/city.json.gz` é uma base derivada, também sob a
 ODbL. Fotos de referência das fachadas: `CREDITOS.md`. Three.js (MIT) e fonte Overpass
