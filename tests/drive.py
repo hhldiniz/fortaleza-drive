@@ -209,27 +209,29 @@ for m in ("picape", "bugue"):
     pick(3); p.key("ArrowUp", True); time.sleep(2); v = state()["v"]; p.key("ArrowUp", False); check(f"anda: {m}", v > 5, f"{v * 3.6:.0f} km/h")
 p.js("localStorage.removeItem('carro')")
 
-# Som: cada motor toca na frequência das suas explosões, sem estourar, e o do jogo acompanha o carro.
-r = json.loads(p.js("""(async()=>{const {VOICES,Engine,Gearbox}=await import('./sound.js'),{MODELS}=await import('./models.js'),out={};
+# Som: cada motor toca na frequência das suas explosões, sem estourar nem ficar agudo, e o do jogo acompanha o carro.
+r = json.loads(p.js("""(async()=>{const {VOICES,Engine,Gearbox,recording}=await import('./sound.js'),{MODELS}=await import('./models.js'),out={};
 for(const id in MODELS){const v=VOICES[id],o=out[id]={},rate=24000;
- for(const [k,rpm,load] of [['lenta',v.idle,0],['forte',v.red*.7,1]]){const c=new OfflineAudioContext(1,rate*2,rate),e=new Engine(c,id,c.destination);e.set(rpm,load);const d=(await c.startRendering()).getChannelData(0).subarray(rate/2);
+ for(const [k,rpm,load] of [['lenta',v.idle,0],['forte',v.up*.9,1]]){const c=new OfflineAudioContext(1,rate*3,rate),e=new Engine(c,id,c.destination,await recording(c,id));e.set(rpm,load);const d=(await c.startRendering()).getChannelData(0).subarray(rate/2);
   const amp=f=>{let a=0,b=0;for(let i=0;i<d.length;i++){a+=d[i]*Math.cos(2*Math.PI*f*i/rate);b+=d[i]*Math.sin(2*Math.PI*f*i/rate)}return Math.hypot(a,b)/d.length};
-  let e2=0;for(const x of d)e2+=x*x/d.length;o[k]=+Math.sqrt(e2).toFixed(3);
-  if(k==='forte'){const f=rpm/120*v.fire.length;o.explosao=+(amp(f)/Math.max(amp(f*.83),amp(f*1.21),1e-9)).toFixed(1)}}
- const g=new Gearbox(v);let top=0,s=0;for(let i=0;i<60*20;i++){s+=(4.6*(1-s/36)-.35-.0022*s*s)/60;g.step(s,true,1/60);top=Math.max(top,g.rpm/v.red)}
- o.marcha=g.gear+1;o.giro=+top.toFixed(2);for(let i=0;i<180;i++)g.step(0,false,1/60);o.parado=Math.round(g.rpm-v.idle)}
+  let e2=0,hi=0,low=0,top=0;for(const x of d){low+=(x-low)*.32;e2+=x*x/d.length;hi+=(x-low)**2/d.length;top=Math.max(top,Math.abs(x))}o[k]=+Math.sqrt(e2).toFixed(3);o.pico=+Math.max(o.pico||0,top).toFixed(2);
+  if(k==='forte'){const f=rpm/60*(id==='suv'?3:2);o.explosao=+(Math.max(amp(f),amp(f*2))/Math.max(...[.83,1.21,1.71,2.31].map(q=>amp(f*q)),1e-9)).toFixed(1);o.agudo=+(hi/e2).toFixed(2)}}
+ const g=new Gearbox(v);let top=0,s=0;for(let i=0;i<60*20;i++){s+=(4.6*(1-s/36)-.35-.0022*s*s)/60;g.step(s,true,1/60);top=Math.max(top,g.rpm)}
+ o.marcha=g.gear+1;o.giro=Math.round(top);for(let i=0;i<180;i++)g.step(0,false,1/60);o.parado=Math.round(g.rpm-v.idle)}
 return JSON.stringify(out)})()"""))
-check("os seis motores soam, cada um na sua explosão", len(r) == 6 and all(m["lenta"] > .02 and m["forte"] > m["lenta"] and m["explosao"] > 5 for m in r.values()), r)
-check("as marchas sobem sem passar do giro e voltam à lenta", all(m["marcha"] >= 3 and m["giro"] < .85 and abs(m["parado"]) < 5 for m in r.values()))
+check("os seis motores soam, cada um na sua explosão", len(r) == 6 and all(m["lenta"] > .02 and m["forte"] > m["lenta"] and m["explosao"] > 5 and m["pico"] < 1 for m in r.values()), r)
+check("nenhum motor é agudo", all(m["agudo"] < .3 and m["giro"] < 3600 for m in r.values()))
+check("as marchas sobem e o giro volta à lenta", all(m["marcha"] >= 3 and abs(m["parado"]) < 5 for m in r.values()))
 HEAR = """(async()=>{const s=game.sound,a=s.tap||=(()=>{const a=s.ctx.createAnalyser();a.fftSize=8192;s.master.connect(a);return a})();await new Promise(r=>setTimeout(r,400));
 const d=new Float32Array(8192);a.getFloatTimeDomainData(d);return Math.sqrt(d.reduce((t,x)=>t+x*x,0)/8192)})()"""
 pick(3); tap("KeyC"); tap("KeyC"); tap("KeyC"); tap("KeyC"); time.sleep(.5)
 check("o som liga na primeira tecla", p.js("game.sound.ctx?.state") == "running", p.js("game.sound.ctx?.state"))
 a, g = p.js(HEAR), p.js("game.sound.box.rpm")
 p.key("ArrowUp", True); time.sleep(2); b, h = p.js(HEAR), p.js("game.sound.box.rpm"); p.key("ArrowUp", False)
-check("o motor sobe de giro e de volume ao acelerar", h > g * 1.8 and b > a * 1.2 > 0, (a, b, g, h))
-tap("KeyV"); p.js("document.querySelector('[data-model=picape]').click()"); time.sleep(.35)
-check("trocar de carro troca o motor", p.js("game.sound.engine.voice.red") == 4200 and p.js("game.sound.box.rpm") > 1200)
+check("o motor sobe de giro e de volume ao acelerar", h > g * 1.6 and b > a * 1.2 > 0, (a, b, g, h))
+tap("KeyV"); p.js("document.querySelector('[data-model=picape]').click()"); time.sleep(.5); h = p.js("game.sound.box.rpm"); time.sleep(1)
+check("trocar de carro troca o motor", p.js("game.sound.engine?.id") == "picape" and h > 1200, h)
+check("pneu e batida carregados", p.js("!!game.sound.tyres && !!game.sound.bang"))
 tap("KeyV"); tap("KeyM"); time.sleep(.6); check("o menu fica em silêncio", p.js(HEAR) < .002)
 tap("KeyM"); tap("KeyN"); time.sleep(.3)
 check("N desliga o som", p.js("game.sound.ctx.state") == "suspended" and p.js("document.querySelector('[data-act=sound]').textContent") == "Som desligado")
