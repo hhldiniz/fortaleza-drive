@@ -82,6 +82,18 @@ pick(0)
 p.js("Object.assign(game.car, {x: 1150, y: 185, a: Math.PI / 2, v: 5})"); p.key("ArrowUp", True); time.sleep(9); s = state(); p.key("ArrowUp", False)
 check("o mar segura o carro", "mar" in s["at"] and s["al"] == "on", s)
 
+# Carro: farol ilumina, luz de freio acende e os vidros refletem a rua (o cubo não fica vazio nem parado).
+FACE = """(()=>{const c=game.model.cube,b=new Uint16Array(4*c.width*c.height);let h=0,on=0;for(let f=0;f<6;f++){game.renderer.readRenderTargetPixels(c,0,0,c.width,c.height,b,f);for(let i=0;i<b.length;i+=4){if(b[i+1])on++;h=(h*31+b[i+1])>>>0}}return JSON.stringify([on/(6*c.width*c.height),h])})()"""
+pick(3)
+r = [json.loads(p.js(FACE))]
+p.key("ArrowUp", True); time.sleep(4); r.append(json.loads(p.js(FACE))); p.key("ArrowUp", False)
+check("os vidros refletem a cidade", r[0][0] > .9 and r[1][0] > .9 and r[0][1] != r[1][1], r)
+TAIL = "game.model.shell.children.filter(o=>o.isSprite&&o.material.color.r>.9&&o.material.color.g<.1&&o.material.opacity>.1).length"
+a = p.js(TAIL); p.key("ArrowDown", True); time.sleep(.3); b = p.js(TAIL); p.key("ArrowDown", False)
+check("a luz de freio acende só ao frear", a == 0 and b == 2, (a, b))
+check("os faróis iluminam", p.js("game.model.beam.intensity") > 20)
+p.js("game.setView(3)"); time.sleep(.5); p.shot(OUT / "carro.png"); p.js("game.setView(0)")
+
 # Atravessa a cidade a 130 km/h: blocos entram e saem sem pausa e sem acumular memória.
 def cross(i, secs):
     pick(i)

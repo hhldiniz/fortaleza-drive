@@ -1,10 +1,11 @@
 // Dirigir em Fortaleza.
 // Eixos: x = leste, y = altura, z = sul (norte = -z). Unidade: metro.
 import * as THREE from "./vendor/three.module.min.js";
-import { inRing, merge, onSeg, unpack } from "./util.js";
+import { inRing, onSeg, unpack } from "./util.js";
 import { LAKE, LIMIT, PILLAR, SEA, SOFT, TREE } from "./tile.js";
 import { World, heightOf, kindOf, roadOf, stops } from "./world.js";
 import { H, decodeRelief, setRelief } from "./relief.js";
+import { buildCar } from "./car.js";
 import { signFont } from "./signs.js";
 import { buildLandmarks } from "./landmarks.js";
 import { PLACES } from "./places.js";
@@ -13,36 +14,6 @@ const $ = (id) => document.getElementById(id);
 const FOG = 0xbfdce6, COARSE = matchMedia("(pointer: coarse)").matches;
 const RADIUS = COARSE ? 900 : 1500; // o celular carrega menos cidade em volta do carro
 const MSG = { [SEA]: "Daqui em diante é mar", [LIMIT]: "Limite de Fortaleza", [LAKE]: "Aqui é água" };
-
-function buildCar() {
-  const side = (pts, w) => {
-    const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-    return new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 1 }).translate(0, 0, -w / 2);
-  };
-  const box = (x, y, z, w, h, d) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-  const body = merge([
-    [side([[-1.9, .34], [1.85, .34], [1.92, .62], [1.78, .84], [.95, .95], [-1.86, .98], [-1.94, .66]], 1.6), 0xe4552d],
-    [side([[.93, .95], [.3, 1.4], [-1.25, 1.42], [-1.78, .98]], 1.36), 0x1d2a33],
-    [side([[.22, 1.42], [-1.2, 1.44], [-1.2, 1.47], [.2, 1.45]], 1.3), 0xe4552d],
-    [box(1.92, .66, .58, .08, .15, .34), 0xfff6d8], [box(1.92, .66, -.58, .08, .15, .34), 0xfff6d8],
-    [box(-1.95, .74, .64, .08, .2, .22), 0xa3131a], [box(-1.95, .74, -.64, .08, .2, .22), 0xa3131a],
-    [box(-1.98, .55, 0, .04, .13, .42), 0xe8e8e4],
-    [box(0, .3, 0, 3.5, .2, 1.45), 0x17191c],
-  ]);
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const root = new THREE.Group(), shell = new THREE.Mesh(body, mat);
-  shell.castShadow = true; root.add(shell);
-  const wg = merge([
-    [new THREE.CylinderGeometry(.31, .31, .2, 14).rotateX(Math.PI / 2), 0x18191b],
-    [new THREE.BoxGeometry(.4, .12, .22), 0xb9bcc0], [new THREE.BoxGeometry(.12, .4, .22), 0xb9bcc0],
-  ]);
-  const wheels = [[1.22, .74], [1.22, -.74], [-1.2, .74], [-1.2, -.74]].map(([x, z]) => {
-    const pivot = new THREE.Group(), w = new THREE.Mesh(wg, mat);
-    pivot.position.set(x, .31, z); w.castShadow = true; pivot.add(w); root.add(pivot);
-    return { pivot, w, front: x > 0 };
-  });
-  return { root, shell, wheels };
-}
 
 // ------------------------------------------------------------------ mundo
 
@@ -64,7 +35,7 @@ scene.add(sun, sun.target);
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 12), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
   uniforms: { low: { value: new THREE.Color(FOG) }, high: { value: new THREE.Color(0x3f8fcb) } },
-  vertexShader: "varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+  vertexShader: "varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = 0.; }",
   fragmentShader: "uniform vec3 low, high; varying float h; void main(){ gl_FragColor = vec4(mix(low, high, pow(clamp(h * 1.25, 0., 1.), .62)), 1.);\n#include <colorspace_fragment>\n}",
 }));
 sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
@@ -244,12 +215,23 @@ function draw(dt) {
     const c = Math.cos(car.a), n = Math.sin(car.a);
     camera.position.set(car.x + c * .75, Z + 1.35 + tilt * .75, -(car.y + n * .75));
     camera.lookAt(car.x + c * 20, Z + 1.5 + tilt * 20, -(car.y + n * 20));
+  } else if (view === 3) { // de frente, um pouco de lado
+    const a = cam.a + .5, c = Math.cos(a), n = Math.sin(a), d = Math.max(2.6, blockedAt(car.x, car.y, car.x + c * 6, car.y + n * 6) * 6 - .6);
+    camera.position.set(car.x + c * d, Math.max(Z + 1.5 + tilt * d, car.deck ? -1e4 : H(car.x + c * d, car.y + n * d) + .6), -(car.y + n * d));
+    camera.lookAt(car.x, Z + .8, -car.y);
   } else {
     const c = Math.cos(cam.a), n = Math.sin(cam.a);
     camera.position.set(car.x - c * 95, Z + 105, -(car.y - n * 95));
     camera.lookAt(car.x + c * 35, Z, -(car.y + n * 35));
   }
-  shell.visible = view !== 1; cam.ready = true;
+  shell.visible = view !== 1;
+  const braking = keys.has("Space") || keys.has("ArrowDown") && car.v > .2;
+  model.lights(camera, dt, { brake: braking, reversing: car.v < -.1, dark: H(car.x, car.y) - car.z > 4 });
+  if (tick++ && (!COARSE || !cam.ready || tick % 2)) { // no primeiro quadro ainda não há mapa de sombras
+    sky.position.copy(root.position); world.setUnder(car.z + 1.3 < H(car.x, car.y));
+    model.reflect(scene, !cam.ready);
+  }
+  cam.ready = true;
   sky.position.copy(camera.position);
   world.setUnder(camera.position.y < H(camera.position.x, -camera.position.z) - .05);
 
@@ -259,7 +241,7 @@ function draw(dt) {
   renderer.render(scene, camera);
 }
 
-let last = 0, left = 0, plateT = 0;
+let last = 0, left = 0, plateT = 0, tick = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
@@ -286,7 +268,7 @@ function openMenu(open) {
   else $("view").focus({ preventScroll: true });
 }
 const ACT = {
-  cam() { view = (view + 1) % 3; cam.ready = false; },
+  cam() { view = (view + 1) % 4; cam.ready = false; },
   reset() { if (!busy) place(car.x, car.y, car.a, true, car.z); },
   menu() { openMenu(running); },
 };
@@ -321,7 +303,7 @@ async function start() {
   base.hoods = base.hoods.map(([name, p]) => { const ring = unpack(p); return { name, ring, box: new THREE.Box2().setFromPoints(ring) }; });
   await signFont();
   world = new World(base, relief, renderer, RADIUS);
-  model = buildCar(); scene.add(world.group, buildLandmarks(base), model.root);
+  model = buildCar(renderer, SUN, COARSE); scene.add(world.group, buildLandmarks(base), model.root);
   for (const k of ["areas", "roads", "coast", "red"]) delete base[k];
   city = base;
 
@@ -340,7 +322,7 @@ async function start() {
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
   $("places").hidden = $("byhood").hidden = false;
-  window.game = { car, keys, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
+  window.game = { model, car, keys, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }
 

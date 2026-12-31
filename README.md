@@ -36,6 +36,8 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - `tools/relevo.py` calcula a altura das vias em pontes e túneis: garante o vão nos
   cruzamentos em desnível e desce em rampa até a próxima esquina.
 - O carro tem altitude: só bate no que está no nível dele, e anda por cima ou por baixo.
+- `web/car.js` é o carro. Os vidros refletem a cidade em volta, redesenhada em baixa resolução
+  uma face por quadro. Os faróis ficam acesos e ganham força nos túneis; as lanternas mostram freio e ré.
 - Dirige-se até 150 m além do limite do município.
 
 ## O que é dado e o que é estimativa
