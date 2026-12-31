@@ -38,10 +38,13 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - O carro tem altitude: só bate no que está no nível dele, e anda por cima ou por baixo.
 - `web/models.js` desenha os seis carros (hatch, sedã, SUV, picape, besouro e bugue) e traz as cores prontas.
   Para criar outro, escreva uma função que devolva as medidas dele e a acrescente a `MODELS`.
-  Entre-eixos, rodas e comprimento valem na direção e nas batidas; motor e freios são iguais em todos.
+  Ele também precisa de um motor em `VOICES`, em `web/sound.js`. Entre-eixos, rodas e comprimento valem na direção e nas batidas; motor e freios são iguais em todos.
   A escolha (tecla V) fica guardada no navegador.
 - `web/car.js` monta o modelo escolhido. Os vidros refletem a cidade em volta, redesenhada em baixa resolução
   uma face por quadro. Os faróis ficam acesos e ganham força nos túneis; as lanternas mostram freio e ré.
+- `web/sound.js` faz o som na hora, sem gravações: motor, vento, pneus, freio de mão e batidas. Cada carro tem o seu motor
+  em `VOICES` (1.0 no hatch, 2.0 abafado no sedã, V6 no SUV, diesel turbo na picape, a ar no besouro e no bugue, este com
+  escapamento aberto). As marchas existem só para o som. O navegador libera o áudio no primeiro toque ou tecla; N desliga.
 - `web/sky.js` calcula a posição do sol pela hora de Fortaleza e ajusta céu, sombras e luzes.
   Para ver outra hora, abra com `?hora=19:30`.
 - `web/lamps.js` acende os postes quando o sol se põe. São uns 124 mil, então a luz no chão vem
