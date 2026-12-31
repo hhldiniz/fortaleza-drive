@@ -2,13 +2,14 @@
 // de um canal só por bloco; as cores vêm de cada vértice.
 import * as THREE from "./vendor/three.module.min.js";
 import { lin, merge } from "./util.js";
+import { H } from "./relief.js";
 
 const ROW = 48, FONT = '800 34px Overpass, system-ui, sans-serif';
 
 export const signFont = () => document.fonts.load(FONT, "Ação").catch(() => {});
 let paper = null; // tela reaproveitada por todos os blocos
 
-export function buildSigns({ names, signs, totems }, pal, poleMat) {
+export function buildSigns({ names, signs, totems }, pal, poleMat, ox, oy) {
   const ids = [...new Set([...signs, ...totems].map((s) => s[0]))], W = ids.length > 40 ? 2048 : 1024;
   paper ||= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const g = paper, spot = new Map();
@@ -19,26 +20,27 @@ export function buildSigns({ names, signs, totems }, pal, poleMat) {
     if (x + w > W) { x = 0; y += ROW; }
     spot.set(id, { x, y, w }); x += w;
   }
-  const H = y + ROW;
-  g.canvas.width = W; g.canvas.height = H; // também limpa
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  const tall = y + ROW;
+  g.canvas.width = W; g.canvas.height = tall; // também limpa
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, tall);
   g.fillStyle = "#fff"; g.font = FONT; g.textAlign = "center"; g.textBaseline = "middle";
   for (const [id, s] of spot) g.fillText(names[id], s.x + s.w / 2, s.y + ROW / 2 + 3, s.w - 8);
-  const d = g.getImageData(0, 0, W, H).data, data = new Uint8Array(W * H);
+  const d = g.getImageData(0, 0, W, tall).data, data = new Uint8Array(W * tall);
   for (let i = 0; i < data.length; i++) data[i] = d[i * 4];
-  const tex = new THREE.DataTexture(data, W, H, THREE.RedFormat);
+  const tex = new THREE.DataTexture(data, W, tall, THREE.RedFormat);
   Object.assign(tex, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
   tex.onUpdate = () => { tex.image.data = null; tex.onUpdate = null; };
 
   const P = [], T = [], B = [], F = [], I = [], poles = [];
   const add = (id, cx, cy, a, z, h, max, col) => { // painel centrado, virado para o ângulo a
     const s = spot.get(id), [bg, fg] = pal[col], b = lin(bg || "#ffffff"), f = lin(fg);
+    z += H(cx + ox, cy + oy);
     let w = h * s.w / ROW;
     if (w > max) { h *= max / w; w = max; }
     const rx = -Math.sin(a) * w / 2, ry = Math.cos(a) * w / 2, v = P.length / 3;
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       P.push(cx + rx * i, z + h / 2 * j, -(cy + ry * i));
-      T.push((s.x + (i + 1) / 2 * s.w) / W, (s.y + (1 - j) / 2 * ROW) / H);
+      T.push((s.x + (i + 1) / 2 * s.w) / W, (s.y + (1 - j) / 2 * ROW) / tall);
       B.push(b[0], b[1], b[2], bg ? 255 : 0); F.push(f[0], f[1], f[2]);
     }
     I.push(v, v + 1, v + 2, v, v + 2, v + 3);
@@ -47,7 +49,7 @@ export function buildSigns({ names, signs, totems }, pal, poleMat) {
   for (const [id, sx, sy, deg, col] of totems) {
     const a = deg * Math.PI / 180, px = sx / 10, py = sy / 10;
     for (const k of [0, Math.PI]) add(id, px + Math.cos(a + k) * .16, py + Math.sin(a + k) * .16, a + k, 5.1, 1.5, 3.2, col);
-    poles.push([new THREE.BoxGeometry(.3, 6, 3.4).rotateY(a).translate(px, 3, -py), pal[col][0] || "#ffffff"]);
+    poles.push([new THREE.BoxGeometry(.3, 6.5, 3.4).rotateY(a).translate(px, 2.75 + H(px + ox, py + oy), -py), pal[col][0] || "#ffffff"]);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));

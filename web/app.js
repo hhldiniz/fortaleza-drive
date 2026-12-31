@@ -2,8 +2,9 @@
 // Eixos: x = leste, y = altura, z = sul (norte = -z). Unidade: metro.
 import * as THREE from "./vendor/three.module.min.js";
 import { inRing, merge, onSeg, unpack } from "./util.js";
-import { LAKE, LIMIT, SEA, SOFT, TREE } from "./tile.js";
-import { World, kindOf, roadOf } from "./world.js";
+import { LAKE, LIMIT, PILLAR, SEA, SOFT, TREE } from "./tile.js";
+import { World, heightOf, kindOf, roadOf, stops } from "./world.js";
+import { H, decodeRelief, setRelief } from "./relief.js";
 import { signFont } from "./signs.js";
 import { buildLandmarks } from "./landmarks.js";
 import { PLACES } from "./places.js";
@@ -45,7 +46,7 @@ function buildCar() {
 
 // ------------------------------------------------------------------ mundo
 
-const renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true, stencil: true, powerPreference: "high-performance" });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
@@ -78,10 +79,10 @@ addEventListener("resize", resize); resize();
 
 // ------------------------------------------------------------------ simulação
 
-const car = { x: 0, y: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0 };
+const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0 };
 const keys = new Set();
 let city, world, model, busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
-const cam = { a: 0, d: 7, ready: false };
+const cam = { a: 0, d: 7, slope: 0, ready: false };
 
 function step(dt) {
   const up = keys.has("ArrowUp"), down = keys.has("ArrowDown"), hand = keys.has("Space");
@@ -89,6 +90,7 @@ function step(dt) {
   const v0 = car.v, sp = Math.abs(car.v);
 
   let acc = -Math.sign(car.v) * (.35 + .0022 * sp * sp);
+  if (sp > .3 || up || down) acc -= 9.8 * Math.sin(car.slope); // parado, o carro fica freado
   if (up) acc += car.v < -.2 ? 9 : 4.6 * Math.max(0, 1 - sp / 36);
   if (down) acc -= car.v > .2 ? 9 : 3 * Math.max(0, 1 - sp / 7);
   if (hand) acc -= Math.sign(car.v) * 7;
@@ -103,6 +105,7 @@ function step(dt) {
   car.x += Math.cos(car.a) * car.v * dt;
   car.y += Math.sin(car.a) * car.v * dt;
   collide();
+  settle(dt);
 
   const lat = car.v * car.v / L * Math.tan(car.steer), ease = 1 - Math.exp(-dt * 8);
   car.roll += (Math.max(-9, Math.min(9, lat)) * .008 - car.roll) * ease;
@@ -110,7 +113,21 @@ function step(dt) {
   car.spin -= car.v * dt / .31;
 }
 
-const TRUNK = .2; // raio do tronco
+function settle(dt) { // assenta o carro no piso: chão, viaduto ou túnel
+  const f = world.floor(car.x, car.y, car.z);
+  car.deck = f.deck;
+  if (f.z >= car.z - .02) { car.z += (f.z - car.z) * Math.min(1, dt * 25); car.vz = 0; }
+  else { car.vz -= 9.8 * dt; car.z = Math.max(f.z, car.z + car.vz * dt - Math.min(car.z - f.z, 3.6 * dt)); } // acompanha a descida; de mais alto, cai
+}
+
+function lean(dt) { // inclinação do piso sob os eixos
+  const c = Math.cos(car.a), n = Math.sin(car.a), z = (f, l) => world.floor(car.x + c * f - n * l, car.y + n * f + c * l, car.z).z;
+  const k = 1 - Math.exp(-dt * 12), cap = (v) => Math.max(-.35, Math.min(.35, v));
+  car.slope += (cap(Math.atan((z(1.3, 0) - z(-1.3, 0)) / 2.6)) - car.slope) * k;
+  car.bank += (cap(Math.atan((z(0, .75) - z(0, -.75)) / 1.5)) - car.bank) * k;
+}
+
+const RADII = { [TREE]: .2, [PILLAR]: .6 }; // tronco e pilar
 
 function collide() {
   const R = .92;
@@ -119,8 +136,8 @@ function collide() {
     let px = car.x + c * off, py = car.y + n * off;
     world.solids(px, py, R + .3, (s) => {
       const kind = kindOf(s);
-      if (kind === SOFT) return;
-      const q = onSeg(px, py, s), min = R + (kind === TREE ? TRUNK : 0);
+      if (kind === SOFT || !stops(s, car)) return;
+      const q = onSeg(px, py, s), min = R + (RADII[kind] || 0);
       if (q.d >= min || q.d < 1e-6) return;
       const nx = (px - q.x) / q.d, ny = (py - q.y) / q.d, push = min - q.d;
       car.x += nx * push; car.y += ny * push; px += nx * push; py += ny * push;
@@ -135,7 +152,7 @@ function collide() {
   }
 }
 
-function nearestRoad(x, y, a, reach, named) {
+function nearestRoad(x, y, a, reach, named, z = null) { // z: altura de quem procura; sem ela, qualquer nível serve
   let best = null, score = Infinity;
   const c = Math.cos(a), n = Math.sin(a);
   world.streets(x, y, reach, (s) => {
@@ -144,7 +161,10 @@ function nearestRoad(x, y, a, reach, named) {
     const q = onSeg(x, y, s), l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1;
     const dx = (s.bx - s.ax) / l, dy = (s.by - s.ay) / l;
     const k = Math.max(0, q.d - r.w / 2) + q.d * .15 + Math.abs(dx * n - dy * c) * 4 + (r.name ? 0 : 5) - (here && here.r.name === r.name ? 1.5 : 0);
-    if (k < score) { score = k; best = { r, d: q.d, x: q.x, y: q.y, dx, dy }; }
+    if (k >= score) return;
+    let h = heightOf(s, q.x, q.y); if (h !== h) h = H(q.x, q.y);
+    if (z !== null && Math.abs(h - z) > 2.5) return;
+    score = k; best = { r, d: q.d, x: q.x, y: q.y, z: h, dx, dy };
   });
   return best;
 }
@@ -152,21 +172,22 @@ function nearestRoad(x, y, a, reach, named) {
 function alertMsg(t) { $("alert").textContent = t; $("alert").classList.add("on"); alertUntil = performance.now() + 1600; }
 
 // Leva o carro à rua mais próxima do ponto, esperando o mapa de lá chegar.
-async function place(x, y, a, named) {
+async function place(x, y, a, named, z = null) {
   const mine = busy = {}, from = { ...car };
   let q = null;
-  Object.assign(car, { x, y, v: 0 }); here = null;
+  Object.assign(car, { x, y, v: 0, z: z ?? H(x, y), slope: 0, bank: 0 }); here = null;
   $("street").textContent = "Fortaleza"; $("hood").textContent = "";
   for (let r = 40; r <= 640 && !q; r *= 2) {
     const wait = world.need(x, y, r);
     if (wait) { await wait; if (busy !== mine) return false; }
-    q = nearestRoad(x, y, a, r, named) || (r === 640 && typeof named === "string" ? nearestRoad(x, y, a, r, true) : null);
+    q = nearestRoad(x, y, a, r, named, z) || (r === 640 && typeof named === "string" ? nearestRoad(x, y, a, r, true) : null);
   }
   busy = null;
   if (!q) { Object.assign(car, from); return false; }
   const back = !q.r.one && Math.cos(a) * q.dx + Math.sin(a) * q.dy < 0 ? -1 : 1; // mão única manda no sentido
   const dx = q.dx * back, dy = q.dy * back, lane = q.r.one ? 0 : q.r.w / 4; // mão dupla: pista da direita
-  Object.assign(car, { x: q.x + dy * lane, y: q.y - dx * lane, a: Math.atan2(dy, dx), v: 0, steer: 0, roll: 0, pitch: 0 });
+  Object.assign(car, { x: q.x + dy * lane, y: q.y - dx * lane, z: q.z, vz: 0, a: Math.atan2(dy, dx), v: 0, steer: 0, roll: 0, pitch: 0 });
+  settle(0); for (let i = 0; i < 20; i++) lean(.1);
   cam.ready = false; wrong = 0;
   updatePlate();
   return true;
@@ -175,7 +196,7 @@ async function place(x, y, a, named) {
 const hoodAt = (x, y) => city.hoods.find((h) => x > h.box.min.x && x < h.box.max.x && y > h.box.min.y && y < h.box.max.y && inRing(x, y, h.ring));
 
 function updatePlate(dt = 0) {
-  const q = nearestRoad(car.x, car.y, car.a, 45);
+  const q = nearestRoad(car.x, car.y, car.a, 45, false, car.z);
   here = q && q.d < q.r.w / 2 + 22 ? q : null;
   const hood = hoodAt(car.x, car.y);
   const street = here ? here.r.name || "Via sem nome" : hood ? hood.name : "Fortaleza";
@@ -191,6 +212,7 @@ function updatePlate(dt = 0) {
 function blockedAt(fx, fy, tx, ty) { // fração livre entre o carro e a câmera
   let best = 1;
   const rx = tx - fx, ry = ty - fy;
+  if (car.deck) return 1;
   world.solids((fx + tx) / 2, (fy + ty) / 2, Math.hypot(rx, ry) / 2, (s) => {
     if (kindOf(s) > SOFT) return;
     const sx = s.bx - s.ax, sy = s.by - s.ay, d = rx * sy - ry * sx;
@@ -203,33 +225,37 @@ function blockedAt(fx, fy, tx, ty) { // fração livre entre o carro e a câmera
 
 function draw(dt) {
   const { root, shell, wheels } = model;
-  root.position.set(car.x, 0, -car.y); root.rotation.y = car.a;
+  root.position.set(car.x, car.z, -car.y); root.rotation.set(-car.bank, car.a, car.slope, "YZX");
   shell.rotation.set(car.roll, 0, car.pitch);
   for (const w of wheels) { w.w.rotation.z = car.spin; w.pivot.rotation.y = w.front ? car.steer : 0; }
 
   let da = car.a - cam.a; da = Math.atan2(Math.sin(da), Math.cos(da));
   cam.a = cam.ready ? cam.a + da * (1 - Math.exp(-dt * 4.5)) : car.a;
+  cam.slope = cam.ready ? cam.slope + (car.slope - cam.slope) * (1 - Math.exp(-dt * 4)) : car.slope;
+  const tilt = Math.tan(cam.slope), Z = car.z;
   if (view === 0) {
     const c = Math.cos(cam.a), n = Math.sin(cam.a), far = 6.6 + Math.abs(car.v) * .05;
     const free = Math.max(2.4, blockedAt(car.x, car.y, car.x - c * (far + .6), car.y - n * (far + .6)) * (far + .6) - .6);
     cam.d = !cam.ready || free < cam.d ? free : cam.d + (free - cam.d) * (1 - Math.exp(-dt * 3));
-    camera.position.set(car.x - c * cam.d, 2.75, -(car.y - n * cam.d));
-    camera.lookAt(car.x + c * 7, 1.55, -(car.y + n * 7));
+    const bx = car.x - c * cam.d, by = car.y - n * cam.d;
+    camera.position.set(bx, Math.max(Z + 2.75 - tilt * cam.d * .7, car.deck ? Z - tilt * cam.d + 1.4 : H(bx, by) + 1.4), -by);
+    camera.lookAt(car.x + c * 7, Z + 1.55 + tilt * 7, -(car.y + n * 7));
   } else if (view === 1) {
     const c = Math.cos(car.a), n = Math.sin(car.a);
-    camera.position.set(car.x + c * .75, 1.35, -(car.y + n * .75));
-    camera.lookAt(car.x + c * 20, 1.5, -(car.y + n * 20));
+    camera.position.set(car.x + c * .75, Z + 1.35 + tilt * .75, -(car.y + n * .75));
+    camera.lookAt(car.x + c * 20, Z + 1.5 + tilt * 20, -(car.y + n * 20));
   } else {
     const c = Math.cos(cam.a), n = Math.sin(cam.a);
-    camera.position.set(car.x - c * 95, 105, -(car.y - n * 95));
-    camera.lookAt(car.x + c * 35, 0, -(car.y + n * 35));
+    camera.position.set(car.x - c * 95, Z + 105, -(car.y - n * 95));
+    camera.lookAt(car.x + c * 35, Z, -(car.y + n * 35));
   }
   shell.visible = view !== 1; cam.ready = true;
   sky.position.copy(camera.position);
+  world.setUnder(camera.position.y < H(camera.position.x, -camera.position.z) - .05);
 
   const texel = 260 / 2048, ahead = view === 2 ? 30 : 60; // passo fixo evita tremor da sombra
   const tx = Math.round((car.x + Math.cos(cam.a) * ahead) / texel) * texel, tz = Math.round(-(car.y + Math.sin(cam.a) * ahead) / texel) * texel;
-  sun.target.position.set(tx, 0, tz); sun.position.copy(SUN).multiplyScalar(350).add(sun.target.position);
+  sun.target.position.set(tx, Math.round(Z), tz); sun.position.copy(SUN).multiplyScalar(350).add(sun.target.position);
   renderer.render(scene, camera);
 }
 
@@ -243,6 +269,7 @@ function frame(now) {
   if (loading) $("load").textContent = world.broken ? "Não foi possível abrir o mapa: " + world.broken : world.failed > 2 ? "Sem resposta do mapa, tentando de novo…" : "Carregando o mapa…";
   if (running && !loading) {
     for (left += dt; left >= 1 / 120; left -= 1 / 120) step(1 / 120);
+    lean(dt);
     plateT += dt;
     if (plateT > .15) { updatePlate(plateT); plateT = 0; }
     $("kmh").textContent = Math.round(Math.abs(car.v) * 3.6);
@@ -260,7 +287,7 @@ function openMenu(open) {
 }
 const ACT = {
   cam() { view = (view + 1) % 3; cam.ready = false; },
-  reset() { if (!busy) place(car.x, car.y, car.a, true); },
+  reset() { if (!busy) place(car.x, car.y, car.a, true, car.z); },
   menu() { openMenu(running); },
 };
 const ALIAS = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight" };
@@ -283,12 +310,17 @@ for (const b of document.querySelectorAll("[data-key]")) {
 }
 
 async function start() {
-  const res = await fetch("base.json.gz", { cache: "no-cache" });
-  if (!res.ok) throw new Error(`base.json.gz: HTTP ${res.status}`);
-  const base = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).json();
+  const get = async (file, opt) => {
+    const res = await fetch(file, opt);
+    if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
+    return new Response(res.body.pipeThrough(new DecompressionStream("gzip")));
+  };
+  const base = await (await get("base.json.gz", { cache: "no-cache" })).json();
+  const relief = decodeRelief(base.relief, new Uint8Array(await (await get(`relief.bin.gz?v=${base.version}`)).arrayBuffer()));
+  setRelief(relief);
   base.hoods = base.hoods.map(([name, p]) => { const ring = unpack(p); return { name, ring, box: new THREE.Box2().setFromPoints(ring) }; });
   await signFont();
-  world = new World(base, renderer, RADIUS);
+  world = new World(base, relief, renderer, RADIUS);
   model = buildCar(); scene.add(world.group, buildLandmarks(base), model.root);
   for (const k of ["areas", "roads", "coast", "red"]) delete base[k];
   city = base;
@@ -308,7 +340,7 @@ async function start() {
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
   $("places").hidden = $("byhood").hidden = false;
-  window.game = { car, keys, city, world, place, renderer, scene, camera, step, kindOf, roadOf, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
+  window.game = { car, keys, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }
 

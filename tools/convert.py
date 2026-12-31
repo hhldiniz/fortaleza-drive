@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Converte o recorte do OpenStreetMap (texto OPL) nos blocos lidos pela página.
 
-Uso: python3 -I tools/convert.py data/cidade/loc.opl web [data/ids.json]
+Uso: python3 tools/convert.py data/cidade web [data/ids.json]
 
-Grava web/base.json.gz (o que vale para a cidade toda) e web/tiles/I_J.json.gz (blocos
+Lê loc.opl (mapa) e terreno.asc (altitude) da primeira pasta. Grava web/base.json.gz (o que
+vale para a cidade toda), web/relief.bin.gz (grade de altitude) e web/tiles/I_J.json.gz (blocos
 de TILE metros). Só usa a biblioteca padrão. Coordenadas de saída: decímetros inteiros,
 x = leste, y = norte; na base a partir de ORIGIN, nos blocos a partir do canto sudoeste.
 """
@@ -19,6 +20,10 @@ import re
 import shutil
 import sys
 import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import relevo
+from relevo import BRIDGE, CUT, EMBANK, TUNNEL
 
 ORIGIN = (-3.7265, -38.5050)
 CITY = 302588        # relation do município de Fortaleza
@@ -46,6 +51,10 @@ KX = 111412.88 * math.cos(_phi) - 93.5 * math.cos(3 * _phi)
 
 def proj(lat, lon):
     return ((lon - ORIGIN[1]) * KX, (lat - ORIGIN[0]) * KY)
+
+
+def unproj(x, y):
+    return (y / KY + ORIGIN[0], x / KX + ORIGIN[1])
 
 
 def tile_of(p):
@@ -567,10 +576,11 @@ def read_road(t, nodes, g, wid):
         "id": wid, "name": t.get("name"), "prio": prio, "walk": walk,
         "one": ow == "yes" or t.get("junction") in ("roundabout", "circular") or t["highway"] == "motorway",
         "lanes": int(lanes) if lanes else None, "dl": dl, "width": num(t.get("width")),
-        "under": t.get("tunnel") not in (None, "no", "building_passage"),
-        "passage": t.get("tunnel") == "building_passage" or t.get("covered") == "yes",
-        "bridge": t.get("bridge", "no") != "no",
+        "under": t.get("tunnel") not in (None, "no", "building_passage", "covered"),
+        "passage": t.get("tunnel") in ("building_passage", "covered") or t.get("covered") == "yes",
+        "bridge": t.get("bridge", "no") != "no", "kind": "road", "L": relevo.level_of(t, "road"),
     }
+    road["tunnel"] = road["under"]
     pts, ns = [g[0]], [nodes[0]]  # trechos retos longos ganham pontos no meio
     for a, b, n in zip(g, g[1:], nodes[1:]):
         k = math.ceil(math.dist(a, b) / PIECE)
@@ -588,6 +598,116 @@ def read_road(t, nodes, g, wid):
             m = cut(p, s / 2 - 0.1, s / 2 + 0.1)
             yield {**road, "p": p, "n": ns[i:j + 1], "tile": tile_of(m[0] if m else p[0])}
             i, s = j, 0
+
+
+def read_line(t, nodes, g, wid):
+    """Trilho ou caminho de pedestre, para o cálculo de níveis; ou None."""
+    foot = t.get("highway") in ("footway", "steps", "path", "cycleway", "pedestrian")
+    if not foot and t.get("railway") not in ("rail", "light_rail", "subway") or t.get("area") == "yes" or len(g) != len(nodes) or len(g) < 2:
+        return None
+    kind = "foot" if foot else "rail"
+    if t.get("tunnel", "no") != "no" or t.get("indoor") == "yes":
+        return None
+    bridge = t.get("bridge", "no") != "no" and t.get("name") != "Passarela Vermelha" and math.dist(g[0], DRAGAO) > 200
+    return {"id": wid, "kind": kind, "p": g, "n": nodes, "L": relevo.level_of(t, kind) if bridge else 0, "bridge": bridge, "tunnel": False,
+            "w": (num(t.get("width")) or {"pedestrian": 3.0}.get(t.get("highway"), 2.2)) if foot else 3.4, "walk": 0.0}
+
+
+def packz(r, t):
+    """[pontos, altitudes em cm, trechos] de uma via fora do chão, com deltas."""
+    pts, zs, segs, px, py = [], [], [], None, None
+    for i, (x, y) in enumerate(r["p"]):
+        ix, iy, z = round(x * 10), round(y * 10), round(r["z"][i] * 100)
+        if px is not None and ix == px and iy == py:
+            continue
+        pts += [ix - (px or 0), iy - (py or 0)] if px is not None else [ix - t[0] * TILE * 10, iy - t[1] * TILE * 10]
+        zs.append(z)
+        if px is not None:
+            segs.append(r["flags"][i - 1])
+        px, py = ix, iy
+    return [pts, zs[:1] + [b - a for a, b in zip(zs, zs[1:])], segs]
+
+
+def z_on(r, i, a, b, q):
+    """Altura da via r no ponto do trecho i (de a até b) mais perto de q."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0, min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy or 1)))
+    return r["z"][i] + (r["z"][i + 1] - r["z"][i]) * t
+
+
+def cuts_road(p, q, lo, hi, r, k, grid, H):
+    """A mureta de p a q, que segura carros entre as alturas lo e hi, fecharia o eixo de alguma rua?"""
+    for c, e, (r2, i) in grid.query(min(p[0], q[0]) - 2, min(p[1], q[1]) - 2, max(p[0], q[0]) + 2, max(p[1], q[1]) + 2):
+        if r2["kind"] != "road" or r2 is r and abs(i - k) < 3:
+            continue
+        u = hit(p, q, c, e)
+        if u is not None:
+            m = (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u)
+        else:
+            n, m = min([(seg_dist(v, c, e), v) for v in (p, q)] + [(seg_dist(v, p, q), v) for v in (c, e)])
+            if n > 1.3:
+                continue
+        if lo < (z_on(r2, i, c, e, m) if "z" in r2 else H(*m)) < hi:
+            return True
+    return False
+
+
+def edge_flags(r, grid, H):
+    """Tipo de cada trecho + 4 se há mureta à esquerda + 8 à direita (sem mureta onde outra via se
+    junta ou cruza) + 16 ou 32 se a boca de túnel no começo ou no fim do trecho fica sem mureta."""
+    r["flags"] = []
+    for k, (a, b) in enumerate(zip(r["p"], r["p"][1:])):
+        d, f = math.dist(a, b) or 1, r["seg"][k]
+        for s, bit in ((1, 4), (-1, 8)):
+            o = s * (r["w"] / 2 + r["walk"] + .3)
+            edge = []  # pontos ao longo da mureta, com a altura da pista
+            for u in (.5, 0, .25, .75, 1):
+                edge.append(((a[0] + (b[0] - a[0]) * u - (b[1] - a[1]) / d * o, a[1] + (b[1] - a[1]) * u + (b[0] - a[0]) / d * o), r["z"][k] + (r["z"][k + 1] - r["z"][k]) * u))
+            q, z = edge[0]
+            if f & 3 != BRIDGE and abs(z - H(*q)) < .5:
+                continue
+            for c, e, (r2, i) in grid.query(q[0] - 25, q[1] - 25, q[0] + 25, q[1] + 25):
+                if r2 is r or r2["kind"] != r["kind"]:
+                    continue
+                if any(seg_dist(q, c, e) < r2["w"] / 2 + (.5 if n == 0 else -.2) and abs(z - (z_on(r2, i, c, e, q) if "z" in r2 else H(*q))) < 1.6 for n, (q, z) in enumerate(edge)):
+                    break
+            else:  # as faixas de altura são as de buildDeck, em web/decks.js
+                p, q = edge[1][0], edge[4][0]
+                za, zb, top = r["z"][k], r["z"][k + 1], max(H(*p), H(*q))
+                low = min(za, zb)
+                if f & 3 == BRIDGE:
+                    band = (low - 1.3 if low - top >= 3.8 else -1e4, max(za, zb) + 1.5)
+                else:
+                    band = {EMBANK: (-1e4, max(za, zb) + 1.5), CUT: (-1e4, top + 1.5), TUNNEL: (low - 1, max(za, zb) + 2)}[f & 3]
+                if not cuts_road(p, q, *band, r, k, grid, H):
+                    f |= bit
+        if f & 3 == TUNNEL:
+            o = r["w"] / 2 + r["walk"]
+            for c, bit in ((a, 16), (b, 32)):
+                p, q = ((c[0] - (b[1] - a[1]) / d * s, c[1] + (b[0] - a[0]) / d * s) for s in (o, -o))
+                if cuts_road(p, q, min(H(*p), H(*q)) - 1.5, max(H(*p), H(*q)) + 1.5, r, k, grid, H):
+                    f |= bit
+        r["flags"].append(f)
+
+
+def pillars(r, grid, H):
+    """Pilares a cada 24 m, fora das vias de baixo: [x, y, topo em cm]."""
+    s, nxt = 0, 12
+    for k, (a, b) in enumerate(zip(r["p"], r["p"][1:])):
+        d = math.dist(a, b)
+        while d and s + d > nxt:
+            f = (nxt - s) / d
+            nxt += 24
+            z, c = r["z"][k] + (r["z"][k + 1] - r["z"][k]) * f, (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+            if r["seg"][k] != BRIDGE or z - H(*c) < 3.2:
+                continue
+            for o in ((0,) if r["w"] < 9 else (r["w"] / 4, -r["w"] / 4)):
+                q = (c[0] - (b[1] - a[1]) / d * o, c[1] + (b[0] - a[0]) / d * o)
+                if any(r2 is not r and seg_dist(q, u, v) < r2["w"] / 2 + 1.2 and not ("z" in r2 and r2["z"][i] > z - 3)
+                       for u, v, (r2, i) in grid.query(q[0] - 15, q[1] - 15, q[0] + 15, q[1] + 15)):
+                    continue
+                yield [round(q[0] * 10), round(q[1] * 10), round(z * 100)]
+        s += d
 
 
 def measure(road, edges):
@@ -620,12 +740,12 @@ def set_width(r, edges, stats):
     else:
         w = {0: 3.6 if r["one"] else 4.6, 1: 4.5}.get(r["prio"], r["dl"] * LANE + 0.6)
         stats["largura: estimada pelo tipo"] += 1
-    free = 15 if r["bridge"] or r["under"] else measure(r, edges)
+    free = 15 if r["bridge"] or r["under"] or {BRIDGE, TUNNEL} & set(r.get("seg", ())) else measure(r, edges)
     if w / 2 > free - 0.4 and (free >= 1.6 or r["prio"] <= 2):
         w = max(2.6, 2 * (free - 0.4))
         stats["largura: reduzida para caber entre prédios"] += 1
     r["w"] = w
-    r["walk"] = max(0.0, min(r["walk"], free - w / 2))
+    r["walk"] = max(0.0, min(r["walk"], free - w / 2, 1.4 if "z" in r else 9))
 
 
 def cut(pts, a, b):
@@ -690,7 +810,7 @@ def markings(roads):
                         kind = 0 if r["prio"] >= 3 else 1
                     else:
                         kind = 2
-                    lines.append((r["tile"], [kind, pack(offset(seg, k * lw - r["w"] / 2))]))
+                    lines.append((r["tile"], [kind, pack(offset(seg, k * lw - r["w"] / 2))], r.get("idx")))
             if r["one"] and b - a > 25:
                 n = max(1, lanes)
                 for k in range(n):
@@ -698,7 +818,7 @@ def markings(roads):
                     if len(tip) > 1:
                         q = offset([tip[0], tip[-1]], (k + 0.5) * r["w"] / n - r["w"] / 2)
                         arrows.append((r["tile"], [round(q[0][0] * 10), round(q[0][1] * 10),
-                                       round(math.degrees(math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])))]))
+                                       round(math.degrees(math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])))], r.get("idx")))
     return lines, arrows
 
 
@@ -717,6 +837,8 @@ def zebras(els, roads):
                 t.get("crossing:markings") or t.get("crossing") in ("traffic_signals", "uncontrolled", "marked", "zebra")):
             continue
         r, i = at[e["id"]]
+        if "z" in r:
+            continue
         a, b = r["p"][max(0, i - 1)], r["p"][min(len(r["p"]) - 1, i + 1)]
         x, y = r["p"][i]
         out.append((tile_of((x, y)), [round(x * 10), round(y * 10),
@@ -911,14 +1033,16 @@ def bld(b, t):
 def convert_shard(job):
     """Converte uma região e grava os blocos dela. Devolve o que vai para a base."""
     src, tiles, out, ctx = job
-    tiles, stats, els, roads = set(tiles), collections.Counter(), [], []
+    tiles, stats, els, roads, others = set(tiles), collections.Counter(), [], [], []
+    with open(ctx["relief"], "rb") as f:
+        H = pickle.load(f).at
     with open(src, "rb") as f:
         while True:
             try:
                 e = pickle.load(f)
             except EOFError:
                 break
-            (roads if e["type"] == "road" else els).append(e)
+            (roads if e["type"] == "road" else others if e["type"] == "line" else els).append(e)
     outlines, vols = read_buildings([e for e in els if e["type"] != "node"], stats)
     edges = Grid(12)
     for b in outlines:
@@ -926,7 +1050,9 @@ def convert_shard(job):
             for i in range(len(b["o"])):
                 edges.add_seg(b["o"][i - 1], b["o"][i], b)
     for r in roads:
-        for p, q in zip(r["p"], r["p"][1:]):
+        for k, (p, q) in enumerate(zip(r["p"], r["p"][1:])):
+            if "z" in r and abs(r["z"][k] - H(*p)) > 3:
+                continue  # passa por cima ou por baixo
             for _, b in crossings_of(p, q, edges):
                 b["open"] = True  # passagem: não vira parede invisível na rua
                 if r["prio"] and r["name"] and b["tile"] in tiles:
@@ -938,6 +1064,17 @@ def convert_shard(job):
     for r in roads:
         set_width(r, edges, stats if r["tile"] in tiles else collections.Counter())
 
+    levels, count = Grid(30), collections.Counter()
+    for r in roads + others:
+        if "z" in r and r["kind"] == "road" and r["tile"] in tiles:
+            r["idx"] = count[r["tile"]]
+        count[r["tile"]] += r["kind"] == "road"
+        for k, (p, q) in enumerate(zip(r["p"], r["p"][1:])):
+            levels.add_seg(p, q, (r, k))
+    for r in roads + others:
+        if "z" in r and r["tile"] in tiles:
+            edge_flags(r, levels, H)
+
     pois = [e for e in els if "name" in e["tags"] and any(k in e["tags"] for k in POI)]
     items = read_pois(pois, outlines, stats)
     set_styles(outlines, roads, ctx["hoods"], stats)
@@ -946,10 +1083,12 @@ def convert_shard(job):
     vols = [b for b in vols if CATEDRAL not in (b["id"], b.get("host"))]
     used = apply_photos(vols, ctx["photos"], stats)
 
-    road_grid = Grid(40)
+    road_grid, ground_grid = Grid(40), Grid(40)  # todas as vias; só as que tocam o chão
     for r in roads:
         for a, b in zip(r["p"], r["p"][1:]):
             road_grid.add_seg(a, b, r)
+            if not {BRIDGE, TUNNEL} & set(r.get("seg", ())):
+                ground_grid.add_seg(a, b, r)
     beach = Grid(200)
     for a, b in zip(ctx["coast"], ctx["coast"][1:]):
         beach.add_seg(a, b, None)
@@ -958,21 +1097,42 @@ def convert_shard(job):
     put = lambda t, k, v: T[t][k].append(v) if t in T else None
     for r in roads:
         if r["tile"] in T:
-            put(r["tile"], "roads", [r["name"], r["prio"], round(r["w"] * 10), round(r["walk"] * 10), int(r["one"]), int(r["under"]), rel(pack(r["p"]), r["tile"])])
-    for t, (kind, p) in lines:
-        put(t, "lines", [kind, rel(p, t)])
-    for k, items in (("arrows", arrows), ("zebras", zebras(els, roads))):
-        for t, v in items:
-            put(t, k, rel(v, t))
+            put(r["tile"], "roads", [r["name"], r["prio"], round(r["w"] * 10), round(r["walk"] * 10), int(r["one"])] + (packz(r, r["tile"]) if "z" in r else [rel(pack(r["p"]), r["tile"])]))
+    for r in others:
+        t = r["tile"]
+        if "z" in r and t in T:
+            put(t, "decks", [int(r["kind"] == "foot"), round(r["w"] * 10)] + packz(r, t))
+        elif r["kind"] == "rail":
+            put(t, "paths", [4, round(r["w"] * 10), rel(pack(r["p"]), t)])
+    for r in roads + others:
+        if "z" in r and r["tile"] in T:
+            for v in pillars(r, levels, H):
+                put(r["tile"], "pillars", rel(v, r["tile"]))
+    for t, (kind, p), i in lines:
+        put(t, "lines", [kind, rel(p, t)] + ([i] if i is not None else []))
+    for t, v, i in arrows:
+        put(t, "arrows", rel(v, t) + ([i] if i is not None else []))
+    for t, v in zebras(els, roads):
+        put(t, "zebras", rel(v, t))
     for k, items in (("signs", signs), ("totems", totems)):
         for t, v in items:
             put(t, k, v[:1] + rel(v[1:], t))
 
+    raised = Grid(40)  # pistas fora do chão e eixos de rua: a árvore do mapa não nasce no asfalto
+    for r in roads:
+        for a, b, k in zip(r["p"], r["p"][1:], r.get("seg", ())):
+            if k != TUNNEL:
+                raised.add_seg(a, b, r["w"] / 2 + r["walk"] + .5)
+        if r["prio"] and "seg" not in r:
+            for a, b in zip(r["p"], r["p"][1:]):
+                raised.add_seg(a, b, 1.5)
     water = []
     for e in els:
         if e["type"] == "node":
             t = e["tags"]
             if t.get("natural") == "tree" and tile_of(e["c"]) in T:
+                if any(seg_dist(e["c"], a, b) < w for a, b, w in raised.query(e["c"][0] - 12, e["c"][1] - 12, e["c"][0] + 12, e["c"][1] + 12)):
+                    continue
                 p = e["c"]
                 s = " ".join(str(t.get(k, "")) for k in ("species", "genus", "species:pt", "genus:pt", "name", "taxon"))
                 if re.search(r"palm|coco|roystonea|wodyetia|adonidia|carna|macaú|copernicia", s, re.I):
@@ -1004,7 +1164,7 @@ def convert_shard(job):
             q = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)] if n else []
             for a1, b1 in zip(q, q[1:]):
                 m = ((a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2)
-                if tile_of(a1) in T and not any(seg_dist(m, c, d) < r["w"] / 2 + 6 for c, d, r in road_grid.query(m[0] - 30, m[1] - 30, m[0] + 30, m[1] + 30)):
+                if tile_of(a1) in T and not any(seg_dist(m, c, d) < r["w"] / 2 + 6 for c, d, r in ground_grid.query(m[0] - 30, m[1] - 30, m[0] + 30, m[1] + 30)):
                     wall("lake", a1, b1)
     for k in ("coast", "limit"):
         for a, b in zip(ctx[k], ctx[k][1:]) if k == "coast" else ctx[k]:
@@ -1038,7 +1198,7 @@ def convert_shard(job):
         d["areas"] = [[a[0], a[2]] for a in sorted(d["areas"], key=lambda a: a[:2])]
         x0, y0 = t[0] * TILE, t[1] * TILE
         # Ruas dos blocos vizinhos encostadas neste: decidem que parede olha para a rua.
-        near = [(a, b, r) for a, b, r in road_grid.query(x0 - 45, y0 - 45, x0 + TILE + 45, y0 + TILE + 45) if r["tile"] != t and r["prio"]]
+        near = [(a, b, r) for a, b, r in ground_grid.query(x0 - 45, y0 - 45, x0 + TILE + 45, y0 + TILE + 45) if r["tile"] != t and r["prio"]]
         d["near"] = [[round(r["w"] * 10)] + rel([round(v * 10) for v in a + b], t)[:2] + [round((b[0]) * 10) - t[0] * TILE * 10, round(b[1] * 10) - t[1] * TILE * 10] for a, b, r in near]
         names, idx = [], {}
         for k in ("roads", "signs", "totems"):
@@ -1054,7 +1214,7 @@ def convert_shard(job):
         path = pathlib.Path(out) / f"{t[0]}_{t[1]}.json.gz"
         write_gz(path, {k: v for k, v in d.items() if v})
         sizes[t] = path.stat().st_size
-        for k in ("roads", "bld", "trees", "signs", "totems", "caps"):
+        for k in ("roads", "decks", "pillars", "bld", "trees", "signs", "totems", "caps"):
             stats["saída: " + k] += len(d[k])
         stats["km de ruas"] += sum(math.dist(a, b) for r in roads if r["tile"] == t and r["prio"] for a, b in zip(r["p"], r["p"][1:])) / 1000
     return stats, towers, sizes, used, ids
@@ -1063,9 +1223,9 @@ def convert_shard(job):
 def main(src, web, ids=None):
     web = pathlib.Path(web)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="fortaleza-"))
-    keep, hoods, coast_ways, far_roads, areas, red = [], [], [], [], [], []
+    keep, hoods, coast_ways, far_roads, areas, red, ways = [], [], [], [], [], [], []
     city = None
-    for e in read_all(src):
+    for e in read_all(pathlib.Path(src) / "loc.opl"):
         t = e["tags"]
         if e["type"] == "relation" and t.get("admin_level") == "8":
             if e["id"] == CITY:
@@ -1081,6 +1241,10 @@ def main(src, web, ids=None):
         if e["type"] == "node" and not (t.get("natural") == "tree" or t.get("highway") == "crossing" or "name" in t and any(k in t for k in POI)):
             continue
         keep.append(e)
+        if e["type"] == "way":
+            ways += read_road(t, e["nodes"], e["p"], e["id"])
+            line = read_line(t, e["nodes"], e["p"], e["id"])
+            ways += [line] if line else []
     coast = coastline(coast_ways)
     mask = Mask(city)
     play, view = mask.grow(PLAY), mask.grow(VIEW)
@@ -1092,6 +1256,20 @@ def main(src, web, ids=None):
             if (i + a, j + b) not in play:
                 limit.append((((i + p[0]) * s, (j + p[1]) * s), ((i + q[0]) * s, (j + q[1]) * s)))
     print(len(keep), "elementos;", len(tiles), "blocos;", len(hoods), "bairros no recorte")
+
+    stats = collections.Counter()
+    i0, i1, j0, j1 = min(t[0] for t in tiles), max(t[0] for t in tiles), min(t[1] for t in tiles), max(t[1] for t in tiles)
+    ground = relevo.Terrain.read(pathlib.Path(src) / "terreno.asc", unproj, (i0 - 2) * TILE, (j0 - 2) * TILE, (i1 + 3) * TILE, (j1 + 3) * TILE)
+    for e in keep:
+        if e["type"] != "node" and e["tags"].get("natural") == "water":
+            for k, o, hs, size in read_area(e):
+                stats["níveis: águas niveladas"] += size > 1500 and ground.flatten(o, hs)
+    for least in (1, 3):  # as avenidas por último: valem mais
+        ground.bench([r["p"] for r in ways if r["kind"] == "road" and r["prio"] >= least and not r["L"]])
+    with open(tmp / "relevo.pickle", "wb") as f:
+        pickle.dump(ground, f)
+    ways = relevo.solve(ways, ground, crossings_of, Grid, stats)
+    print("relevo pronto;", len(ways), "vias;", ground.nx, "x", ground.ny, "nós, até", max(ground.cm) / 100, "m")
 
     # Cada região recebe os elementos que a tocam, com folga.
     n = SHARD // TILE
@@ -1110,18 +1288,22 @@ def main(src, web, ids=None):
         box = bounds(e)
         if e["type"] != "node":
             e["c"] = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
-        if e["type"] == "way":
-            for r in read_road(e["tags"], e["nodes"], e["p"], e["id"]):
-                r["type"] = "road"
-                send(r, bounds({"type": "way", "p": r["p"]}))
-                if r["prio"] >= 3 and r["tile"] in tiles:
-                    far_roads.append(r)
         if e["type"] != "node":
             areas += [(a, box) for a in read_area(e) if a[3] > BIG_AREA]
         send(e, box)
+    for r in ways:
+        if r["kind"] == "foot" and "z" not in r:
+            continue
+        r["type"] = "road" if r["kind"] == "road" else "line"
+        m = r["p"][len(r["p"]) // 2]
+        if "z" in r or r["type"] == "line":
+            r["tile"] = tile_of(m)
+        send(r, bounds({"type": "way", "p": r["p"]}))
+        if r["type"] == "road" and r["prio"] >= 3 and r["tile"] in tiles and TUNNEL not in r.get("seg", ()):
+            far_roads.append(r)
     for f in files.values():
         f.close()
-    del keep
+    del keep, ways
 
     out = web / "tiles"
     shutil.rmtree(out, ignore_errors=True)
@@ -1134,9 +1316,9 @@ def main(src, web, ids=None):
         close = lambda p: x0 <= p[0] <= x0 + SHARD + 600 and y0 <= p[1] <= y0 + SHARD + 600
         idx = [i for i, p in enumerate(coast) if close(p)]
         near_coast = coast[max(0, idx[0] - 1):idx[-1] + 2] if idx else []
-        ctx = {"hoods": centro, "photos": photos, "coast": near_coast, "limit": [w for w in limit if close(w[0])]}
+        ctx = {"hoods": centro, "photos": photos, "coast": near_coast, "limit": [w for w in limit if close(w[0])], "relief": tmp / "relevo.pickle"}
         jobs.append((tmp / f"{c[0]}_{c[1]}.pickle", ts, out, ctx))
-    stats, towers, sizes, used, all_ids = collections.Counter(), {}, {}, set(), []
+    towers, sizes, used, all_ids = {}, {}, set(), []
     with multiprocessing.Pool() as pool:
         for a, b, c, d, e in pool.imap_unordered(convert_shard, jobs, 1):
             stats += a
@@ -1153,12 +1335,15 @@ def main(src, web, ids=None):
     digest = hashlib.sha256()
     for t in sorted(sizes):
         digest.update((out / f"{t[0]}_{t[1]}.json.gz").read_bytes())
+    relief = gzip.compress(ground.pack(), 9, mtime=0)
+    (web / "relief.bin.gz").write_bytes(relief)
+    digest.update(relief)
     xs, ys = [p[0] for p in city], [p[1] for p in city]
     hoods = [(m, o) for m, o in hoods if in_ring(centroid(o), city)]
     base = {
         "origin": ORIGIN, "tile": TILE, "version": digest.hexdigest()[:10],
         "box": [round(v) for v in (min(xs), min(ys), max(xs), max(ys))],
-        "tiles": sorted(sizes), "pal": PAL, "coast": pack(coast), "red": red,
+        "relief": [ground.x0, ground.y0, ground.nx, ground.ny, relevo.G, relevo.UNIT / 100], "tiles": sorted(sizes), "pal": PAL, "coast": pack(coast), "red": red,
         "hoods": [[m, pack(thin(o + o[:1], 2)[:-1])] for m, o in sorted(hoods)],
         "areas": [[k, [pack(thin(r + r[:1], 1.5)[:-1]) for r in [o] + hs]] for k, _, o, hs in big],
         "roads": [[round(r["w"] * 10 if "w" in r else r["dl"] * LANE * 10), pack(thin(r["p"], 1))] for r in far_roads],
@@ -1168,12 +1353,12 @@ def main(src, web, ids=None):
     if ids:  # índice só para conferência: de qual prédio do OSM veio cada volume
         pathlib.Path(ids).write_text(json.dumps(sorted(all_ids, key=lambda a: a[:2]), ensure_ascii=False))
     for k, v in stats.items():  # os demais contam em dobro o que fica na folga entre regiões
-        if k.startswith(("saída", "km", "largura", "prédios")):
+        if k.startswith(("saída", "km", "largura", "prédios", "níveis", "m de")):
             print(f"{round(v):8d}  {k}")
     if set(photos) - used:
         print("fachadas.json: ids que não existem no mapa:", sorted(set(photos) - used))
     print(f"{len(sizes)} blocos, {sum(sizes.values()) / 1e6:.1f} MB (maior {max(sizes.values()) / 1e3:.0f} kB); base "
-          f"{(web / 'base.json.gz').stat().st_size / 1e6:.2f} MB; {sum(len(d['bld']) for d in towers.values())} torres; {len(hoods)} bairros")
+          f"{(web / 'base.json.gz').stat().st_size / 1e6:.2f} MB; relevo {len(relief) / 1e6:.2f} MB; {sum(len(d['bld']) for d in towers.values())} torres; {len(hoods)} bairros")
 
 
 if __name__ == "__main__":

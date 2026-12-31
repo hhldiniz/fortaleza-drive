@@ -2,6 +2,7 @@
 // Posições e contornos vêm do OpenStreetMap; proporções são aproximadas.
 import * as THREE from "./vendor/three.module.min.js";
 import { merge, unpack } from "./util.js";
+import { H } from "./relief.js";
 
 const box = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 const tri = (half, y0, y1, depth) => new THREE.ExtrudeGeometry(new THREE.Shape([[-half, y0], [half, y0], [0, y1]].map(([a, b]) => new THREE.Vector2(a, b))), { depth, bevelEnabled: false });
@@ -44,6 +45,7 @@ function louver(g, x, y, w, h) { // par de vãos com venezianas de concreto
 
 function cathedral() {
   const st = 0xc4beb0, dk = 0x8a8477, rf = 0x59554d, lt = 0xd6cfbf, P = [], g = new THREE.Group();
+  P.push([box(-7, 62, -4, 0, -15, 15), 0xb3ada0]); // embasamento, para o terreno inclinado
   P.push([box(-7, 1, 0, .5, -17, 17), 0xb3ada0], [box(-5, 1, .5, 1, -16, 16), 0xbdb7a9]);
   P.push([box(3, 62, 0, 25, -7, 7), st], [ridgeX(2, 62, 7.4, 25, 28.5), rf]); // nave
   P.push([box(2, 3, 0, 26, -6.5, 6.5), st], [ridgeX(1.6, 3.2, 7, 26, 32), lt]); // empena da fachada
@@ -115,7 +117,7 @@ function cathedral() {
     for (const [x, r] of [[37.44, -Math.PI / 2], [48.06, Math.PI / 2]]) g.add(plate(row(2), 11, 11, x, 13.4, s * 14.6, r));
   }
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.add(plate(drum, 5, 6, 42.9 + Math.sin(a) * 7.08, 29.8, Math.cos(a) * 7.08, a)); }
-  g.position.set(-2191.2, 0, -204); g.rotation.y = Math.atan2(-.28, .96);
+  g.position.set(-2191.2, H(-2165, 212), -204); g.rotation.y = Math.atan2(-.28, .96);
   return g;
 }
 
@@ -146,13 +148,14 @@ function dragao(city) {
   const a = Math.atan2(uy, ux);
   for (const [e, s] of [[lo, -1], [hi, 1]]) {
     const cx = e.x + ux * s * 2.4, cy = e.y + uy * s * 2.4, put = (g, c) => P.push([g.rotateY(a).translate(cx, 0, -cy), c]);
-    for (const x of [-1, 1]) for (const z of [-1, 1]) put(box(x * 2 - .45, x * 2 + .45, 0, 9, z * 2 - .45, z * 2 + .45), white);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) put(box(x * 2 - .45, x * 2 + .45, -4, 9, z * 2 - .45, z * 2 + .45), white);
     put(box(-2.45, 2.45, 8.6, 14, -2.45, 2.45), white); put(spire(0, 0, 3, 14, 16.6, 4), tile);
     put(box(-2.5, 2.5, 5.3, 5.6, -2.5, 2.5), white);
   }
   const dome = [-1692, 549.5]; // Planetário Rubens de Azevedo
-  P.push([new THREE.CylinderGeometry(7.6, 7.6, 9, 24).translate(dome[0], 4.5, -dome[1]), white], [new THREE.SphereGeometry(7, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(dome[0], 9, -dome[1]), 0xdfe3e4]);
-  return solid(P);
+  P.push([new THREE.CylinderGeometry(7.6, 7.6, 13, 24).translate(dome[0], 2.5, -dome[1]), white], [new THREE.SphereGeometry(7, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2).translate(dome[0], 9, -dome[1]), 0xdfe3e4]);
+  const m = solid(P); m.position.y = H((lo.x + hi.x) / 2, (lo.y + hi.y) / 2);
+  return m;
 }
 
 function pier() { // Ponte dos Ingleses
@@ -171,8 +174,10 @@ function pier() { // Ponte dos Ingleses
   for (const x of [L * .5, L * .5 + 16]) { // quiosques
     put(new THREE.CylinderGeometry(2.8, 2.8, 3, 8).translate(x, 2.6, 0), 0xcfe0d2); put(spire(x, 0, 4.6, 4, 6, 8), w); put(box(x - .6, x + .6, 5.6, 7.4, -.6, .6), 0xcfe0d2); put(spire(x, 0, 1.4, 7.4, 8.1, 8), w);
   }
+  for (let x = 2; x < L; x += 9) for (const z of [-3.6, 3.6]) put(new THREE.CylinderGeometry(.35, .35, 12, 8).translate(x, -5.3, z), 0xb9b5aa); // estacas
   put(box(L - 18, L - 15, 1.1, 9.5, -1.5, 1.5), w); put(box(L - 19, L - 14, 9.5, 9.8, -2.5, 2.5), w); put(spire(L - 16.5, 0, 3.4, 9.8, 11, 4), w); // torre
-  return solid(P);
+  const m = solid(P); m.position.y = Math.max(1, H(a.x, a.y));
+  return m;
 }
 
 // Pavilhão branco com beiral, para os quiosques da Ponte dos Ingleses.

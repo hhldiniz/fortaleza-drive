@@ -3,6 +3,7 @@
 Uso: python3 tests/drive.py URL   (capturas em tests/out/)
 """
 import json
+import math
 import pathlib
 import sys
 import time
@@ -85,7 +86,7 @@ check("o mar segura o carro", "mar" in s["at"] and s["al"] == "on", s)
 def cross(i, secs):
     pick(i)
     return json.loads(p.js("""new Promise(ok=>{const c=game.car,w=game.world,D=[],t0=performance.now(),x0=c.x,y0=c.y;let last=t0,miss=0,tiles=0,heap=0;
-(function f(){const n=performance.now();D.push(n-last);last=n;const s=(n-t0)*.036;Object.assign(c,{x:x0+s*.1,y:y0-s,a:-1.5,v:0});
+(function f(){const n=performance.now();D.push(n-last);last=n;const s=(n-t0)*.036;Object.assign(c,{x:x0+s*.1,y:y0-s,z:game.H(x0+s*.1,y0-s),a:-1.5,v:0});
  if(!w.covers(c.x,c.y,300))miss++;tiles=Math.max(tiles,w.tiles.size);heap=Math.max(heap,performance.memory.usedJSHeapSize/1e6);
  if(n-t0<SECS*1000)requestAnimationFrame(f);else{D.sort((a,b)=>a-b);const m=game.renderer.info.memory;ok(JSON.stringify({fps:Math.round(D.length/SECS),p99:Math.round(D[D.length*.99|0]),pior:Math.round(D[D.length-1]),miss,tiles,heap:Math.round(heap),geometrias:m.geometries,texturas:m.textures}))}})()})""".replace("SECS", str(secs))))
 
@@ -95,26 +96,55 @@ check("cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and 
 
 # Em vários bairros: bate nas paredes a 90 km/h e anda pelo eixo das ruas procurando obstáculo.
 JOB = """(()=>{const dist=(x,y,q)=>{const ex=q.bx-q.ax,ey=q.by-q.ay,l=ex*ex+ey*ey,u=l?Math.max(0,Math.min(1,((x-q.ax)*ex+(y-q.ay)*ey)/l)):0;return Math.hypot(x-q.ax-ex*u,y-q.ay-ey*u)};
-const g=game,c=g.car,w=g.world,K=g.kindOf,bad={};let n=0,through=0,km=0;const cx=c.x,cy=c.y;
+const g=game,c=g.car,w=g.world,K=g.kindOf,bad={};const flat=(x,y)=>{const h=g.H(x,y),f=w.floor(x,y,h);return !f.deck&&Math.abs(f.z-h)<.1};let n=0,through=0,km=0,high=0;const cx=c.x,cy=c.y;
 for(const t of w.tiles.values()){if(w.gap(t.i,t.j)>500)continue;const S=t.solid,step=Math.max(1,S.n/40|0);
  for(let k=0;k<S.n;k+=step){if(S.kind[k])continue;const ax=S.seg[k*4]+t.ox,ay=S.seg[k*4+1]+t.oy,bx=S.seg[k*4+2]+t.ox,by=S.seg[k*4+3]+t.oy,d=Math.hypot(bx-ax,by-ay);if(d<6)continue;
   const nx=(by-ay)/d,ny=-(bx-ax)/d,mx=(ax+bx)/2,my=(ay+by)/2;let clear=true;
+  for(const o of [-3,0,1.5,2.5,3.5,4.2,6])if(!flat(mx+nx*o,my+ny*o))clear=false;
   for(const o of [1.5,2.5,3.5,4.2])w.solids(mx+nx*o,my+ny*o,1.2,s=>{if((s.k!==k||s.t!==t)&&K(s)!==1&&dist(mx+nx*o,my+ny*o,s)<1.2)clear=false});if(!clear)continue;
-  Object.assign(c,{x:mx+nx*4,y:my+ny*4,a:Math.atan2(-ny,-nx),v:25,steer:0});for(let q=0;q<180;q++)g.step(1/120);
+  Object.assign(c,{x:mx+nx*4,y:my+ny*4,z:g.H(mx+nx*4,my+ny*4),vz:0,deck:false,slope:0,bank:0,a:Math.atan2(-ny,-nx),v:25,steer:0});for(let q=0;q<180;q++)g.step(1/120);
   n++;const o=(c.x-mx)*nx+(c.y-my)*ny;if(o<-.5&&Math.hypot(c.x-mx,c.y-my)<25)through++}
  const R=t.road;for(let k=0;k<R.n;k++){const r=t.roads[R.ref[k]];if(!r.prio)continue;const ax=R.seg[k*4]+t.ox,ay=R.seg[k*4+1]+t.oy,dx=R.seg[k*4+2]+t.ox-ax,dy=R.seg[k*4+3]+t.oy-ay,d=Math.hypot(dx,dy);
-  for(let s=0;s<d;s+=2){const x=ax+dx*s/d,y=ay+dy*s/d;km+=Math.min(2,d-s)/1000;w.solids(x,y,1.2,q=>{const kind=K(q);if(kind===1)return;
-   if(dist(x,y,q)<(kind===2?1.15:.95)){const m=(r.name||'sem nome')+' ['+['prédio','','árvore','mar','limite','água'][kind]+']';(bad[m]=bad[m]||[]).push([Math.round(x),Math.round(y)])}})}}}
-Object.assign(c,{x:cx,y:cy,v:0});return JSON.stringify({n,through,km,bad:Object.entries(bad).map(([k,v])=>[k,v.length,v[0]])})})()"""
-hits = [0, 0, 0]
+  for(let s=0;s<d;s+=2){const x=ax+dx*s/d,y=ay+dy*s/d;z=g.heightOf({t,k,ax,ay,bx:ax+dx,by:ay+dy},x,y),up=z===z,at={z:up?z:g.H(x,y),deck:up};km+=Math.min(2,d-s)/1000;if(up)high+=Math.min(2,d-s)/1000;w.solids(x,y,1.2,q=>{const kind=K(q);if(kind===1||!g.stops(q,at))return;
+   if(dist(x,y,q)<(kind===2?1.15:.95)){const m=(r.name||'sem nome')+' ['+['prédio','','árvore','mar','limite','água','mureta','pilar'][kind]+']';(bad[m]=bad[m]||[]).push([Math.round(x),Math.round(y)])}})}}}
+Object.assign(c,{x:cx,y:cy,z:g.H(cx,cy),v:0});return JSON.stringify({n,through,km,high,bad:Object.entries(bad).map(([k,v])=>[k,v.length,v[0]])})})()"""
+hits = [0, 0, 0, 0]
 bad = []
 for i in range(p.js("document.querySelectorAll('#places button').length")):
     pick(i)
     r = json.loads(p.js(JOB))
-    hits = [hits[0] + r["n"], hits[1] + r["through"], hits[2] + r["km"]]
+    hits = [hits[0] + r["n"], hits[1] + r["through"], hits[2] + r["km"], hits[3] + r["high"]]
     bad += [b for b in r["bad"] if "[limite]" not in b[0]]
 check("paredes seguram o carro", hits[0] > 500 and hits[1] == 0, f"{hits[0]} batidas, {hits[1]} atravessadas")
-check(f"{hits[2]:.0f} km de ruas sem bloqueio no eixo", not bad, bad[:20])
+check(f"{hits[2]:.0f} km de ruas ({hits[3]:.0f} km em viaduto, túnel ou rampa) sem bloqueio no eixo", not bad, bad[:20])
+
+# Relevo: altitudes conhecidas, na grade que a página usa.
+r = json.loads(p.js("JSON.stringify([[-1510,-900],[2510,-60]].map(([x,y])=>game.H(x,y)))"))
+check("o terreno tem altitude", all(v == v and v > 5 for v in r), r)
+
+# Um piloto segue a pista por viadutos e túneis: sem batida, sem degrau e no nível certo.
+PILOT = """(()=>{const g=game,c=g.car;let lo=1e9,hi=-1e9,jump=0,pz=c.z,dist=0,hits=[];c.v=6;
+for(let i=0;i<120*SECS;i++){const q=g.near(c.x+Math.cos(c.a)*5,c.y+Math.sin(c.a)*5,c.a,25,false,c.z+Math.tan(c.slope)*5);
+ if(q){const s=q.dx*Math.cos(c.a)+q.dy*Math.sin(c.a)<0?-1:1,l=q.r.one?0:q.r.w/4,tx=q.x+q.dy*s*l+q.dx*s*3,ty=q.y-q.dx*s*l+q.dy*s*3;let d=Math.atan2(ty-c.y,tx-c.x)-c.a;d=Math.atan2(Math.sin(d),Math.cos(d));c.a+=Math.max(-.03,Math.min(.03,d*.08))}
+ if(c.v<14)c.v+=.05;const x=c.x,y=c.y,v=c.v;g.step(1/120);g.lean(1/120);dist+=Math.hypot(c.x-x,c.y-y);const h=c.z-g.H(c.x,c.y);lo=Math.min(lo,h);hi=Math.max(hi,h);
+ if(c.v<v-2)hits.push([Math.round(c.x),Math.round(c.y)]);jump=Math.max(jump,Math.abs(c.z-pz));pz=c.z}
+return JSON.stringify({lo:+lo.toFixed(1),hi:+hi.toFixed(1),degrau:+jump.toFixed(2),dist:Math.round(dist),hits})})()"""
+LEVELS = [  # nome, trecho percorrido (x0, y0, x1, y1), menor e maior altura sobre o terreno a alcançar
+    ("viaduto da Santos Dumont", -1510, -4014, -1527, -3910, None, 4),
+    ("túnel da Padre Antônio Tomás", 1749, -1874, 1684, -1853, -4, None),
+    ("túnel da Borges de Melo", -2602, -3738, -2664, -3736, -4, None),
+    ("ponte sobre o Rio Ceará", -9144, 2920, -9716, 3187, None, 4),
+    ("viaduto da Antônio Bezerra", -8938, -1263, -8915, -1536, None, 4),
+    ("túnel da Alberto Sá", 2399, -669, 2585, -717, -4, None),
+]
+for name, x0, y0, x1, y1, low, high in LEVELS:
+    d = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / d, (y1 - y0) / d
+    pick(0)
+    p.js(f"game.place({x0 - ux * 20},{y0 - uy * 20},{math.atan2(uy, ux)},true).then(()=>0)"); settle(); time.sleep(.3)
+    p.js("document.querySelector('[data-act=menu]').click()")
+    r = json.loads(p.js(PILOT.replace("SECS", str(int(14 + d / 14)))))
+    ok = not r["hits"] and r["degrau"] < .15 and r["dist"] > 100 and (low is None or r["lo"] < low) and (high is None or r["hi"] > high)
+    check(name, ok, r)
 
 p.size(844, 390, True, 2); load(p, sys.argv[1]); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")
 p.size(390, 844, True, 2); time.sleep(.5); p.shot(OUT / "cel-retrato.png")

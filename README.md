@@ -2,7 +2,8 @@
 
 Direção pelas ruas reais de Fortaleza, no navegador: a cidade inteira, com 5.300 km de
 ruas, 121 bairros e cerca de 990 mil volumes de prédios. O mapa chega em blocos de 500 m
-conforme o carro anda.
+conforme o carro anda. O terreno tem relevo, e viadutos, túneis, trincheiras e passarelas ficam
+em seus níveis.
 
 ![Carro na Avenida Beira Mar](docs/captura.png)
 
@@ -15,20 +16,26 @@ conforme o carro anda.
 
 ## Regerar
 
-    sh tools/fetch.sh                                        # baixa e recorta o OpenStreetMap
-    python3 -I tools/convert.py data/cidade/loc.opl web      # converte, cerca de 3 minutos
+    sh tools/fetch.sh                                        # baixa e recorta o mapa e o terreno
+    python3 tools/convert.py data/cidade web                 # converte, cerca de 4 minutos
 
-Precisa de Python 3, curl e osmium. Outra cidade: mude o recorte em `fetch.sh`, `CITY` e
+Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch.sh`, `CITY` e
 `ORIGIN` em `convert.py` e os pontos de partida em `web/places.js`.
 
 ## Como funciona
 
 - `web/base.json.gz`: costa, bairros, grandes áreas verdes, avenidas e prédios altos,
   vistos de longe. Carrega uma vez.
+- `web/relief.bin.gz`: altitude do terreno, em grade de 25 m. Carrega uma vez.
 - `web/tiles/I_J.json.gz`: um bloco de 500 m, com tudo o que aparece de perto.
 - `web/world.js` escolhe os blocos em volta do carro (1.500 m; 900 m no celular),
   `web/worker.js` baixa e `web/tile.js` monta fora da página, e os que ficam para trás
   são soltos. Assim a memória não cresce com a cidade.
+- O chão, as ruas e as calçadas são recortados pela mesma malha do terreno
+  (`web/relief.js`), por isso ficam rentes a ele. O que sai do chão está em `web/decks.js`.
+- `tools/relevo.py` calcula a altura das vias em pontes e túneis: garante o vão nos
+  cruzamentos em desnível e desce em rampa até a próxima esquina.
+- O carro tem altitude: só bate no que está no nível dele, e anda por cima ou por baixo.
 - Dirige-se até 150 m além do limite do município.
 
 ## O que é dado e o que é estimativa
@@ -39,11 +46,14 @@ Precisa de Python 3, curl e osmium. Outra cidade: mude o recorte em `fetch.sh`, 
 | Contorno, altura e nº de andares dos prédios | Cores, telhados e desenho das fachadas |
 | Nome dos estabelecimentos e edifícios nos letreiros | Parede exata, tamanho e cor do letreiro (marcas conhecidas usam a cor da marca) |
 | Faixas de pedestre, ciclovias, praças, praia, píeres | Largura das calçadas e posição das setas e linhas |
+| Altitude do terreno, a cada 30 m | Nivelamento das avenidas: o perfil lateral das ruas é alisado |
+| Quais vias são ponte ou túnel, e qual passa por cima | Altura dos viadutos e fundura dos túneis (vão de 6 m), rampas, pilares e muretas |
 | Posição das árvores | Espécie: sem informação e a menos de 170 m do mar, vira coqueiro |
 
 ## Limitações
 
-- Terreno plano: viadutos e túneis são desenhados no nível da rua.
+- O terreno vem de satélite, com malha de 30 m: barrancos, degraus e taludes estreitos somem.
+  As alturas dos viadutos são calculadas, não medidas.
 - 162 prédios (orla, Rua dos Tabajaras, Dragão do Mar, Centro, igrejas) têm cor e tipo
   de fachada conferidos em foto; as cores são aproximadas, a olho. Os demais, o que inclui
   quase toda a cidade fora do Centro e da orla, são genéricos, escolhidos pelo tipo do prédio (`set_styles` em `convert.py`): etiqueta do OSM quando
@@ -52,7 +62,7 @@ Precisa de Python 3, curl e osmium. Outra cidade: mude o recorte em `fetch.sh`, 
   (`web/landmarks.js`), feitos a partir de fotos do Wikimedia Commons.
 - Rios e lagoas seguram o carro; as pontes ficam livres.
 - Em vielas, paredes a menos de 1,1 m do eixo da rua não colidem.
-- Sem trânsito, semáforos ou relevo.
+- Sem trânsito nem semáforos.
 
 ## Fachadas conferidas em foto
 
@@ -83,5 +93,6 @@ Código: MIT (`LICENSE`). Ela não cobre os dados do mapa nem os arquivos de ter
 
 Dados © colaboradores do OpenStreetMap (ODbL), incluindo edificações da Prefeitura
 de Fortaleza; `web/base.json.gz` e `web/tiles/` são uma base derivada,
-também sob a ODbL. Fotos de referência das fachadas: `CREDITOS.md`. Three.js (MIT) e
+também sob a ODbL. Relevo (`web/relief.bin.gz` e alturas das vias): adaptado do
+[GEDTM30 v1.2](https://zenodo.org/records/18887460), OpenGeoHub, CC BY 4.0. Fotos de referência das fachadas: `CREDITOS.md`. Three.js (MIT) e
 fonte Overpass (OFL) em `web/vendor/`.

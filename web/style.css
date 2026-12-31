@@ -48,7 +48,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--sun); outline-o
 #tools button:hover { background: #fff; }
 
 #touch { display: none; }
-#touch > div { position: fixed; bottom: 44px; display: flex; gap: 10px; }
+#touch > div { position: fixed; bottom: 54px; display: flex; gap: 10px; }
 #touch > div:first-child { left: max(16px, env(safe-area-inset-left)); }
 #touch > div:last-child { right: max(16px, env(safe-area-inset-right)); }
 #touch button { width: 76px; height: 76px; border-radius: 50%; background: #f6f4ecb3; font-size: 15px; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -81,7 +81,7 @@ h1 { font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.01e
 @media (pointer: coarse) {
   #touch { display: block; }
   #keys { display: none; }
-  #speed { bottom: 138px; }
+  #speed { bottom: 148px; }
   #speed b { font-size: 44px; }
   #credit { font-size: 10px; }
 }

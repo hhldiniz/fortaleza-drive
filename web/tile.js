@@ -1,12 +1,14 @@
 // Monta um bloco da cidade: do JSON do mapa para vetores prontos para a GPU e para
 // a física. Roda no worker; coordenadas em metros a partir do canto sudoeste do bloco.
 import * as THREE from "./vendor/three.module.min.js";
-import { Buf, eachSeg, indexSegs, lin, merge, onSeg, unpack } from "./util.js";
+import { Buf, eachSeg, inRing, indexSegs, lin, merge, onSeg, unpack } from "./util.js";
 import { BLANK, CANOPY, PAVILION, RIBBON, layer, toLayer } from "./facades.js";
 import { caps, pavilion } from "./landmarks.js";
+import { H, drape, reliefBox } from "./relief.js";
+import { CUT, Solid, buildDeck, onDeck, unpackDeck } from "./decks.js";
 
-export const WALL = 0, SOFT = 1, TREE = 2, SEA = 3, LIMIT = 4, LAKE = 5; // tipos de obstáculo
-export const LAYERS = 8; // camadas do chão, de baixo para cima
+export const WALL = 0, SOFT = 1, TREE = 2, SEA = 3, LIMIT = 4, LAKE = 5, RAIL = 6, PILLAR = 7; // tipos de obstáculo
+export const LAYERS = 9; // camadas do chão, de baixo para cima
 
 const ringArea = (r) => THREE.ShapeUtils.area(r);
 
@@ -21,21 +23,42 @@ function pack(b) { // Buf -> vetores do tamanho certo, com a esfera que envolve 
 }
 
 // ------------------------------------------------------------------ chão
-// Desenhado em ordem de camada e sem teste de profundidade. O terreno é plano,
-// então isso elimina o z-fighting.
+// Tudo o que fica no chão é recortado pelos triângulos do terreno, então assenta exato
+// nele. O terreno grava profundidade; as camadas de cima só testam, e a ordem entre elas é
+// a ordem de desenho. Isso elimina o z-fighting.
 
-export class Flat {
-  constructor() { this.p = new Buf(Float32Array); this.c = new Buf(Uint8Array); }
+const STEP = 25, unit = (v) => Math.max(-127, Math.min(127, v * 127));
+
+export function triangles(rings) {
+  const tris = THREE.ShapeUtils.triangulateShape(rings[0], rings.slice(1)), all = rings.flat(); // nesta ordem: ele pode tirar pontos
+  return tris.map((t) => t.map((i) => all[i]));
+}
+
+export class Flat { // ox, oy: canto do bloco; coarse: usa um a cada tantos nós do relevo; box: limite
+  constructor(ox = 0, oy = 0, coarse = 1, box = null) {
+    this.p = new Buf(Float32Array); this.n = new Buf(Int8Array); this.c = new Buf(Uint8Array);
+    this.ox = ox; this.oy = oy; this.m = coarse; this.box = box;
+  }
+  put(X, Y, col) {
+    const s = STEP * this.m, gx = (H(X + s, Y) - H(X - s, Y)) / (2 * s), gy = (H(X, Y + s) - H(X, Y - s)) / (2 * s), l = Math.hypot(gx, gy, 1);
+    this.p.push(X - this.ox, H(X, Y, this.m), this.oy - Y); this.n.push(unit(-gx / l), unit(1 / l), unit(gy / l)); this.c.push(col[0], col[1], col[2]);
+  }
   tri(a, b, c, col) {
     // Triângulo sempre voltado para cima (anti-horário em leste/norte).
-    if ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) < 0) [b, c] = [c, b];
-    this.p.push(a.x, 0, -a.y, b.x, 0, -b.y, c.x, 0, -c.y);
-    for (let i = 0; i < 3; i++) this.c.push(col[0], col[1], col[2]);
+    const s = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+    if (Math.abs(s) < 1e-5) return;
+    if (s < 0) [b, c] = [c, b];
+    const { ox, oy } = this;
+    drape([a.x + ox, a.y + oy, b.x + ox, b.y + oy, c.x + ox, c.y + oy], (P) => {
+      for (let i = 4; i < P.length; i += 2) {
+        if (Math.abs((P[i - 2] - P[0]) * (P[i + 1] - P[1]) - (P[i] - P[0]) * (P[i - 1] - P[1])) < 1e-5) continue;
+        this.put(P[0], P[1], col); this.put(P[i - 2], P[i - 1], col); this.put(P[i], P[i + 1], col);
+      }
+    }, this.m, this.box);
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
   poly(rings, col) {
-    const tris = THREE.ShapeUtils.triangulateShape(rings[0], rings.slice(1)), all = rings.flat(); // nesta ordem: ele pode tirar pontos
-    for (const [a, b, c] of tris) this.tri(all[a], all[b], all[c], col);
+    for (const t of triangles(rings)) this.tri(...t, col);
   }
   disc(p, r, col) {
     const n = r > 3 ? 14 : 8;
@@ -78,43 +101,97 @@ export class Flat {
 
 export const C = {
   sea: lin(0x2f9d94), foam: lin(0xd9efe6), land: lin(0xcfc7b4), walk: lin(0xb9b4a8), path: lin(0xd3cab8),
-  cycle: lin(0xb5523c), service: lin(0x77757a), road: lin(0x4b4c52), white: lin(0xf1f0ea), yellow: lin(0xf0b32a),
+  rail: lin(0x8b8178), cycle: lin(0xb5523c), service: lin(0x77757a), road: lin(0x4b4c52), white: lin(0xf1f0ea), yellow: lin(0xf0b32a),
 };
 export const AREA = [0xe9d6a6, 0x86a660, 0xd5ccb9, 0x5f9a76, 0x3b8f94, 0x4cc3da, 0x8d8474, 0xa89a86].map(lin);
 
-function ground(city, roads) {
-  const f = new Flat(), areas = city.areas || [], paths = (city.paths || []).map(([k, w, p]) => [k, w / 10, unpack(p)]), groups = [];
-  const strip = (kind, col) => { for (const [k, w, p] of paths) if (k === kind) f.ribbon(p, w, col); };
+let sheet = null; // costa e grandes áreas da cidade, já em triângulos
+
+export function setBase(base) {
+  const coast = unpack(base.coast), BIG = 40000, V = (x, y) => new THREE.Vector2(x, y);
+  const e = coast[0], w = coast[coast.length - 1]; // a costa segue para sudeste de um lado e para noroeste do outro
+  const land = [...coast, V(-BIG, w.y + 9000), V(-BIG, -BIG), V(BIG, -BIG), V(BIG, e.y - 20000)];
+  const big = base.areas.map(([k, rings]) => triangles(rings.map(unpack)).map((t) => ({
+    t, k, x0: Math.min(t[0].x, t[1].x, t[2].x), x1: Math.max(t[0].x, t[1].x, t[2].x), y0: Math.min(t[0].y, t[1].y, t[2].y), y1: Math.max(t[0].y, t[1].y, t[2].y),
+  }))).flat();
+  sheet = { coast, land, tris: triangles([land]), big, roads: base.roads };
+}
+
+// Terra, espuma e áreas grandes dentro de um retângulo.
+function landIn(f, [x0, y0, x1, y1]) {
+  const near = [];
+  let run = null;
+  for (let i = 1; i < sheet.coast.length; i++) {
+    const a = sheet.coast[i - 1], b = sheet.coast[i];
+    if (Math.max(a.x, b.x) > x0 - 20 && Math.min(a.x, b.x) < x1 + 20 && Math.max(a.y, b.y) > y0 - 20 && Math.min(a.y, b.y) < y1 + 20) {
+      if (run) run.push(b); else near.push(run = [a, b]);
+    } else run = null;
+  }
+  const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => new THREE.Vector2(x, y));
+  if (near.length) for (const t of sheet.tris) f.tri(...t, C.land);
+  else if (inRing((x0 + x1) / 2, (y0 + y1) / 2, sheet.land)) f.quad(...corners, C.land);
+  return near;
+}
+
+export function backdrop() { // a cidade vista de longe: relevo grosso, grandes áreas e avenidas
+  const box = reliefBox(), f = new Flat(0, 0, 8, box), groups = [];
+  const layer = (k, draw) => { const at = f.p.length / 3; draw(); groups.push([at, f.p.length / 3 - at, k]); };
+  layer(0, () => { for (const t of sheet.tris) f.tri(...t, C.land); });
+  layer(1, () => {
+    f.ribbon(sheet.coast, 9, C.foam);
+    for (const { t, k } of sheet.big) f.tri(...t, AREA[k]);
+    for (const [w10, p] of sheet.roads) f.ribbon(unpack(p), w10 / 10, C.road);
+  });
+  return { ...pack({ p: f.p, n: f.n, c: f.c }), groups };
+}
+
+function ground(city, roads, ox, oy, size) {
+  const box = [ox, oy, ox + size, oy + size], own = new Flat(0, 0, 1, box); // só dentro do bloco
+  const f = new Flat(ox, oy), areas = city.areas || [], paths = (city.paths || []).map(([k, w, p]) => [k, w / 10, unpack(p)]), groups = [];
+  const strip = (kind, col, k = 1) => { for (const [q, w, p] of paths) if (q === kind && p.length > 1) f.ribbon(p, w * k, col); };
+  const flat = roads.filter((r) => !r.deck);
+  const wide = (draw) => { own.p = f.p; own.n = f.n; own.c = f.c; const n = f.p.length; draw(own); for (let i = n; i < f.p.length; i += 3) { f.p.a[i] -= ox; f.p.a[i + 2] += oy; } };
+  let coast;
   const DRAW = [
-    () => { for (const [k, rings] of areas) if (k < 7) f.poly(rings.map(unpack), AREA[k]); },
-    () => { for (const r of roads) if (r.walk > 0.3) f.ribbon(r.p, r.w + 2 * r.walk, C.walk, true); },
+    () => wide((g) => { coast = landIn(g, box); }),
+    () => {
+      wide((g) => {
+        for (const c of coast) g.ribbon(c, 9, C.foam);
+        for (const a of sheet.big) if (a.x1 > box[0] && a.x0 < box[2] && a.y1 > box[1] && a.y0 < box[3]) g.tri(...a.t, AREA[a.k]);
+      });
+      for (const [k, rings] of areas) if (k < 7) f.poly(rings.map(unpack), AREA[k]);
+    },
+    () => { for (const r of flat) if (r.walk > 0.3) f.ribbon(r.p, r.w + 2 * r.walk, C.walk, true); },
     () => strip(0, C.path),
     () => strip(1, C.cycle),
-    () => { for (const [k, rings] of areas) if (k === 7) f.poly(rings.map(unpack), AREA[7]); strip(2, AREA[7]); },
-    () => { strip(3, C.service); for (const r of roads) if (!r.prio) f.ribbon(r.p, r.w, C.service, true); },
-    () => { for (const r of roads) if (r.prio) f.ribbon(r.p, r.w, C.road, true); },
-    () => marks(f, city),
+    () => { for (const [k, rings] of areas) if (k === 7) f.poly(rings.map(unpack), AREA[7]); strip(2, AREA[7]); strip(4, C.rail); },
+    () => { strip(3, C.service); for (const r of flat) if (!r.prio) f.ribbon(r.p, r.w, C.service, true); },
+    () => { for (const r of flat) if (r.prio) f.ribbon(r.p, r.w, C.road, true); },
+    () => marks(f, city, false),
   ];
   DRAW.forEach((draw, k) => { const at = f.p.length / 3; draw(); if (f.p.length / 3 > at) groups.push([at, f.p.length / 3 - at, k]); });
-  const m = pack({ p: f.p, c: f.c });
+  const m = pack({ p: f.p, n: f.n, c: f.c });
   return m && { ...m, groups };
 }
 
-function marks(f, city) {
-  for (const [k, p] of city.lines || []) {
+function marks(f, city, deck) { // deck: só as marcas de vias fora do chão
+  for (const [k, p, on] of city.lines || []) {
     const pts = unpack(p);
-    if (pts.length < 2) continue;
+    if (pts.length < 2 || (on !== undefined) !== deck) continue;
+    f.on = on;
     if (k === 0) f.ribbon(pts, 0.14, C.yellow);
     else f.dashes(pts, 0.13, k === 1 ? C.yellow : C.white, k === 1 ? 2 : 3, k === 1 ? 4 : 6);
   }
-  for (const [x, y, deg, w] of city.zebras || []) {
+  if (!deck) for (const [x, y, deg, w] of city.zebras || []) {
     const t = deg * Math.PI / 180, ux = Math.cos(t), uy = Math.sin(t), h = w / 20 - 0.3;
     for (let o = -h + 0.2; o < h - 0.1; o += 0.9) {
       const cx = x / 10 - uy * o, cy = y / 10 + ux * o;
       f.ribbon([{ x: cx - ux * 1.6, y: cy - uy * 1.6 }, { x: cx + ux * 1.6, y: cy + uy * 1.6 }], 0.42, C.white);
     }
   }
-  for (const [x, y, deg] of city.arrows || []) {
+  for (const [x, y, deg, on] of city.arrows || []) {
+    if ((on !== undefined) !== deck) continue;
+    f.on = on;
     const t = deg * Math.PI / 180, c = Math.cos(t), n = Math.sin(t);
     const P = (a, b) => ({ x: x / 10 + a * c - b * n, y: y / 10 + a * n + b * c });
     f.quad(P(0, -.09), P(2.6, -.09), P(2.6, .09), P(0, .09), C.white);
@@ -144,23 +221,27 @@ function facesStreet(roads, a, b, nx, ny) { // a parede olha para uma rua próxi
   return hit;
 }
 
-function buildings(city, roadGrid) {
+function buildings(city, roadGrid, ox, oy) {
   const t = { p: new Buf(Float32Array), n: new Buf(Int8Array), c: new Buf(Uint8Array), f: new Buf(Float32Array), s: new Buf(Uint8Array), i: new Buf(Uint32Array) };
   const pavilions = [], paint = new Map((city.paint || []).map(([i, ...c]) => [i, c.map((v) => v < 0 ? null : lin(v))]));
+  const floor = []; // altitude do piso de cada prédio
   let index = -1;
   for (const [h10, lv, , look, style, ...packed] of city.bld || []) {
     const [seen, base, tiled] = paint.get(++index) || []; // cores vistas em foto: parede, térreo e telhado
     const h = h10 / 10, rings = packed.map(unpack);
-    if (rings[0].length < 3) continue;
+    if (rings[0].length < 3) { floor.push(0); continue; }
     if (ringArea(rings[0]) < 0) rings[0].reverse();
-    if (style === PAVILION) { pavilions.push(rings[0]); continue; }
+    let y = 0, foot = Infinity; // piso na altitude média do contorno; a parede desce até o ponto mais baixo
+    for (const p of rings[0]) { const z = H(p.x + ox, p.y + oy); y += z / rings[0].length; foot = Math.min(foot, z); }
+    floor.push(y);
+    if (style === PAVILION) { pavilions.push([rings[0], y]); continue; }
     for (let i = 1; i < rings.length; i++) if (ringArea(rings[i]) > 0) rings[i].reverse();
     const low = look & 1, seed = look >> 1, canopy = style === CANOPY, pal = WALLS[style] || TOWER;
     const wall = seen || (canopy ? lin(0xf2f0ea) : pal[seed % pal.length]), roof = tiled || (low && style !== GALPAO && !canopy ? ROOF_LOW[seed % 5] : ROOF_HIGH[seed % 3]);
     const bottom = canopy ? Math.max(0, h - .7) : 0, st = toLayer(style);
     const quad = (a, b, y0, y1, u, v0, v1, up, down, col = wall) => {
       const d = Math.hypot(b.x - a.x, b.y - a.y), nx = (b.y - a.y) / d * 127, nz = (b.x - a.x) / d * 127, v = t.p.length / 3;
-      t.p.push(a.x, y0, -a.y, b.x, y0, -b.y, b.x, y1, -b.y, a.x, y1, -a.y);
+      t.p.push(a.x, y + y0, -a.y, b.x, y + y0, -b.y, b.x, y + y1, -b.y, a.x, y + y1, -a.y);
       for (let k = 0; k < 4; k++) { t.n.push(nx, 0, nz); t.c.push(col[0], col[1], col[2]); t.s.push(up, down, seed % 4); }
       t.f.push(0, v0, u, v0, u, v1, 0, v1);
       t.i.push(v, v + 1, v + 2, v, v + 2, v + 3);
@@ -178,14 +259,15 @@ function buildings(city, roadGrid) {
         else if (d < 2 || st >= VARANDA && st < VIDRO && d < Math.min(6, longest * .45)) { up = BLANK; cells = d < 2 ? .2 : cells; }
         if (!seen && FACES_STREET.has(st) && d >= 2 && !facesStreet(roadGrid, a, b, (b.y - a.y) / d, -(b.x - a.x) / d)) { down = -1; if (st !== CASA) up = BLANK; }
         // Começo do desenho varia de prédio para prédio; vidro e varanda ficam alinhados.
-        const top = layer(up), foot = down < 0 || up === BLANK && d < 2 ? layer(up === SOBRADO ? BLANK : up) : layer(down, true);
-        if (base) { quad(a, b, 0, h / lv, cells, 0, 1, top, foot, base); if (lv > 1) quad(a, b, h / lv, h, cells, 1, lv, top, foot); }
-        else quad(a, b, 0, h, cells, 0, lv, top, foot);
+        const top = layer(up), door = down < 0 || up === BLANK && d < 2 ? layer(up === SOBRADO ? BLANK : up) : layer(down, true);
+        const under = foot - y - .5, v = under / (h / lv); // abaixo do piso a fachada vira parede lisa
+        if (base) { quad(a, b, under, h / lv, cells, v, 1, top, door, base); if (lv > 1) quad(a, b, h / lv, h, cells, 1, lv, top, door); }
+        else quad(a, b, under, h, cells, v, lv, top, door);
       }
     }
-    const cap = (y, flip) => {
+    const cap = (z, flip) => {
       const base = t.p.length / 3, tris = THREE.ShapeUtils.triangulateShape(rings[0], rings.slice(1)), col = flip ? wall : roof;
-      for (const p of rings.flat()) { t.p.push(p.x, y, -p.y); t.n.push(0, flip ? -127 : 127, 0); t.c.push(col[0], col[1], col[2]); t.f.push(0, -1); t.s.push(0, 0, 0); }
+      for (const p of rings.flat()) { t.p.push(p.x, y + z, -p.y); t.n.push(0, flip ? -127 : 127, 0); t.c.push(col[0], col[1], col[2]); t.f.push(0, -1); t.s.push(0, 0, 0); }
       for (const [a, b, c] of tris) flip ? t.i.push(base + a, base + c, base + b) : t.i.push(base + a, base + b, base + c);
     };
     cap(h, false);
@@ -195,24 +277,29 @@ function buildings(city, roadGrid) {
       for (let k = 0; k < Math.min(4, n); k++) {
         const p = rings[0][Math.floor(k * n / Math.min(4, n))].clone().lerp(c, .18), q = .16;
         const sq = [[-q, -q], [q, -q], [q, q], [-q, q]].map(([x, y]) => new THREE.Vector2(p.x + x, p.y + y));
-        for (let i = 0; i < 4; i++) quad(sq[i], sq[(i + 1) % 4], 0, bottom, 0, -1, -1, 0, 0);
+        for (let i = 0; i < 4; i++) quad(sq[i], sq[(i + 1) % 4], foot - y - .5, bottom, 0, -1, -1, 0, 0);
       }
     }
   }
-  return { mesh: pack(t), pavilions };
+  return { mesh: pack(t), pavilions, floor };
 }
 
-export const towers = (far) => buildings(far, { n: 0 }).mesh; // prédios altos vistos de longe
+export const towers = (far) => buildings(far, { n: 0 }, far.ox, far.oy).mesh; // prédios altos vistos de longe
 
 // ------------------------------------------------------------------ bloco
 
-export function buildTile(city) {
-  const names = city.names || [], walls = [], kinds = [];
-  const wall = (ax, ay, bx, by, kind) => { walls.push(ax, ay, bx, by); kinds.push(kind); };
-  const roads = (city.roads || []).map(([n, prio, w, walk, one, , p]) => ({ name: names[n] || "", prio, w: w / 10, walk: walk / 10, one: !!one, p: unpack(p) }))
-    .filter((r) => r.p.length > 1);
-  const segs = [], ref = [], width = []; // ruas do bloco, para placa e volta à rua
-  roads.forEach((r, i) => { for (let k = 1; k < r.p.length; k++) { segs.push(r.p[k - 1].x, r.p[k - 1].y, r.p[k].x, r.p[k].y); ref.push(i); width.push(r.prio ? r.w : 0); } });
+export function buildTile(city, ox, oy, size) {
+  const names = city.names || [], walls = [], kinds = [], lo = [], hi = [];
+  const wall = (ax, ay, bx, by, kind, a = -1e4, b = 1e4) => { walls.push(ax, ay, bx, by); kinds.push(kind); lo.push(a); hi.push(b); };
+  const roads = (city.roads || []).map(([n, prio, w, walk, one, ...p]) => {
+    const deck = p.length > 1 ? unpackDeck(p) : null;
+    return { name: names[n] || "", prio, w: w / 10, walk: walk / 10, one: !!one, deck, p: deck ? deck.p : unpack(p[0]) };
+  });
+  const segs = [], ref = [], width = [], z0 = [], z1 = []; // ruas do bloco, para placa, altura e volta à rua
+  roads.forEach((r, i) => { for (let k = 1; k < r.p.length; k++) {
+    segs.push(r.p[k - 1].x, r.p[k - 1].y, r.p[k].x, r.p[k].y); ref.push(i);
+    width.push(r.prio && !r.deck ? r.w : 0); z0.push(r.deck ? r.deck.z[k - 1] : NaN); z1.push(r.deck ? r.deck.z[k] : NaN);
+  } });
   const road = indexSegs(segs, 40);
   for (const [w, ax, ay, bx, by] of city.near || []) { segs.push(ax / 10, ay / 10, bx / 10, by / 10); width.push(w / 10); }
   const around = indexSegs(segs, 40); around.w = width; // com as vizinhas de fora do bloco; largura 0 = via de serviço
@@ -246,16 +333,35 @@ export function buildTile(city) {
     });
     wall(x, y, x, y, TREE);
     const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, s = .8 + h * .5, c = Math.cos(h * 6.28) * s, n = Math.sin(h * 6.28) * s;
-    trees[kind].push(c, 0, -n, 0, 0, s, 0, 0, n, 0, c, 0, x, 0, -y, 1);
+    trees[kind].push(c, 0, -n, 0, 0, s, 0, 0, n, 0, c, 0, x, H(x + ox, y + oy), -y, 1);
   }
 
-  const { mesh, pavilions } = buildings(city, around), extra = [];
-  if (city.caps) caps(city, extra);
-  for (const r of pavilions) pavilion(r, extra);
-  const solid = indexSegs(walls, 12); solid.kind = new Uint8Array(kinds);
-  road.ref = new Uint16Array(ref);
+  const { mesh, pavilions, floor } = buildings(city, around, ox, oy), extra = [];
+  const raise = (y, build) => { const n = extra.length; build(); for (const part of extra.slice(n)) part[0].translate(0, y, 0); };
+  for (const c of city.caps || []) raise(floor[c[0]], () => caps({ ...city, caps: [c] }, extra));
+  for (const [r, y] of pavilions) raise(y, () => pavilion(r, extra));
+
+  const out = { deck: new Solid(), pit: new Solid(), hole: new Flat(ox, oy) }, rail = (ax, ay, bx, by, a, b) => wall(ax, ay, bx, by, RAIL, a, b);
+  for (const r of roads) if (r.deck) buildDeck(r.deck, r.w, r.walk, r.prio ? C.road : C.service, C.walk, out, rail, ox, oy);
+  for (const [foot, w, ...p] of city.decks || []) buildDeck(unpackDeck(p), w / 10, 0, foot ? C.path : C.rail, C.walk, out, rail, ox, oy);
+  for (const [x10, y10, top] of city.pillars || []) {
+    const x = x10 / 10, y = y10 / 10, z = H(x + ox, y + oy) - .5, t = top / 100 - 1;
+    extra.push([new THREE.CylinderGeometry(.6, .6, t - z, 10).translate(x, (t + z) / 2, -y), 0xaaa69c]);
+    wall(x, y, x, y, PILLAR, -1e4, t - 1.5);
+  }
+  const paintOn = new Flat(); // marcas de faixa sobre as vias fora do chão
+  paintOn.tri = function (a, b, c, col) {
+    const d = roads[this.on].deck, q = [a, b, c].map((v) => onDeck(d, v.x, v.y)), pit = q[0].type >= CUT;
+    if ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) < 0) { [b, c] = [c, b]; [q[1], q[2]] = [q[2], q[1]]; }
+    (pit ? out.pit : out.deck).tri(...[a, b, c].map((v, i) => [v.x, v.y, q[i].z + .03]), col);
+  };
+  marks(paintOn, city, true);
+
+  const solid = indexSegs(walls, 12); solid.kind = new Uint8Array(kinds); solid.lo = new Float32Array(lo); solid.hi = new Float32Array(hi);
+  road.ref = new Uint16Array(ref); road.z0 = new Float32Array(z0); road.z1 = new Float32Array(z1);
   return {
-    ground: ground(city, roads), mesh, solid, road, roads: roads.map(({ name, prio, w, one }) => ({ name, prio, w, one })),
+    ground: ground(city, roads, ox, oy, size), mesh, solid, road, roads: roads.map(({ name, prio, w, walk, one }) => ({ name, prio, w, walk, one })),
+    deck: pack(out.deck), pit: pack(out.pit), hole: out.hole.p.length ? pack({ p: out.hole.p }) : null,
     trees: trees.map((t) => new Float32Array(t)), extra: extra.length ? plain(merge(extra)) : null,
     signs: city.signs || city.totems ? { names, signs: city.signs || [], totems: city.totems || [] } : null,
   };

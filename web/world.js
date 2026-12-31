@@ -1,21 +1,26 @@
 // O mundo em blocos de 500 m: baixa os que estão perto do carro, solta os que ficaram para trás.
 import * as THREE from "./vendor/three.module.min.js";
-import { attr, eachSeg, lin, merge, unpack } from "./util.js";
+import { attr, eachSeg, merge, onSeg } from "./util.js";
 import { facadeMaterial } from "./facades.js";
 import { buildSigns } from "./signs.js";
-import { AREA, C, Flat, LAYERS } from "./tile.js";
+import { C, LAYERS, RAIL } from "./tile.js";
+import { H } from "./relief.js";
 
 const FAR = 4200; // até onde aparecem os prédios altos de blocos ainda não carregados
-const HOLE = { value: new THREE.Vector4(0, 0, 0, 0) }; // x, z e raio onde o mapa detalhado substitui o de longe
+const MASK = { map: { value: null }, box: { value: new THREE.Vector4() } }; // blocos já carregados: ali o cenário de longe some
 
 // ------------------------------------------------------------------ materiais
 
-function groundMaterial(far) { // sem teste de profundidade: a ordem de desenho decide
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
+// Camada 0 é o terreno, que grava profundidade. As outras assentam nele e são puxadas um
+// fio na direção da câmera, para o teste de profundidade só esconder o que está atrás do morro.
+const PULL = "mvPosition.xyz *= .996; gl_Position = projectionMatrix * mvPosition;";
+
+function groundMaterial(layer, far) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: !layer });
   m.onBeforeCompile = (sh) => { // granulado leve, só para dar noção de velocidade
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPos;")
-      .replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3(0., 1., 0.);")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPos = position.xz;");
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPos = position.xz;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n" + (layer ? PULL : ""));
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
       varying vec2 vPos;
       float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`)
@@ -23,15 +28,15 @@ function groundMaterial(far) { // sem teste de profundidade: a ordem de desenho 
       float fine = 1. - smoothstep(.05, .25, max(fwidth(vPos.x), fwidth(vPos.y)));
       diffuseColor.rgb *= 1. + (hash(floor(vPos * 7.)) - .5) * .12 * fine;`);
   };
-  if (far) {
-    const grain = m.onBeforeCompile;
-    m.onBeforeCompile = (sh) => {
-      grain(sh); sh.uniforms.hole = HOLE;
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec4 hole;")
-        .replace("#include <color_fragment>", "if (distance(vPos, hole.xy) < hole.z) discard;\n#include <color_fragment>");
-    };
-    m.customProgramCacheKey = () => "longe";
-  }
+  const base = m.onBeforeCompile;
+  m.onBeforeCompile = (sh) => {
+    base(sh);
+    if (!far) return;
+    sh.uniforms.mask = MASK.map; sh.uniforms.mbox = MASK.box;
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D mask; uniform vec4 mbox;")
+      .replace("#include <color_fragment>", "if (texture2D(mask, (vec2(vPos.x, -vPos.y) - mbox.xy) / mbox.zw).r > .5) discard;\n#include <color_fragment>");
+  };
+  m.customProgramCacheKey = () => `chao${+!!layer}${+!!far}`;
   return m;
 }
 
@@ -61,7 +66,9 @@ const ball = (g, [x, y, z, r]) => { g.boundingSphere = new THREE.Sphere(new THRE
 
 function flat(m) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", attr(m.p, 3)); g.setAttribute("color", attr(m.c, 3, true));
+  g.setAttribute("position", attr(m.p, 3));
+  if (m.c) g.setAttribute("color", attr(m.c, 3, true));
+  if (m.n) g.setAttribute("normal", attr(m.n, 3, m.n instanceof Int8Array));
   return g;
 }
 
@@ -72,32 +79,40 @@ function walls(m) {
   return g;
 }
 
-function backdrop(base) { // mar, terra, grandes áreas verdes e ruas vistas de longe: sempre na cena
-  const near = new Flat(), far = new Flat(), BIG = 40000, coast = unpack(base.coast), V = (x, y) => new THREE.Vector2(x, y);
-  near.quad(V(-BIG, -BIG), V(BIG, -BIG), V(BIG, BIG), V(-BIG, BIG), C.sea);
-  near.ribbon(coast, 9, C.foam);
-  const e = coast[0], w = coast[coast.length - 1]; // a costa segue para sudeste de um lado e para noroeste do outro
-  near.poly([[...coast, V(-BIG, w.y + 9000), V(-BIG, -BIG), V(BIG, -BIG), V(BIG, e.y - 20000)]], C.land);
-  for (const [k, rings] of base.areas) near.poly(rings.map(unpack), AREA[k]);
-  for (const [w10, p] of base.roads) far.ribbon(unpack(p), w10 / 10, C.road);
-  return [near, far].map((f, i) => {
-    const m = new THREE.Mesh(ball(flat({ p: f.p.done(), c: f.c.done() }), [0, 0, 0, 6e4]), groundMaterial(i === 1));
-    m.renderOrder = -8 + i; m.frustumCulled = false; m.receiveShadow = !i;
-    return m;
-  });
+// Buraco no chão para trincheiras: marca no estêncil onde a abertura está visível, apaga a
+// profundidade ali e só então desenha o que fica embaixo.
+const HOLE = { stencilWrite: true, stencilRef: 1, colorWrite: false, depthWrite: false };
+const holeMark = () => { const m = new THREE.MeshBasicMaterial({ ...HOLE, stencilZPass: THREE.ReplaceStencilOp }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n" + PULL); }; return m; };
+const holeClear = () => {
+  const m = new THREE.MeshBasicMaterial({ ...HOLE, stencilFunc: THREE.EqualStencilFunc, depthWrite: true, depthFunc: THREE.AlwaysDepth });
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragDepth = 1.;"); };
+  m.customProgramCacheKey = () => "fundo";
+  return m;
+};
+
+function sea() { // mar e, um pouco acima, terra lisa até o horizonte, para além da grade de altitude
+  const BIG = 40000, g = new THREE.PlaneGeometry(2 * BIG, 2 * BIG).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...C.sea.map((v) => v / 255)) }));
+  m.position.y = -.3; m.renderOrder = -10; m.receiveShadow = true;
+  return m;
 }
 
 // ------------------------------------------------------------------ blocos
 
 export class World {
-  constructor(base, renderer, radius) {
+  constructor(base, relief, renderer, radius) {
     this.base = base; this.radius = radius; this.size = base.tile;
     this.group = new THREE.Group(); this.known = new Set(base.tiles.map(([i, j]) => i + "_" + j));
     this.tiles = new Map(); this.wait = new Set(); this.ready = []; this.towers = new Map(); this.waiters = []; this.x = 0; this.y = 0; this.failed = 0;
-    this.group.add(...backdrop(base));
+    this.group.add(this.sea = sea());
+    const is = base.tiles.map((t) => t[0]), js = base.tiles.map((t) => t[1]), i0 = Math.min(...is), j0 = Math.min(...js), w = Math.max(...is) - i0 + 1, h = Math.max(...js) - j0 + 1;
+    this.mask = new THREE.DataTexture(new Uint8Array(w * h), w, h, THREE.RedFormat); this.mask.unpackAlignment = 1; this.mask.needsUpdate = true;
+    this.cell = (i, j) => (j - j0) * w + i - i0;
+    MASK.map.value = this.mask; MASK.box.value.set(i0 * this.size, j0 * this.size, w * this.size, h * this.size);
     this.mat = {
-      ground: Array.from({ length: LAYERS }, () => groundMaterial(false)), wall: facadeMaterial(renderer),
+      ground: Array.from({ length: LAYERS }, (_, k) => groundMaterial(k, false)), wall: facadeMaterial(renderer),
       tree: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), extra: new THREE.MeshLambertMaterial({ vertexColors: true }),
+      deck: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), mark: holeMark(), clear: holeClear(),
+      pit: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }),
     };
     this.treeGeo = treeGeometries();
     this.jobs = new Map(); this.id = 0;
@@ -106,7 +121,14 @@ export class World {
       w.load = 0;
       w.onmessage = ({ data }) => { const done = this.jobs.get(data.id); this.jobs.delete(data.id); w.load--; done(data); };
       w.onerror = (e) => { e.preventDefault?.(); this.broken = e.message || "o navegador não aceitou o carregador do mapa"; };
+      w.postMessage({ setup: { relief, base: { coast: base.coast, areas: base.areas, roads: base.roads } } });
       return w;
+    });
+    this.send({ horizon: true }, ({ out }) => {
+      const g = ball(flat(out), out.ball);
+      for (const [at, n, k] of out.groups) g.addGroup(at, n, k);
+      const m = new THREE.Mesh(g, [groundMaterial(0, true), groundMaterial(1, true)]);
+      m.renderOrder = -9; this.group.add(m);
     });
   }
 
@@ -135,7 +157,6 @@ export class World {
     this.x = x; this.y = y;
     for (let n = hurry ? 3 : 1; n && this.ready.length; n--) this.mount(this.ready.shift());
     if (this.waiters.length) this.waiters = this.waiters.filter((w) => !this.covers(w.x, w.y, w.r) || w.ok());
-    HOLE.value.set(x, -y, this.radius, 0);
     if (now < (this.next || 0) && !hurry) return;
     this.next = now + 200;
 
@@ -146,7 +167,7 @@ export class World {
     for (const [, i, j, k] of list) {
       if (this.wait.size >= 6) break;
       this.wait.add(k);
-      this.send({ url: new URL(`./tiles/${k}.json.gz?v=${this.base.version}`, import.meta.url).href }, ({ out, error }) => {
+      this.send({ url: new URL(`./tiles/${k}.json.gz?v=${this.base.version}`, import.meta.url).href, x: i * this.size, y: j * this.size, size: this.size }, ({ out, error }) => {
         if (error) { this.failed++; console.warn(`bloco ${k}: ${error}`); setTimeout(() => this.wait.delete(k), 2500); return; }
         this.failed = 0;
         this.ready.push({ i, j, k, out });
@@ -159,7 +180,7 @@ export class World {
   raise() { // depois do que está perto, os prédios altos do resto da cidade
     if (this.raised) return;
     this.raised = true;
-    for (const [[i, j], bld, paint] of this.base.towers) this.send({ far: { bld, paint } }, ({ out }) => {
+    for (const [[i, j], bld, paint] of this.base.towers) this.send({ far: { bld, paint }, x: i * this.size, y: j * this.size }, ({ out }) => {
       if (!out) return;
       const m = new THREE.Mesh(walls(out), this.mat.wall);
       m.position.set(i * this.size, 0, -j * this.size); m.userData = { i, j }; m.visible = false; m.updateMatrix(); m.matrixAutoUpdate = false;
@@ -179,10 +200,13 @@ export class World {
       const m = new THREE.Mesh(geo, this.mat.ground);
       m.renderOrder = -5; m.receiveShadow = true; g.add(m);
     }
+    const plain = (d, mat, order) => { const m = new THREE.Mesh(ball(flat(d), d.ball), mat); m.renderOrder = order; g.add(m); return m; };
+    if (out.hole) { const m = plain(out.hole, this.mat.mark, -4), n = new THREE.Mesh(m.geometry, this.mat.clear); n.renderOrder = -3; g.add(n); }
+    if (out.pit) plain(out.pit, this.mat.pit, -2);
+    if (out.deck) { const m = plain(out.deck, this.mat.deck, 0); m.castShadow = m.receiveShadow = true; }
     if (out.mesh) { const m = new THREE.Mesh(walls(out.mesh), this.mat.wall); m.castShadow = m.receiveShadow = true; g.add(m); }
     if (out.extra) {
-      const geo = ball(flat(out.extra), out.extra.ball); geo.setAttribute("normal", attr(out.extra.n, 3));
-      const m = new THREE.Mesh(geo, this.mat.extra); m.castShadow = m.receiveShadow = true; g.add(m);
+      const m = new THREE.Mesh(ball(flat(out.extra), out.extra.ball), this.mat.extra); m.castShadow = m.receiveShadow = true; g.add(m);
     }
     out.trees.forEach((list, kind) => {
       if (!list.length) return;
@@ -190,18 +214,38 @@ export class World {
       m.count = list.length / 16; m.instanceMatrix = new THREE.InstancedBufferAttribute(list, 16);
       m.castShadow = true; m.computeBoundingSphere(); g.add(m);
     });
-    if (out.signs) g.add(buildSigns(out.signs, this.base.pal, this.mat.extra));
+    if (out.signs) g.add(buildSigns(out.signs, this.base.pal, this.mat.extra, t.ox, t.oy));
     g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
-    this.tiles.set(k, t); this.group.add(g);
+    this.tiles.set(k, t); this.group.add(g); this.cover(t, 255);
     const far = this.towers.get(k); if (far) far.visible = false;
   }
 
   drop(k, t) {
-    this.tiles.delete(k); this.group.remove(t.group);
+    this.tiles.delete(k); this.group.remove(t.group); this.cover(t, 0);
     t.group.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
       else if (o.isMesh) { o.geometry.dispose(); if (o.userData.own) { o.userData.own.dispose(); o.material.dispose(); } }
     });
+  }
+
+  cover(t, v) { this.mask.image.data[this.cell(t.i, t.j)] = v; this.mask.needsUpdate = true; }
+
+  // Câmera abaixo do chão: o terreno não a encobre, então a trincheira aparece por inteiro.
+  setUnder(on) { this.sea.visible = !on; this.mat.pit.stencilWrite = !on; this.mat.mark.visible = this.mat.clear.visible = !on; }
+
+  // Piso sob o ponto, para quem está na altura z: { z, deck }. Entre a via elevada, o chão e
+  // o túnel, vale o que está ao alcance das rodas.
+  floor(x, y, z) {
+    let best = null, near = 1.3;
+    this.streets(x, y, 16, (s) => {
+      const zz = heightOf(s, x, y);
+      if (zz !== zz) return;
+      const r = roadOf(s), d = Math.abs(zz - z);
+      if (d < near && onSeg(x, y, s).d < r.w / 2 + r.walk + .3) { near = d; best = { z: zz, deck: true }; }
+    });
+    const g = H(x, y);
+    if (best || g < z + 1.3) return best || { z: g, deck: false };
+    return { z, deck: true }; // no fundo de uma trincheira, fora da pista
   }
 
   solids(x, y, r, fn) { for (const t of this.tiles.values()) eachSeg(t.solid, x, y, r, fn, t.ox, t.oy, t); }
@@ -210,3 +254,14 @@ export class World {
 
 export const kindOf = (s) => s.t.solid.kind[s.k];
 export const roadOf = (s) => s.t.roads[s.t.road.ref[s.k]];
+export const heightOf = (s, x, y) => { // altitude da via no ponto; NaN se ela corre no chão
+  const a = s.t.road.z0[s.k];
+  if (a !== a) return a;
+  const dx = s.bx - s.ax, dy = s.by - s.ay, l = dx * dx + dy * dy;
+  return a + (s.t.road.z1[s.k] - a) * (l ? Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / l)) : 0);
+};
+export const stops = (s, car) => { // este obstáculo segura um carro nesta altura?
+  const kind = kindOf(s);
+  if (kind >= RAIL) return car.z > s.t.solid.lo[s.k] && car.z < s.t.solid.hi[s.k];
+  return !car.deck;
+};
