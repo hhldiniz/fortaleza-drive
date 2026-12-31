@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Dirigir em Fortaleza</title>
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body class="menu">
 <canvas id="view" tabindex="-1"></canvas>
@@ -14,6 +13,7 @@
   <div id="plate" aria-live="polite"><strong id="street"></strong><span id="hood"></span></div>
   <div id="speed"><b id="kmh">0</b><span>km/h</span></div>
   <div id="alert" role="status"></div>
+  <div id="load" role="status"></div>
   <div id="tools">
     <button type="button" data-act="cam">Câmera</button>
     <button type="button" data-act="reset">Voltar à rua</button>
@@ -29,7 +29,11 @@
   <div id="panel">
     <h1>Dirigir em Fortaleza</h1>
     <p id="status">Carregando a cidade…</p>
-    <div id="places"></div>
+    <div id="places" hidden></div>
+    <div id="byhood" hidden>
+      <label for="hoods">Ou comece em um bairro</label>
+      <div><select id="hoods"></select><button type="button" id="gohood">Ir</button></div>
+    </div>
     <dl id="keys">
       <div><dt>Setas ou WASD</dt><dd>dirigir</dd></div>
       <div><dt>Espaço</dt><dd>freio de mão</dd></div>

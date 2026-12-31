@@ -1,7 +1,8 @@
 # Dirigir em Fortaleza
 
-Protótipo de direção pelas ruas reais de Fortaleza, no navegador. Cobre do Centro
-ao Mucuripe: Praia de Iracema, Meireles, Varjota e o norte da Aldeota.
+Direção pelas ruas reais de Fortaleza, no navegador: a cidade inteira, com 5.300 km de
+ruas, 121 bairros e cerca de 990 mil volumes de prédios. O mapa chega em blocos de 500 m
+conforme o carro anda.
 
 ![Carro na Avenida Beira Mar](docs/captura.png)
 
@@ -9,19 +10,26 @@ ao Mucuripe: Praia de Iracema, Meireles, Varjota e o norte da Aldeota.
 
 - No navegador: https://hhldiniz.github.io/fortaleza-drive/ (publicado pelo GitHub Actions
   a cada mudança na `main`).
-- `python3 tools/bundle.py` gera `dist/fortaleza.html`, arquivo único que abre no
-  navegador sem servidor.
-- Para desenvolver: `python3 tools/serve.py web 4540`.
+- Nesta máquina: `python3 tools/serve.py web 4540` e http://127.0.0.1:4540. É um site
+  estático, sem etapa de montagem.
 
 ## Regerar
 
-    sh tools/fetch.sh                                                # baixa do OpenStreetMap
-    python3 -I tools/convert.py data/raw/osm.json data/raw/pois.json web/city.json.gz   # converte
-    python3 tools/bundle.py                                          # gera dist/
+    sh tools/fetch.sh                                        # baixa e recorta o OpenStreetMap
+    python3 -I tools/convert.py data/cidade/loc.opl web      # converte, cerca de 3 minutos
 
-Só precisa de Python 3 e curl. Outro bairro: mude `BBOX` em `fetch.sh`, `BOX` e
-`ORIGIN` em `convert.py` e `PLACES` em `app.js`. A área dirigível termina 380 m
-antes da área desenhada (`PLAY_INSET`).
+Precisa de Python 3, curl e osmium. Outra cidade: mude o recorte em `fetch.sh`, `CITY` e
+`ORIGIN` em `convert.py` e os pontos de partida em `web/places.js`.
+
+## Como funciona
+
+- `web/base.json.gz`: costa, bairros, grandes áreas verdes, avenidas e prédios altos,
+  vistos de longe. Carrega uma vez.
+- `web/tiles/I_J.json.gz`: um bloco de 500 m, com tudo o que aparece de perto.
+- `web/world.js` escolhe os blocos em volta do carro (1.500 m; 900 m no celular),
+  `web/worker.js` baixa e `web/tile.js` monta fora da página, e os que ficam para trás
+  são soltos. Assim a memória não cresce com a cidade.
+- Dirige-se até 150 m além do limite do município.
 
 ## O que é dado e o que é estimativa
 
@@ -37,11 +45,12 @@ antes da área desenhada (`PLAY_INSET`).
 
 - Terreno plano: viadutos e túneis são desenhados no nível da rua.
 - 162 prédios (orla, Rua dos Tabajaras, Dragão do Mar, Centro, igrejas) têm cor e tipo
-  de fachada conferidos em foto; as cores são aproximadas, a olho. Os demais são genéricos,
-  escolhidos pelo tipo do prédio (`set_styles` em `convert.py`): etiqueta do OSM quando
-  existe (cerca de 2 mil prédios), senão porte, bairro e avenida próxima.
+  de fachada conferidos em foto; as cores são aproximadas, a olho. Os demais, o que inclui
+  quase toda a cidade fora do Centro e da orla, são genéricos, escolhidos pelo tipo do prédio (`set_styles` em `convert.py`): etiqueta do OSM quando
+  existe, senão porte, bairro e avenida próxima.
 - Catedral, Dragão do Mar e Ponte dos Ingleses são modelos aproximados
   (`web/landmarks.js`), feitos a partir de fotos do Wikimedia Commons.
+- Rios e lagoas seguram o carro; as pontes ficam livres.
 - Em vielas, paredes a menos de 1,1 m do eixo da rua não colidem.
 - Sem trânsito, semáforos ou relevo.
 
@@ -57,12 +66,12 @@ antes da área desenhada (`PLAY_INSET`).
 - `foto`: arquivo do Wikimedia Commons usado como referência; página, autor e licença
   dele ficam em `tools/fotos.json`.
 
-Depois de editar: `convert.py`, `python3 -I tools/creditos.py` (refaz `CREDITOS.md`) e
-`bundle.py`. Um quarto argumento em `convert.py` (`data/ids.json`) grava o id de cada
+Depois de editar: `convert.py` e `python3 -I tools/creditos.py` (refaz `CREDITOS.md`).
+Um terceiro argumento em `convert.py` (`data/ids.json`) grava o id de cada
 volume, para achar prédios. As fotos não vão para o jogo.
 
-Outras fontes medidas em dez/2026: Panoramax cobre 2,3% das ruas da área e nada da orla;
-KartaView não respondeu. Mapillary exige conta (`tools/mapillary.py` está pronto, sem uso).
+Outras fontes medidas em dez/2026: Panoramax cobre 2,3% das ruas entre o Centro e o
+Mucuripe e nada da orla; KartaView não respondeu. Mapillary exige conta.
 
 ## Teste
 
@@ -73,6 +82,6 @@ KartaView não respondeu. Mapillary exige conta (`tools/mapillary.py` está pron
 Código: MIT (`LICENSE`). Ela não cobre os dados do mapa nem os arquivos de terceiros abaixo.
 
 Dados © colaboradores do OpenStreetMap (ODbL), incluindo edificações da Prefeitura
-de Fortaleza; `web/city.json.gz` é uma base derivada, também sob a
-ODbL. Fotos de referência das fachadas: `CREDITOS.md`. Three.js (MIT) e fonte Overpass
-(OFL) em `web/vendor/`.
+de Fortaleza; `web/base.json.gz` e `web/tiles/` são uma base derivada,
+também sob a ODbL. Fotos de referência das fachadas: `CREDITOS.md`. Three.js (MIT) e
+fonte Overpass (OFL) em `web/vendor/`.

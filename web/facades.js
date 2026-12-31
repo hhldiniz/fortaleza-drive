@@ -1,6 +1,6 @@
 // Fachadas: uma textura em camadas, desenhada em canvas, com 4 vãos x 4 andares
 // por camada. O canal alfa diz quanto da cor da parede entra em cada ponto.
-import * as THREE from "three";
+import * as THREE from "./vendor/three.module.min.js";
 
 // Mesma ordem dos estilos em tools/convert.py.
 export const STYLES = ["casa", "comercio", "predinho", "varanda", "janela", "vidro", "galpao", "igreja", "sobrado", "colunata"];

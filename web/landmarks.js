@@ -1,6 +1,6 @@
 // Marcos modelados à mão, a partir de fotos com licença livre do Wikimedia Commons.
 // Posições e contornos vêm do OpenStreetMap; proporções são aproximadas.
-import * as THREE from "three";
+import * as THREE from "./vendor/three.module.min.js";
 import { merge, unpack } from "./util.js";
 
 const box = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -192,8 +192,7 @@ export function pavilion(ring, P) {
 }
 
 // Pontas de torre e telhados de duas águas, sobre volumes do mapa conferidos em foto.
-function caps(city) {
-  const P = [];
+export function caps(city, P) {
   for (const [i, kind, h10, col] of city.caps) {
     const b = city.bld[i], ring = unpack(b[5]), y = b[0] / 10, h = h10 / 10;
     let a = 0, best = 0;
@@ -212,12 +211,9 @@ function caps(city) {
     } else if (kind === 2) put(ridgeX(-L - .3, L + .3, W + .3, 0, h));
     else { put(box(-.18, .18, 0, h, -.18, .18)); put(box(-h * .28, h * .28, h * .62, h * .62 + .36, -.18, .18)); }
   }
-  return P;
 }
 
-export function buildLandmarks(city, pavilions) {
+export function buildLandmarks(city) {
   const g = new THREE.Group(); g.add(cathedral(), dragao(city), pier());
-  if (city.caps.length) g.add(solid(caps(city)));
-  if (pavilions.length) { const P = []; for (const r of pavilions) pavilion(r, P); g.add(solid(P)); }
   return g;
 }

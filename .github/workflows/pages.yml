@@ -14,16 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Monta o jogo em um arquivo
+      # O Pages guarda cada arquivo por 10 minutos; a versão no endereço evita misturar
+      # módulos de publicações diferentes.
+      - name: Marca a versão nos endereços
         run: |
-          python3 tools/bundle.py
-          mkdir site
-          cp dist/fortaleza.html site/index.html
+          V=$(git rev-parse --short HEAD)
+          sed -i -E "s#\"\./([a-z]+\.js)\"#\"./\1?v=$V\"#g" web/*.js
+          sed -i -E "s#\"(app\.js|style\.css)\"#\"\1?v=$V\"#g" web/index.html
+          grep -q "app.js?v=$V" web/index.html && grep -q "world.js?v=$V" web/app.js
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: web
 
-  # Em pull request só monta; publica apenas a partir da main.
+  # Em pull request só confere; publica apenas a partir da main.
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build

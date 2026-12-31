@@ -1,25 +1,37 @@
 #!/usr/bin/env python3
-"""Converte a resposta do Overpass (OSM) no arquivo compacto lido pela página.
+"""Converte o recorte do OpenStreetMap (texto OPL) nos blocos lidos pela página.
 
-Uso: python3 -I tools/convert.py data/raw/osm.json data/raw/pois.json web/city.json.gz
+Uso: python3 -I tools/convert.py data/cidade/loc.opl web [data/ids.json]
 
-Só usa a biblioteca padrão. Coordenadas de saída: decímetros inteiros,
-x = leste, y = norte, a partir de ORIGIN.
+Grava web/base.json.gz (o que vale para a cidade toda) e web/tiles/I_J.json.gz (blocos
+de TILE metros). Só usa a biblioteca padrão. Coordenadas de saída: decímetros inteiros,
+x = leste, y = norte; na base a partir de ORIGIN, nos blocos a partir do canto sudoeste.
 """
 import collections
 import gzip
+import hashlib
 import json
 import math
-import os
+import multiprocessing
+import pathlib
+import pickle
 import re
+import shutil
 import sys
+import tempfile
 
 ORIGIN = (-3.7265, -38.5050)
-# Recorte desenhado (sul, oeste, norte, leste).
-BOX = (-3.7430, -38.5340, -3.7060, -38.4710)
+CITY = 302588        # relation do município de Fortaleza
+TILE = 500           # lado do bloco, em metros
+SHARD = 2500         # lado da região convertida por processo; múltiplo de TILE
+MARGIN = 470         # vizinhança que cada região enxerga
+PIECE = 350          # ruas mais longas que isto são divididas
+PLAY, VIEW = 150, 600  # quanto se dirige e quanto se desenha além do limite do município
+TOWER = 25           # a partir desta altura o prédio aparece de longe
+BIG_AREA = 40000     # áreas maiores que isto (m²) ficam na base
 
 DRIVE = {  # classe OSM -> (prioridade, faixas padrão, calçada em metros)
-    "trunk": (6, 2, 2.0), "primary": (5, 2, 2.5), "secondary": (4, 2, 2.5),
+    "motorway": (6, 2, 0.0), "motorway_link": (4, 1, 0.0), "trunk": (6, 2, 2.0), "primary": (5, 2, 2.5), "secondary": (4, 2, 2.5),
     "tertiary": (3, 2, 2.2), "unclassified": (2, 2, 2.0), "residential": (2, 2, 2.0),
     "living_street": (1, 1, 1.5), "service": (0, 1, 0.0),
     "trunk_link": (4, 1, 1.5), "primary_link": (4, 1, 1.5),
@@ -32,16 +44,12 @@ KY = 111132.95 - 559.85 * math.cos(2 * _phi) + 1.18 * math.cos(4 * _phi)
 KX = 111412.88 * math.cos(_phi) - 93.5 * math.cos(3 * _phi)
 
 
-def proj(p):
-    return ((p["lon"] - ORIGIN[1]) * KX, (p["lat"] - ORIGIN[0]) * KY)
+def proj(lat, lon):
+    return ((lon - ORIGIN[1]) * KX, (lat - ORIGIN[0]) * KY)
 
 
-X0, Y0 = proj({"lat": BOX[0], "lon": BOX[1]})
-X1, Y1 = proj({"lat": BOX[2], "lon": BOX[3]})
-
-
-def inside_box(pts):
-    return any(X0 <= x <= X1 and Y0 <= y <= Y1 for x, y in pts)
+def tile_of(p):
+    return (math.floor(p[0] / TILE), math.floor(p[1] / TILE))
 
 
 def num(v):
@@ -91,23 +99,17 @@ def pack(pts):
     return out
 
 
-def way_pts(e):
-    return [proj(p) for p in e.get("geometry") or [] if p]
-
-
 def rings(e):
     """[(externo, [buracos])] de um way fechado ou relation multipolygon."""
     if e["type"] == "way":
-        g = way_pts(e)
+        g = e["p"]
         if len(g) < 4 or e["nodes"][0] != e["nodes"][-1]:
             return []
         return [(g[:-1], [])]
     parts = {"outer": [], "inner": []}
-    for m in e.get("members", []):
-        if m["type"] == "way" and m.get("geometry"):
-            g = [proj(p) for p in m["geometry"] if p]
-            if len(g) > 1:
-                parts["inner" if m["role"] == "inner" else "outer"].append(g)
+    for role, g in e.get("members", []):
+        if len(g) > 1:
+            parts["inner" if role == "inner" else "outer"].append(g)
     done = {}
     for role, segs in parts.items():
         done[role] = []
@@ -184,7 +186,7 @@ def read_buildings(els, stats):
         if num(t.get("layer")) is None and str(t.get("layer", "")).startswith("-"):
             continue  # subterrâneo
         for outer, holes in rings(e):
-            if not inside_box(outer) or abs(area(outer)) < 3:
+            if abs(area(outer)) < 3:
                 continue
             h, lv = num(t.get("height")), num(t.get("building:levels"))
             if not h and lv:
@@ -208,6 +210,10 @@ def read_buildings(els, stats):
         host = [b for b in grid.query(*c, *c) if in_ring(c, b["o"])]
         (min(host, key=lambda b: b["area"])["parts"] if host else orphans).append(p)
     vols = list(orphans)
+    for b in outlines + orphans:
+        b["tile"] = tile_of(centroid(b["o"]))
+        for p in b["parts"]:
+            p["tile"] = b["tile"]
     for b in outlines + orphans:
         # Todas as partes de um prédio usam a mesma paleta (baixa/alta) e a mesma cor.
         top = max([b["h"]] + [p["h"] for p in b["parts"]])
@@ -253,7 +259,7 @@ PONTAS = ["agulha", "domo", "duas_aguas", "cruz"]
 
 # Marcos com modelo próprio em web/landmarks.js: o volume do OSM não é desenhado.
 CATEDRAL = 1170435911
-DRAGAO = proj({"lat": -3.7218, "lon": -38.5205})
+DRAGAO = proj(-3.7218, -38.5205)
 DRAGAO_IDS = {1170435797, 1170436038}
 PONTE = ((-1330, 858), (-1266, 1131))  # eixo da Ponte dos Ingleses
 
@@ -320,13 +326,11 @@ def set_styles(outlines, roads, hoods, stats):
                 p["style"] = COMERCIO if avenue else PREDINHO
 
 
-def apply_photos(vols, path, stats):
+def apply_photos(vols, table, stats):
     """Cor, estilo e andares vistos em foto, por id do OSM (prédio inteiro ou só uma parte)."""
-    with open(path) as f:
-        table = json.load(f)["predios"]
     rgb = lambda c: int(c[1:], 16) if c else -1
-    paint, caps, used = [], [], set()
-    for i, b in enumerate(vols):
+    used = set()
+    for b in vols:
         host = b.get("host", b["id"])
         spec = {}
         for k in dict.fromkeys((str(host), str(b["id"]))):  # a parte vence o prédio
@@ -340,14 +344,11 @@ def apply_photos(vols, path, stats):
             b["style"] = NOMES.index(spec["estilo"])
         if "andares" in spec:
             b["lv"] = max(1, round(spec["andares"] * b["h"] / max(p["h"] for p in vols if p.get("host", p["id"]) == host)))
-        paint.append([i, rgb(spec.get("cor")), rgb(spec.get("terreo")), rgb(spec.get("telhado"))])
-        if "ponta" in spec and str(b["id"]) in table and "ponta" in table[str(b["id"])]:
+        b["paint"] = [rgb(spec.get("cor")), rgb(spec.get("terreo")), rgb(spec.get("telhado"))]
+        if "ponta" in table.get(str(b["id"]), {}):
             kind, h, col = spec["ponta"]
-            caps.append([i, PONTAS.index(kind), round(h * 10), rgb(col)])
-    stats["prédios com fachada vista em foto"] = len(used)
-    if len(used) < len(table):
-        print("fachadas.json: ids que não existem no mapa:", sorted(set(table) - used))
-    return paint, caps
+            b["cap"] = [PONTAS.index(kind), round(h * 10), rgb(col)]
+    return used
 
 
 def seg_dist(p, a, b):
@@ -372,6 +373,7 @@ PLAIN = [("#8c2f27", "#fff6e6"), ("#23493c", "#fff6e6"), ("#f4efe3", "#2b2b2b"),
          ("#4a3527", "#f7e7c8"), ("#ffffff", "#b3261e"), ("#2f2f33", "#ffffff"), ("#1f6f78", "#ffffff"), ("#fbf8f0", "#1d4e89")]
 HEALTH = [("#ffffff", "#0b7a4b"), ("#0b7a4b", "#ffffff"), ("#ffffff", "#1d5fa8")]
 PLAQUE = ("", "#3b3a37")  # nome do edifício: letras na parede, sem painel
+PAL = list(dict.fromkeys([*BRANDS.values(), *PLAIN, *HEALTH, PLAQUE]))
 SKIP = {"parking", "bicycle_rental", "bicycle_parking", "bench", "atm", "taxi", "bus_station", "fountain", "toilets",
         "parking_space", "charging_station", "artwork", "viewpoint", "attraction", "park", "pitch", "playground", "garden",
         "swimming_pool", "dog_park", "track", "fitness_station", "information", "recycling", "post_box", "nature_reserve"}
@@ -413,9 +415,7 @@ def read_pois(pois, outlines, stats):
         kinds = {t.get(k) for k in ("shop", "amenity", "tourism", "leisure", "office", "healthcare")} - {None}
         if not kinds - SKIP or t.get("disused") == "yes":
             continue
-        p = proj(e if "lat" in e else e["center"])
-        if not inside_box([p]):
-            continue
+        p = e["c"]
         key = (short(t["name"]).lower(), round(p[0] / 25), round(p[1] / 25))
         if key in seen:
             continue
@@ -429,7 +429,7 @@ def read_pois(pois, outlines, stats):
             if within:
                 host = min(within, key=lambda b: b["area"])
             elif near:
-                d, _, host = min((min(seg_dist(p, b["o"][i - 1], b["o"][i]) for i in range(len(b["o"]))), b["id"], b) for b in near)
+                d, _, host = min(((min(seg_dist(p, b["o"][i - 1], b["o"][i]) for i in range(len(b["o"]))), b["id"], b) for b in near), key=lambda v: v[:2])
                 host = host if d < 12 else None
         if host and not kinds & {"place_of_worship", "school", "kindergarten", "university", "hospital", "hotel", "guest_house", "hostel", "fuel"}:
             host["shop"] = True
@@ -445,7 +445,7 @@ def read_pois(pois, outlines, stats):
     return out
 
 
-def place_signs(items, roads, edges, pal, nid, stats):
+def place_signs(items, roads, edges, stats):
     grid = Grid(40)
     for r in roads:
         for a, b in zip(r["p"], r["p"][1:]):
@@ -463,11 +463,6 @@ def place_signs(items, roads, edges, pal, nid, stats):
         return (HEALTH if q["kinds"] & {"pharmacy", "clinic", "hospital", "dentist", "doctors", "laboratory"} else PLAIN)[
             h % (3 if q["kinds"] & {"pharmacy", "clinic", "hospital", "dentist", "doctors", "laboratory"} else len(PLAIN))]
 
-    def cid(c):
-        if c not in pal:
-            pal.append(c)
-        return pal.index(c)
-
     # Marcas conhecidas primeiro: são as que mais ajudam a reconhecer o lugar.
     for q in sorted(items, key=lambda q: (color(q) not in BRANDS.values(), not q["kinds"], q["name"])):
         col = color(q)
@@ -478,8 +473,8 @@ def place_signs(items, roads, edges, pal, nid, stats):
                 k = math.dist(f, q["p"]) or 1
                 o = s[2]["w"] / 2 + 1.8
                 x, y = f[0] + (q["p"][0] - f[0]) / k * o, f[1] + (q["p"][1] - f[1]) / k * o
-                totems.append([nid(q["name"]), round(x * 10), round(y * 10),
-                               round(math.degrees(math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]))), cid(col)])
+                totems.append((tile_of((x, y)), [q["name"], round(x * 10), round(y * 10),
+                               round(math.degrees(math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]))), PAL.index(col)]))
             continue
         b = q["host"]
         if not b or b["id"] == CATEDRAL or b["tags"].get("building") == "roof":
@@ -539,7 +534,7 @@ def place_signs(items, roads, edges, pal, nid, stats):
         used[b["id"], i].append((t, w, row))
         deg = round(math.degrees(math.atan2(n[1], n[0])) * 10)
         x, y = a[0] + ux * t + n[0] * 0.18, a[1] + uy * t + n[1] * 0.18
-        signs.append([nid(q["name"]), round(x * 10), round(y * 10), deg, round(z * 10), round(size * 100), round(w * 10), cid(col)])
+        signs.append((b["tile"], [q["name"], round(x * 10), round(y * 10), deg, round(z * 10), round(size * 100), round(w * 10), PAL.index(col)]))
         if "hotel" in q["kinds"]:  # hotéis altos: nome também no topo da torre
             tall = max(b["parts"] + ([b["rest"]] if "rest" in b else []) or [b], key=lambda p: p["h"])
             if tall["h"] > 20:
@@ -550,39 +545,49 @@ def place_signs(items, roads, edges, pal, nid, stats):
                     s = max(walls, key=score)
                     ln = math.dist(*s)
                     nx, ny = (s[1][1] - s[0][1]) / ln, -(s[1][0] - s[0][0]) / ln
-                    signs.append([nid(q["name"]), round((s[0][0] + s[1][0]) * 5 + nx * 2.5), round((s[0][1] + s[1][1]) * 5 + ny * 2.5),
-                                  round(math.degrees(math.atan2(ny, nx)) * 10), round(tall["h"] * 10 - 17), 220, round(ln * 9), cid(PLAIN[3] if col == PLAQUE else col)])
+                    signs.append((b["tile"], [q["name"], round((s[0][0] + s[1][0]) * 5 + nx * 2.5), round((s[0][1] + s[1][1]) * 5 + ny * 2.5),
+                                  round(math.degrees(math.atan2(ny, nx)) * 10), round(tall["h"] * 10 - 17), 220, round(ln * 9), PAL.index(PLAIN[3] if col == PLAQUE else col)]))
     return signs, totems
 
 
 # ---------------------------------------------------------------- ruas
 
-def read_roads(els):
-    out = []
-    for e in els:
-        t = e.get("tags", {})
-        if e["type"] != "way" or t.get("highway") not in DRIVE or t.get("area") == "yes":
-            continue
-        g = way_pts(e)
-        if len(g) < 2 or len(g) != len(e["nodes"]) or not inside_box(g):
-            continue
-        prio, dl, walk = DRIVE[t["highway"]]
-        if t.get("access") in ("private", "no") and prio > 0:
-            prio, walk = 0, 0.0
-        ow = t.get("oneway")
-        nodes = e["nodes"]
-        if ow == "-1":
-            g, nodes, ow = g[::-1], nodes[::-1], "yes"
-        one = ow == "yes" or t.get("junction") in ("roundabout", "circular")
-        lanes = num(t.get("lanes"))
-        out.append({
-            "id": e["id"], "p": g, "n": nodes, "name": t.get("name"), "prio": prio, "walk": walk,
-            "one": one, "lanes": int(lanes) if lanes else None, "dl": dl, "width": num(t.get("width")),
-            "under": t.get("tunnel") not in (None, "no", "building_passage"),
-            "passage": t.get("tunnel") == "building_passage" or t.get("covered") == "yes",
-            "bridge": t.get("bridge", "no") != "no",
-        })
-    return out
+def read_road(t, nodes, g, wid):
+    """Um way do OSM -> trechos de até PIECE metros, cortados de preferência num nó."""
+    if t.get("highway") not in DRIVE or t.get("area") == "yes" or len(g) < 2 or len(g) != len(nodes):
+        return
+    prio, dl, walk = DRIVE[t["highway"]]
+    if t.get("access") in ("private", "no") and prio > 0:
+        prio, walk = 0, 0.0
+    ow = t.get("oneway")
+    if ow == "-1":
+        g, nodes, ow = g[::-1], nodes[::-1], "yes"
+    lanes = num(t.get("lanes"))
+    road = {
+        "id": wid, "name": t.get("name"), "prio": prio, "walk": walk,
+        "one": ow == "yes" or t.get("junction") in ("roundabout", "circular") or t["highway"] == "motorway",
+        "lanes": int(lanes) if lanes else None, "dl": dl, "width": num(t.get("width")),
+        "under": t.get("tunnel") not in (None, "no", "building_passage"),
+        "passage": t.get("tunnel") == "building_passage" or t.get("covered") == "yes",
+        "bridge": t.get("bridge", "no") != "no",
+    }
+    pts, ns = [g[0]], [nodes[0]]  # trechos retos longos ganham pontos no meio
+    for a, b, n in zip(g, g[1:], nodes[1:]):
+        k = math.ceil(math.dist(a, b) / PIECE)
+        for i in range(1, k):
+            pts.append((a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k))
+            ns.append(-wid * 1000 - len(pts))
+        pts.append(b)
+        ns.append(n)
+    i, s = 0, 0
+    for j in range(1, len(pts)):
+        s += math.dist(pts[j - 1], pts[j])
+        last = j == len(pts) - 1
+        if last or s + math.dist(pts[j], pts[j + 1]) > PIECE:
+            p = pts[i:j + 1]
+            m = cut(p, s / 2 - 0.1, s / 2 + 0.1)
+            yield {**road, "p": p, "n": ns[i:j + 1], "tile": tile_of(m[0] if m else p[0])}
+            i, s = j, 0
 
 
 def measure(road, edges):
@@ -685,15 +690,15 @@ def markings(roads):
                         kind = 0 if r["prio"] >= 3 else 1
                     else:
                         kind = 2
-                    lines.append([kind, pack(offset(seg, k * lw - r["w"] / 2))])
+                    lines.append((r["tile"], [kind, pack(offset(seg, k * lw - r["w"] / 2))]))
             if r["one"] and b - a > 25:
                 n = max(1, lanes)
                 for k in range(n):
                     tip = cut(r["p"], b - 9, b - 5)
                     if len(tip) > 1:
                         q = offset([tip[0], tip[-1]], (k + 0.5) * r["w"] / n - r["w"] / 2)
-                        arrows.append([round(q[0][0] * 10), round(q[0][1] * 10),
-                                       round(math.degrees(math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])))])
+                        arrows.append((r["tile"], [round(q[0][0] * 10), round(q[0][1] * 10),
+                                       round(math.degrees(math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])))]))
     return lines, arrows
 
 
@@ -714,8 +719,8 @@ def zebras(els, roads):
         r, i = at[e["id"]]
         a, b = r["p"][max(0, i - 1)], r["p"][min(len(r["p"]) - 1, i + 1)]
         x, y = r["p"][i]
-        out.append([round(x * 10), round(y * 10),
-                    round(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))), round(r["w"] * 10)])
+        out.append((tile_of((x, y)), [round(x * 10), round(y * 10),
+                    round(math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))), round(r["w"] * 10)]))
     return out
 
 
@@ -734,7 +739,7 @@ def area_kind(t):
     if l in ("park", "garden", "common", "dog_park", "playground", "golf_course") or \
             u in ("grass", "recreation_ground", "forest", "flowerbed", "greenfield", "cemetery") or n in ("wood", "scrub", "wetland"):
         return "green"
-    if t.get("place") == "square" or (t.get("highway") in ("pedestrian", "footway", "cycleway") and t.get("area") == "yes"):
+    if t.get("place") == "square" or t.get("aeroway") == "apron" or (t.get("highway") in ("pedestrian", "footway", "cycleway") and t.get("area") == "yes"):
         return "paved"
     if t.get("man_made") in ("pier", "breakwater"):
         return "pier"
@@ -746,151 +751,430 @@ def area_kind(t):
 ORDER = ["sand", "green", "paved", "pitch", "water", "pool", "rock", "pier"]
 
 
-def read_areas(els):
-    out, paths = [], []
-    for e in els:
-        t = e.get("tags", {})
-        if e["type"] == "node" or not t or "building" in t:
-            continue
-        k = area_kind(t)
-        rs = rings(e) if k else []
-        if t.get("highway") == "pedestrian" and t.get("area") != "yes":
-            rs, k = [], None
-        for o, hs in rs:
-            if inside_box(o) and abs(area(o)) > 4:
-                out.append([ORDER.index(k), [pack(o)] + [pack(h) for h in hs], abs(area(o))])
-        if rs or e["type"] != "way":
-            continue
-        g = way_pts(e)
-        w = {"footway": 1.8, "pedestrian": 4.0, "cycleway": 2.0, "steps": 1.8, "path": 1.5}.get(t.get("highway"))
-        kind = 1 if t.get("highway") == "cycleway" else 0
-        if t.get("man_made") in ("pier", "breakwater"):
-            w, kind = num(t.get("width")) or 6.0, 2
-        if w and len(g) > 1 and inside_box(g) and not str(t.get("layer", "0")).startswith("-") \
-                and t.get("footway") != "crossing" and t.get("bridge", "no") == "no":
-            out_w = num(t.get("width")) or w
-            paths.append([kind, round(min(out_w, 12) * 10), pack(g)])
-    out.sort(key=lambda a: (a[0], -a[2]))
-    return [a[:2] for a in out], paths
+def thin(pts, tol):
+    """Douglas-Peucker: tira pontos que desviam menos de tol metros."""
+    if len(pts) < 3:
+        return pts
+    keep, todo = {0, len(pts) - 1}, [(0, len(pts) - 1)]
+    while todo:
+        i, j = todo.pop()
+        d, k = max(((seg_dist(pts[k], pts[i], pts[j]), k) for k in range(i + 1, j)), default=(0, 0))
+        if d > tol:
+            keep.add(k)
+            todo += [(i, k), (k, j)]
+    return [pts[k] for k in sorted(keep)]
 
 
-def coastline(els):
-    ways = {}
-    for e in els:
-        if e["type"] == "way" and e.get("tags", {}).get("natural") == "coastline":
-            ways[e["nodes"][0]] = (e["nodes"][-1], way_pts(e))
-    starts = set(ways) - {w[0] for w in ways.values()}
+def read_area(e):
+    """[(tipo, externo, [buracos], área)] do chão."""
+    t = e["tags"]
+    if "building" in t or t.get("highway") == "pedestrian" and t.get("area") != "yes":
+        return []
+    k = area_kind(t)
+    return [(ORDER.index(k), o, hs, abs(area(o))) for o, hs in (rings(e) if k else []) if abs(area(o)) > 4]
+
+
+def read_path(e):
+    """[tipo, largura, pontos] de calçadão, ciclovia, píer ou pista de avião; ou None."""
+    t, g = e["tags"], e["p"]
+    if "building" in t or len(g) < 2:
+        return None
+    w = {"footway": 1.8, "pedestrian": 4.0, "cycleway": 2.0, "steps": 1.8, "path": 1.5}.get(t.get("highway"))
+    kind = 1 if t.get("highway") == "cycleway" else 0
+    if t.get("man_made") in ("pier", "breakwater"):
+        w, kind = 6.0, 2
+    if t.get("aeroway") in ("runway", "taxiway"):
+        w, kind = 45.0 if t["aeroway"] == "runway" else 18.0, 3
+    if not w or area_kind(t) and rings(e) or str(t.get("layer", "0")).startswith("-") or t.get("footway") == "crossing" \
+            or t.get("bridge", "no") != "no":
+        return None
+    w = num(t.get("width")) or w
+    return [kind, round(min(w, 60 if kind == 3 else 12) * 10), g]
+
+
+# ---------------------------------------------------------------- leitura
+
+ESC = re.compile(r"%([0-9a-fA-F]+)%")
+unesc = lambda v: ESC.sub(lambda m: chr(int(m[1], 16)), v) if "%" in v else v
+NODE = re.compile(r"n(\d+)x([-\d.]+)y([-\d.]+)")
+
+
+def opl(line):
+    """Linha OPL -> (tipo, id, etiquetas, campos restantes)."""
+    f = line.rstrip("\n").split(" ")
+    tags, rest = {}, {}
+    for x in f[1:]:
+        if x[:1] == "T":
+            if len(x) > 1:
+                tags = {unesc(k): unesc(v) for k, v in (kv.split("=", 1) for kv in x[1:].split(","))}
+        elif x:
+            rest[x[0]] = x[1:]
+    return f[0][0], int(f[0][1:]), tags, rest
+
+
+POI = ("shop", "amenity", "tourism", "office", "leisure", "healthcare")
+
+
+def read_all(path):
+    """Gera os elementos úteis, já em metros. Relations saem com os trechos dos membros."""
+    rels, wanted = [], set()
+    with open(path) as f:
+        for line in f:
+            if line[0] == "r":
+                _, i, t, rest = opl(line)
+                if not (t.get("type") == "multipolygon" or t.get("admin_level") in ("8", "10")):
+                    continue
+                mem = [(m[1:].split("@", 1)) for m in rest.get("M", "").split(",") if m[:1] == "w"]
+                rels.append((i, t, mem))
+                wanted.update(int(w) for w, _ in mem)
+    geo = {}
+    with open(path) as f:
+        for line in f:
+            if line[0] == "r":
+                break
+            typ, i, t, rest = opl(line)
+            if typ == "n":
+                if t:
+                    yield {"type": "node", "id": i, "tags": t, "c": proj(float(rest["y"]), float(rest["x"]))}
+                continue
+            ns = NODE.findall(rest.get("N", ""))
+            p = [proj(float(y), float(x)) for _, x, y in ns]
+            if i in wanted:
+                geo[i] = p
+            if t and p:
+                yield {"type": "way", "id": i, "tags": t, "nodes": [int(n) for n, _, _ in ns], "p": p}
+    for i, t, mem in rels:
+        m = [(role, geo[int(w)]) for w, role in mem if int(w) in geo]
+        if m:
+            yield {"type": "relation", "id": i, "tags": t, "members": m}
+
+
+def bounds(e):
+    if e["type"] == "node":
+        return e["c"] * 2
+    ps = e["p"] if e["type"] == "way" else [q for _, g in e["members"] for q in g]
+    xs, ys = [q[0] for q in ps], [q[1] for q in ps]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def coastline(ways):
+    """Emenda os trechos de litoral; devolve a cadeia mais longa (terra à esquerda)."""
+    ways = {e["nodes"][0]: (e["nodes"][-1], e["p"]) for e in ways}
     chains = []
-    for n in starts:
+    for n in set(ways) - {w[0] for w in ways.values()}:
         c = []
         while n in ways:
             n, g = ways.pop(n)
             c += g if not c else g[1:]
         chains.append(c)
-    best = max(chains, key=len)
-    if len(chains) > 1 or ways:
-        print("aviso: litoral em", len(chains), "cadeias; usando a maior",
-              [(len(c), [round(v) for v in c[0] + c[-1]]) for c in chains])
-    return best
+    if len(chains) != 1 or ways:
+        print("aviso: litoral em", len(chains), "cadeias; usando a maior")
+    return max(chains, key=len)
 
 
-def main(src, src_pois, dst, ids=None):
-    els = json.load(open(src))["elements"]
-    pois = json.load(open(src_pois))["elements"]
-    stats = collections.Counter()
+class Mask:
+    """Quadrados de lado S dentro do município, ou a até reach metros dele."""
+    S = 50
 
-    outlines, vols = read_buildings(els, stats)
+    def __init__(self, ring):
+        s, self.cells = self.S, set()
+        ys = [p[1] for p in ring]
+        for j in range(math.floor(min(ys) / s), math.floor(max(ys) / s) + 1):
+            y = (j + 0.5) * s
+            xs = sorted((x1 - x0) * (y - y0) / (y1 - y0) + x0 for (x0, y0), (x1, y1) in zip(ring[-1:] + ring, ring) if (y0 > y) != (y1 > y))
+            for a, b in zip(xs[::2], xs[1::2]):
+                self.cells |= {(i, j) for i in range(round(a / s), round(b / s))}
+
+    def grow(self, reach):
+        k = round(reach / self.S)
+        rim = [c for c in self.cells if any((c[0] + a, c[1] + b) not in self.cells for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+        disc = [(a, b) for a in range(-k, k + 1) for b in range(-k, k + 1) if a * a + b * b <= k * k]
+        return self.cells | {(i + a, j + b) for i, j in rim for a, b in disc}
+
+
+# ---------------------------------------------------------------- blocos
+
+def rel(packed, t):
+    return [packed[0] - t[0] * TILE * 10, packed[1] - t[1] * TILE * 10] + packed[2:] if packed else packed
+
+
+def write_gz(path, obj):
+    raw = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode()
+    path.write_bytes(gzip.compress(raw, 9, mtime=0))
+
+
+def bld(b, t):
+    return [round(b["h"] * 10), b["lv"], int(b["open"]), b["look"], b.get("style", CASA), rel(pack(b["o"]), t)] + \
+           [rel(pack(h), t) for h in b["holes"]]
+
+
+def convert_shard(job):
+    """Converte uma região e grava os blocos dela. Devolve o que vai para a base."""
+    src, tiles, out, ctx = job
+    tiles, stats, els, roads = set(tiles), collections.Counter(), [], []
+    with open(src, "rb") as f:
+        while True:
+            try:
+                e = pickle.load(f)
+            except EOFError:
+                break
+            (roads if e["type"] == "road" else els).append(e)
+    outlines, vols = read_buildings([e for e in els if e["type"] != "node"], stats)
     edges = Grid(12)
     for b in outlines:
         if not b["open"]:
             for i in range(len(b["o"])):
                 edges.add_seg(b["o"][i - 1], b["o"][i], b)
-
-    roads = read_roads(els)
-    cut_through = {}
     for r in roads:
         for p, q in zip(r["p"], r["p"][1:]):
             for _, b in crossings_of(p, q, edges):
                 b["open"] = True  # passagem: não vira parede invisível na rua
-                if r["prio"] and r["name"]:
-                    cut_through[b["id"]] = r["name"]
+                if r["prio"] and r["name"] and b["tile"] in tiles:
+                    stats["prédios atravessados por rua com nome"] += not b.get("cutby")
+                    b["cutby"] = r["name"]
     for b in outlines:
         for p in b["parts"]:
             p["open"] = p["open"] or b["open"]
     for r in roads:
-        set_width(r, edges, stats)
-    stats["volumes sem colisão (cobertura ou passagem)"] = sum(b["open"] for b in vols)
-    stats["prédios atravessados por rua com nome"] = len(cut_through)
+        set_width(r, edges, stats if r["tile"] in tiles else collections.Counter())
 
-    hood_rings = [(e["tags"]["name"], o) for e in els
-                  if e["type"] == "relation" and e.get("tags", {}).get("admin_level") == "10" for o, _ in rings(e)]
+    pois = [e for e in els if "name" in e["tags"] and any(k in e["tags"] for k in POI)]
     items = read_pois(pois, outlines, stats)
-    set_styles(outlines, roads, hood_rings, stats)
-
+    set_styles(outlines, roads, ctx["hoods"], stats)
     lines, arrows = markings(roads)
-    zeb = zebras(els, roads)
-    areas, paths = read_areas(els)
-    coast = coastline(els)
+    signs, totems = place_signs(items, roads, edges, stats)
+    vols = [b for b in vols if CATEDRAL not in (b["id"], b.get("host"))]
+    used = apply_photos(vols, ctx["photos"], stats)
 
-    trees = []
+    road_grid = Grid(40)
+    for r in roads:
+        for a, b in zip(r["p"], r["p"][1:]):
+            road_grid.add_seg(a, b, r)
+    beach = Grid(200)
+    for a, b in zip(ctx["coast"], ctx["coast"][1:]):
+        beach.add_seg(a, b, None)
+
+    T = {t: collections.defaultdict(list) for t in tiles}
+    put = lambda t, k, v: T[t][k].append(v) if t in T else None
+    for r in roads:
+        if r["tile"] in T:
+            put(r["tile"], "roads", [r["name"], r["prio"], round(r["w"] * 10), round(r["walk"] * 10), int(r["one"]), int(r["under"]), rel(pack(r["p"]), r["tile"])])
+    for t, (kind, p) in lines:
+        put(t, "lines", [kind, rel(p, t)])
+    for k, items in (("arrows", arrows), ("zebras", zebras(els, roads))):
+        for t, v in items:
+            put(t, k, rel(v, t))
+    for k, items in (("signs", signs), ("totems", totems)):
+        for t, v in items:
+            put(t, k, v[:1] + rel(v[1:], t))
+
+    water = []
     for e in els:
-        t = e.get("tags", {})
-        if e["type"] == "node" and t.get("natural") == "tree":
-            p = proj(e)
-            if not inside_box([p]):
-                continue
-            s = " ".join(str(t.get(k, "")) for k in ("species", "genus", "species:pt", "genus:pt", "name", "taxon"))
-            if re.search(r"palm|coco|roystonea|wodyetia|adonidia|carna|macaú|copernicia", s, re.I):
-                palm = 1
-            elif s.strip():
-                palm = 0
-            else:  # sem espécie no OSM: perto da praia assume coqueiro
-                palm = int(min(math.dist(p, c) for c in coast) < 170)
-            trees.append([round(p[0] * 10), round(p[1] * 10), palm])
+        if e["type"] == "node":
+            t = e["tags"]
+            if t.get("natural") == "tree" and tile_of(e["c"]) in T:
+                p = e["c"]
+                s = " ".join(str(t.get(k, "")) for k in ("species", "genus", "species:pt", "genus:pt", "name", "taxon"))
+                if re.search(r"palm|coco|roystonea|wodyetia|adonidia|carna|macaú|copernicia", s, re.I):
+                    palm = 1
+                elif s.strip():
+                    palm = 0
+                else:  # sem espécie no OSM: perto da praia assume coqueiro
+                    palm = int(any(seg_dist(p, a, b) < 170 for a, b, _ in beach.query(p[0] - 170, p[1] - 170, p[0] + 170, p[1] + 170)))
+                put(tile_of(p), "trees", rel([round(p[0] * 10), round(p[1] * 10)], tile_of(p)) + [palm])
+            continue
+        areas = read_area(e)
+        for k, o, hs, size in areas:
+            if size <= BIG_AREA:
+                t = tile_of(centroid(o))
+                put(t, "areas", (k, -size, [rel(pack(o), t)] + [rel(pack(h), t) for h in hs]))
+            if ORDER[k] == "water" and size > 1500:
+                water += [o] + hs
+        if e["type"] == "way":
+            p = read_path(e)
+            if p:
+                t = tile_of(p[2][len(p[2]) // 2])
+                put(t, "paths", p[:2] + [rel(pack(p[2]), t)])
+
+    # Margem de lagoa e rio segura o carro, menos onde passa rua (ponte).
+    wall = lambda k, a, b: put(tile_of(a), k, rel([round(a[0] * 10), round(a[1] * 10)], tile_of(a)) + [round((b[0] - a[0]) * 10), round((b[1] - a[1]) * 10)])
+    for ring in water:
+        for a, b in zip(ring[-1:] + ring, ring):
+            n = math.ceil(math.dist(a, b) / 8)
+            q = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)] if n else []
+            for a1, b1 in zip(q, q[1:]):
+                m = ((a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2)
+                if tile_of(a1) in T and not any(seg_dist(m, c, d) < r["w"] / 2 + 6 for c, d, r in road_grid.query(m[0] - 30, m[1] - 30, m[0] + 30, m[1] + 30)):
+                    wall("lake", a1, b1)
+    for k in ("coast", "limit"):
+        for a, b in zip(ctx[k], ctx[k][1:]) if k == "coast" else ctx[k]:
+            if tile_of(a) in T:
+                wall("sea" if k == "coast" else k, a, b)
+
+    index, towers, sizes, ids = {}, {}, {}, []
+    for b in vols:
+        t = b["tile"]
+        if t not in T:
+            continue
+        n = len(T[t]["bld"])
+        put(t, "bld", bld(b, t))
+        ids.append([t, n, b.get("host", b["id"]), b["id"], b["tags"].get("name")])
+        if "paint" in b:
+            put(t, "paint", [n] + b["paint"])
+        if "cap" in b:
+            put(t, "caps", [n] + b["cap"])
+        if b["h"] >= TOWER and b.get("style") != PAVILHAO:
+            far = towers.setdefault(t, {"bld": [], "paint": []})
+            if "paint" in b:
+                far["paint"].append([len(far["bld"])] + b["paint"])
+            far["bld"].append(bld({**b, "holes": []}, t))
+    for b in outlines:
+        if b["id"] == CATEDRAL:
+            put(b["tile"], "solids", rel(pack(b["o"]), b["tile"]))
+
+    for t, d in T.items():
+        if not d:
+            continue
+        d["areas"] = [[a[0], a[2]] for a in sorted(d["areas"], key=lambda a: a[:2])]
+        x0, y0 = t[0] * TILE, t[1] * TILE
+        # Ruas dos blocos vizinhos encostadas neste: decidem que parede olha para a rua.
+        near = [(a, b, r) for a, b, r in road_grid.query(x0 - 45, y0 - 45, x0 + TILE + 45, y0 + TILE + 45) if r["tile"] != t and r["prio"]]
+        d["near"] = [[round(r["w"] * 10)] + rel([round(v * 10) for v in a + b], t)[:2] + [round((b[0]) * 10) - t[0] * TILE * 10, round(b[1] * 10) - t[1] * TILE * 10] for a, b, r in near]
+        names, idx = [], {}
+        for k in ("roads", "signs", "totems"):
+            for v in d[k]:
+                if v[0] is None:
+                    v[0] = -1
+                    continue
+                if v[0] not in idx:
+                    idx[v[0]] = len(names)
+                    names.append(v[0])
+                v[0] = idx[v[0]]
+        d["names"] = names
+        path = pathlib.Path(out) / f"{t[0]}_{t[1]}.json.gz"
+        write_gz(path, {k: v for k, v in d.items() if v})
+        sizes[t] = path.stat().st_size
+        for k in ("roads", "bld", "trees", "signs", "totems", "caps"):
+            stats["saída: " + k] += len(d[k])
+        stats["km de ruas"] += sum(math.dist(a, b) for r in roads if r["tile"] == t and r["prio"] for a, b in zip(r["p"], r["p"][1:])) / 1000
+    return stats, towers, sizes, used, ids
+
+
+def main(src, web, ids=None):
+    web = pathlib.Path(web)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="fortaleza-"))
+    keep, hoods, coast_ways, far_roads, areas, red = [], [], [], [], [], []
+    city = None
+    for e in read_all(src):
+        t = e["tags"]
+        if e["type"] == "relation" and t.get("admin_level") == "8":
+            if e["id"] == CITY:
+                city = max((o for o, _ in rings(e)), key=lambda o: abs(area(o)))
+            continue
+        if e["type"] == "relation" and t.get("admin_level") == "10":
+            hoods += [(t["name"].replace("ă", "ã"), o) for o, _ in rings(e)]
+            continue
+        if e["type"] == "way" and t.get("natural") == "coastline":
+            coast_ways.append(e)
+        if e["type"] == "way" and t.get("name") == "Passarela Vermelha":
+            red.append([int(num(t.get("layer")) or 1), pack(e["p"])])
+        if e["type"] == "node" and not (t.get("natural") == "tree" or t.get("highway") == "crossing" or "name" in t and any(k in t for k in POI)):
+            continue
+        keep.append(e)
+    coast = coastline(coast_ways)
+    mask = Mask(city)
+    play, view = mask.grow(PLAY), mask.grow(VIEW)
+    s, k = Mask.S, TILE // Mask.S
+    tiles = {(i // k, j // k) for i, j in view}
+    limit = []
+    for i, j in play:  # borda da área dirigível, em lados de quadrado
+        for (a, b), p, q in (((1, 0), (1, 0), (1, 1)), ((-1, 0), (0, 0), (0, 1)), ((0, 1), (0, 1), (1, 1)), ((0, -1), (0, 0), (1, 0))):
+            if (i + a, j + b) not in play:
+                limit.append((((i + p[0]) * s, (j + p[1]) * s), ((i + q[0]) * s, (j + q[1]) * s)))
+    print(len(keep), "elementos;", len(tiles), "blocos;", len(hoods), "bairros no recorte")
+
+    # Cada região recebe os elementos que a tocam, com folga.
+    n = SHARD // TILE
+    shards = collections.defaultdict(set)
+    for t in tiles:
+        shards[t[0] // n, t[1] // n].add(t)
+    files = {c: open(tmp / f"{c[0]}_{c[1]}.pickle", "wb") for c in shards}
+
+    def send(e, box):
+        x0, y0, x1, y1 = box
+        for i in range(math.floor((x0 - MARGIN) / SHARD), math.floor((x1 + MARGIN) / SHARD) + 1):
+            for j in range(math.floor((y0 - MARGIN) / SHARD), math.floor((y1 + MARGIN) / SHARD) + 1):
+                if (i, j) in files:
+                    pickle.dump(e, files[i, j], 5)
+    for e in keep:
+        box = bounds(e)
+        if e["type"] != "node":
+            e["c"] = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+        if e["type"] == "way":
+            for r in read_road(e["tags"], e["nodes"], e["p"], e["id"]):
+                r["type"] = "road"
+                send(r, bounds({"type": "way", "p": r["p"]}))
+                if r["prio"] >= 3 and r["tile"] in tiles:
+                    far_roads.append(r)
+        if e["type"] != "node":
+            areas += [(a, box) for a in read_area(e) if a[3] > BIG_AREA]
+        send(e, box)
+    for f in files.values():
+        f.close()
+    del keep
+
+    out = web / "tiles"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir()
+    photos = json.loads((pathlib.Path(__file__).resolve().parent / "fachadas.json").read_text())["predios"]
+    centro = [(m, o) for m, o in hoods if m == "Centro"]
+    jobs = []
+    for c, ts in sorted(shards.items(), key=lambda kv: -(tmp / f"{kv[0][0]}_{kv[0][1]}.pickle").stat().st_size):
+        x0, y0 = c[0] * SHARD - 300, c[1] * SHARD - 300
+        close = lambda p: x0 <= p[0] <= x0 + SHARD + 600 and y0 <= p[1] <= y0 + SHARD + 600
+        idx = [i for i, p in enumerate(coast) if close(p)]
+        near_coast = coast[max(0, idx[0] - 1):idx[-1] + 2] if idx else []
+        ctx = {"hoods": centro, "photos": photos, "coast": near_coast, "limit": [w for w in limit if close(w[0])]}
+        jobs.append((tmp / f"{c[0]}_{c[1]}.pickle", ts, out, ctx))
+    stats, towers, sizes, used, all_ids = collections.Counter(), {}, {}, set(), []
+    with multiprocessing.Pool() as pool:
+        for a, b, c, d, e in pool.imap_unordered(convert_shard, jobs, 1):
+            stats += a
+            towers.update(b)
+            sizes.update(c)
+            used |= d
+            all_ids += e
+    shutil.rmtree(tmp)
 
     names = []
-    idx = {}
-
-    def nid(n):
-        if not n:
-            return -1
-        if n not in idx:
-            idx[n] = len(names)
-            names.append(n)
-        return idx[n]
-
-    pal = []
-    signs, totems = place_signs(items, roads, edges, pal, nid, stats)
-    vols = [b for b in vols if not (b["id"] == CATEDRAL or b.get("host") == CATEDRAL)]
-    paint, caps = apply_photos(vols, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fachadas.json"), stats)
-    red = [[int(num(e["tags"].get("layer")) or 1), pack(way_pts(e))] for e in els
-           if e["type"] == "way" and e.get("tags", {}).get("name") == "Passarela Vermelha"]
-
-    city = {
-        "origin": ORIGIN, "box": [round(v) for v in (X0, Y0, X1, Y1)],
-        "names": names,
-        "roads": [[nid(r["name"]), r["prio"], round(r["w"] * 10), round(r["walk"] * 10), int(r["one"]),
-                   int(r["under"]), pack(r["p"])] for r in roads],
-        "lines": lines, "arrows": arrows, "zebras": zeb, "areas": areas, "paths": paths,
-        "coast": pack(coast), "trees": trees, "hoods": [[n, pack(o)] for n, o in hood_rings],
-        "signs": signs, "totems": totems, "pal": pal, "red": red, "paint": paint, "caps": caps,
-        "solids": [pack(b["o"]) for b in outlines if b["id"] == CATEDRAL],
-        "bld": [[round(b["h"] * 10), b["lv"], int(b["open"]), b["look"], b.get("style", CASA), pack(b["o"])] +
-                [pack(h) for h in b["holes"]] for b in vols],
+    seen = lambda box: any((i, j) in tiles for i in range(math.floor(box[0] / TILE), math.floor(box[2] / TILE) + 1)
+                           for j in range(math.floor(box[1] / TILE), math.floor(box[3] / TILE) + 1))
+    big = sorted(((k, -size, o, hs) for (k, o, hs, size), box in areas if seen(box)), key=lambda a: a[:2])
+    digest = hashlib.sha256()
+    for t in sorted(sizes):
+        digest.update((out / f"{t[0]}_{t[1]}.json.gz").read_bytes())
+    xs, ys = [p[0] for p in city], [p[1] for p in city]
+    hoods = [(m, o) for m, o in hoods if in_ring(centroid(o), city)]
+    base = {
+        "origin": ORIGIN, "tile": TILE, "version": digest.hexdigest()[:10],
+        "box": [round(v) for v in (min(xs), min(ys), max(xs), max(ys))],
+        "tiles": sorted(sizes), "pal": PAL, "coast": pack(coast), "red": red,
+        "hoods": [[m, pack(thin(o + o[:1], 2)[:-1])] for m, o in sorted(hoods)],
+        "areas": [[k, [pack(thin(r + r[:1], 1.5)[:-1]) for r in [o] + hs]] for k, _, o, hs in big],
+        "roads": [[round(r["w"] * 10 if "w" in r else r["dl"] * LANE * 10), pack(thin(r["p"], 1))] for r in far_roads],
+        "towers": [[t, d["bld"], d["paint"]] for t, d in sorted(towers.items())],
     }
+    write_gz(web / "base.json.gz", base)
     if ids:  # índice só para conferência: de qual prédio do OSM veio cada volume
-        with open(ids, "w") as f:
-            json.dump([[b.get("host", b["id"]), b["id"], b["tags"].get("name")] for b in vols], f, ensure_ascii=False)
-    raw = json.dumps(city, separators=(",", ":"), ensure_ascii=False).encode()
-    with open(dst, "wb") as f:
-        f.write(gzip.compress(raw, 9, mtime=0))
-    for k in ("roads", "lines", "arrows", "zebras", "areas", "paths", "trees", "hoods", "bld", "signs", "totems", "red"):
-        stats["saída: " + k] = len(city[k])
-    for k, v in stats.items():
-        print(f"{v:7d}  {k}")
-    print("ruas cortando prédios:", list(cut_through.items())[:12])
-    print(f"{len(raw) / 1e6:.1f} MB -> {len(gzip.compress(raw, 9)) / 1e6:.2f} MB")
+        pathlib.Path(ids).write_text(json.dumps(sorted(all_ids, key=lambda a: a[:2]), ensure_ascii=False))
+    for k, v in stats.items():  # os demais contam em dobro o que fica na folga entre regiões
+        if k.startswith(("saída", "km", "largura", "prédios")):
+            print(f"{round(v):8d}  {k}")
+    if set(photos) - used:
+        print("fachadas.json: ids que não existem no mapa:", sorted(set(photos) - used))
+    print(f"{len(sizes)} blocos, {sum(sizes.values()) / 1e6:.1f} MB (maior {max(sizes.values()) / 1e3:.0f} kB); base "
+          f"{(web / 'base.json.gz').stat().st_size / 1e6:.2f} MB; {sum(len(d['bld']) for d in towers.values())} torres; {len(hoods)} bairros")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:4])

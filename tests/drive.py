@@ -30,25 +30,46 @@ def load(p, url):
     check("carrega", p.js("!!window.game"), f"{time.time() - t:.1f}s")
 
 
+def settle(limit=30):  # espera o mapa em volta do carro
+    t = time.time()
+    time.sleep(.1)
+    while time.time() - t < limit:
+        if p.js("!game.busy() && game.world.covers(game.car.x, game.car.y, game.world.radius)"):
+            return True
+        time.sleep(.1)
+    return False
+
+
+def pick(i):
+    p.js(f"document.querySelectorAll('#places button')[{i}].click()")
+    if not settle():
+        check(f"lugar {i} carrega", False)
+    time.sleep(.4)
+
+
 p = Page()
 p.size(1280, 720)
 load(p, sys.argv[1])
 state = lambda: json.loads(p.js("JSON.stringify({x:game.car.x,y:game.car.y,a:game.car.a,v:game.car.v,st:street.textContent,h:hood.textContent,al:document.getElementById('alert').className,at:document.getElementById('alert').textContent,m:document.body.className})"))
-pick = lambda i: (p.js(f"document.querySelectorAll('#places button')[{i}].click()"), time.sleep(.6))
-FPS = "new Promise(r=>{let n=0,t=performance.now();(function f(){n++;performance.now()-t>3000?r(n/3):requestAnimationFrame(f)})()})"
+p.shot(OUT / "menu.png")
 
-for i in range(5):
+for i in range(p.js("document.querySelectorAll('#places button').length")):
     pick(i)
     s = state()
     print("     lugar", i, s["st"], "/", s["h"])
     p.shot(OUT / f"p{i}.png")
     p.js("game.setView(2)"); time.sleep(.3); p.shot(OUT / f"a{i}.png"); p.js("game.setView(0)")
 
+# Todo bairro da lista leva a uma rua dentro dele.
+r = json.loads(p.js("""(async()=>{const bad=[],s=document.getElementById('hoods');for(let i=0;i<s.length;i++){s.selectedIndex=i;gohood.click();
+ const t=performance.now();await new Promise(r=>setTimeout(r));while(game.busy()&&performance.now()-t<15000)await new Promise(r=>setTimeout(r,20));
+ if(game.busy()||hood.textContent!==s.value)bad.push([s.value,hood.textContent,street.textContent])}return JSON.stringify([s.length,bad])})()"""))
+check(f"{r[0]} bairros na lista", r[0] == 121 and not r[1], r[1])
+
 pick(0)
 a = state()
-p.key("ArrowUp", True); time.sleep(5); b = state(); fps = p.js(FPS); p.shot(OUT / "correndo.png"); p.key("ArrowUp", False)
+p.key("ArrowUp", True); time.sleep(5); b = state(); p.shot(OUT / "correndo.png"); p.key("ArrowUp", False)
 check("acelera com a seta", b["v"] > 10, f"{b['v'] * 3.6:.0f} km/h em 5 s")
-print("     quadros por segundo em movimento:", round(fps))
 s = state(); p.key("ArrowDown", True); time.sleep(1); check("freia", state()["v"] < s["v"] - 4); p.key("ArrowDown", False)
 pick(3)
 p.key("KeyW", True); time.sleep(2); a = state()["a"]; p.key("KeyA", True); time.sleep(.5); check("A vira à esquerda", state()["a"] > a); p.key("KeyA", False); p.key("KeyW", False)
@@ -60,27 +81,40 @@ pick(0)
 p.js("Object.assign(game.car, {x: 1150, y: 185, a: Math.PI / 2, v: 5})"); p.key("ArrowUp", True); time.sleep(9); s = state(); p.key("ArrowUp", False)
 check("o mar segura o carro", "mar" in s["at"] and s["al"] == "on", s)
 
-# Bate em 400 paredes a 90 km/h: o carro nunca pode terminar dentro do prédio.
-print("     batidas:", p.js("""(()=>{let n=0,through=0;const c=game.car,R=[...game.city.bld.keys()];
-for(let i=0;i<R.length&&n<400;i+=137){const b=game.city.bld[i];if(b[2])continue;
- let x=0,y=0,p=[];for(let k=0;k<b[5].length;k+=2){x+=b[5][k];y+=b[5][k+1];p.push([x/10,y/10])}
- let ar=0;for(let k=0;k<p.length;k++){const q=p[(k+1)%p.length];ar+=p[k][0]*q[1]-q[0]*p[k][1]}
- const s=Math.sign(ar),q=p[1],d=Math.hypot(q[0]-p[0][0],q[1]-p[0][1]);if(d<6)continue;
- const nx=(q[1]-p[0][1])/d*s,ny=-(q[0]-p[0][0])/d*s,mx=(p[0][0]+q[0])/2,my=(p[0][1]+q[1])/2;
- Object.assign(c,{x:mx+nx*4,y:my+ny*4,a:Math.atan2(-ny,-nx),v:25,steer:0});
- for(let k=0;k<240;k++)game.step(1/120);
- n++;if((c.x-mx)*nx+(c.y-my)*ny<-0.5&&Math.hypot(c.x-mx,c.y-my)>3&&Math.hypot(c.x-mx,c.y-my)<30)through++}
-window.__t=[n,through];return n+' testadas, '+through+' atravessadas'})()"""))
-check("paredes seguram o carro", p.js("__t[1]") == 0)
+# Atravessa a cidade a 130 km/h: blocos entram e saem sem pausa e sem acumular memória.
+def cross(i, secs):
+    pick(i)
+    return json.loads(p.js("""new Promise(ok=>{const c=game.car,w=game.world,D=[],t0=performance.now(),x0=c.x,y0=c.y;let last=t0,miss=0,tiles=0,heap=0;
+(function f(){const n=performance.now();D.push(n-last);last=n;const s=(n-t0)*.036;Object.assign(c,{x:x0+s*.1,y:y0-s,a:-1.5,v:0});
+ if(!w.covers(c.x,c.y,300))miss++;tiles=Math.max(tiles,w.tiles.size);heap=Math.max(heap,performance.memory.usedJSHeapSize/1e6);
+ if(n-t0<SECS*1000)requestAnimationFrame(f);else{D.sort((a,b)=>a-b);const m=game.renderer.info.memory;ok(JSON.stringify({fps:Math.round(D.length/SECS),p99:Math.round(D[D.length*.99|0]),pior:Math.round(D[D.length-1]),miss,tiles,heap:Math.round(heap),geometrias:m.geometries,texturas:m.textures}))}})()})""".replace("SECS", str(secs))))
 
-# Anda pelo eixo de todas as ruas e procura prédio, árvore ou parede no caminho.
-r = json.loads(p.js("""(()=>{const bad={};let km=0;const[x0,y0,x1,y1]=game.city.box;
-for(const r of game.city.roadsX){if(!r.prio)continue;for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],d=Math.hypot(b.x-a.x,b.y-a.y);
- for(let s=0;s<d;s+=2){const x=a.x+(b.x-a.x)*s/d,y=a.y+(b.y-a.y)*s/d;if(x<x0+390||x>x1-390||y<y0+390)continue;km+=Math.min(2,d-s)/1000;
-  game.solid.each(x,y,2,t=>{if(t.soft)return;const dx=t.bx-t.ax,dy=t.by-t.ay,l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,((x-t.ax)*dx+(y-t.ay)*dy)/l)):0;
-   if(Math.hypot(x-t.ax-dx*u,y-t.ay-dy*u)<.95+(t.rad||0)){const k=(r.name||'sem nome')+(t.rad?' [árvore]':t.msg?' ['+t.msg+']':' [prédio]');(bad[k]=bad[k]||[]).push([Math.round(x),Math.round(y)])}})}}}
-return JSON.stringify({km,bad:Object.entries(bad).map(([k,v])=>[k,v.length,v[0]])})})()"""))
-check(f"{r['km']:.0f} km de ruas sem bloqueio no eixo", not r["bad"], r["bad"][:15])
+
+r = cross(2, 40)
+check("cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 70, r)
+
+# Em vários bairros: bate nas paredes a 90 km/h e anda pelo eixo das ruas procurando obstáculo.
+JOB = """(()=>{const dist=(x,y,q)=>{const ex=q.bx-q.ax,ey=q.by-q.ay,l=ex*ex+ey*ey,u=l?Math.max(0,Math.min(1,((x-q.ax)*ex+(y-q.ay)*ey)/l)):0;return Math.hypot(x-q.ax-ex*u,y-q.ay-ey*u)};
+const g=game,c=g.car,w=g.world,K=g.kindOf,bad={};let n=0,through=0,km=0;const cx=c.x,cy=c.y;
+for(const t of w.tiles.values()){if(w.gap(t.i,t.j)>500)continue;const S=t.solid,step=Math.max(1,S.n/40|0);
+ for(let k=0;k<S.n;k+=step){if(S.kind[k])continue;const ax=S.seg[k*4]+t.ox,ay=S.seg[k*4+1]+t.oy,bx=S.seg[k*4+2]+t.ox,by=S.seg[k*4+3]+t.oy,d=Math.hypot(bx-ax,by-ay);if(d<6)continue;
+  const nx=(by-ay)/d,ny=-(bx-ax)/d,mx=(ax+bx)/2,my=(ay+by)/2;let clear=true;
+  for(const o of [1.5,2.5,3.5,4.2])w.solids(mx+nx*o,my+ny*o,1.2,s=>{if((s.k!==k||s.t!==t)&&K(s)!==1&&dist(mx+nx*o,my+ny*o,s)<1.2)clear=false});if(!clear)continue;
+  Object.assign(c,{x:mx+nx*4,y:my+ny*4,a:Math.atan2(-ny,-nx),v:25,steer:0});for(let q=0;q<180;q++)g.step(1/120);
+  n++;const o=(c.x-mx)*nx+(c.y-my)*ny;if(o<-.5&&Math.hypot(c.x-mx,c.y-my)<25)through++}
+ const R=t.road;for(let k=0;k<R.n;k++){const r=t.roads[R.ref[k]];if(!r.prio)continue;const ax=R.seg[k*4]+t.ox,ay=R.seg[k*4+1]+t.oy,dx=R.seg[k*4+2]+t.ox-ax,dy=R.seg[k*4+3]+t.oy-ay,d=Math.hypot(dx,dy);
+  for(let s=0;s<d;s+=2){const x=ax+dx*s/d,y=ay+dy*s/d;km+=Math.min(2,d-s)/1000;w.solids(x,y,1.2,q=>{const kind=K(q);if(kind===1)return;
+   if(dist(x,y,q)<(kind===2?1.15:.95)){const m=(r.name||'sem nome')+' ['+['prédio','','árvore','mar','limite','água'][kind]+']';(bad[m]=bad[m]||[]).push([Math.round(x),Math.round(y)])}})}}}
+Object.assign(c,{x:cx,y:cy,v:0});return JSON.stringify({n,through,km,bad:Object.entries(bad).map(([k,v])=>[k,v.length,v[0]])})})()"""
+hits = [0, 0, 0]
+bad = []
+for i in range(p.js("document.querySelectorAll('#places button').length")):
+    pick(i)
+    r = json.loads(p.js(JOB))
+    hits = [hits[0] + r["n"], hits[1] + r["through"], hits[2] + r["km"]]
+    bad += [b for b in r["bad"] if "[limite]" not in b[0]]
+check("paredes seguram o carro", hits[0] > 500 and hits[1] == 0, f"{hits[0]} batidas, {hits[1]} atravessadas")
+check(f"{hits[2]:.0f} km de ruas sem bloqueio no eixo", not bad, bad[:20])
 
 p.size(844, 390, True, 2); load(p, sys.argv[1]); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")
 p.size(390, 844, True, 2); time.sleep(.5); p.shot(OUT / "cel-retrato.png")
@@ -88,6 +122,9 @@ q = json.loads(p.js("(()=>{const r=document.querySelector('[data-key=ArrowUp]').
 p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": q[0], "y": q[1]}]); time.sleep(2)
 v = state()["v"]; p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); time.sleep(.2)
 check("acelera pelo toque", v > 3 and p.js("game.keys.size") == 0, f"{v * 3.6:.0f} km/h")
+load(p, sys.argv[1]); p.shot(OUT / "cel-menu-retrato.png")
+r = cross(6, 20)
+check("celular: cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 40, r)
 err = [x for x in p.log if "GL Driver Message" not in x and "404" not in x]
 check("sem erros no console", not err, err)
 sys.exit(bool(fails))
