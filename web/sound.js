@@ -134,17 +134,27 @@ export class Sound {
     g.gain.setTargetAtTime(0, t + .12 + .9 * k, .1 + .15 * k); // encostão é curto e abafado
     s.start(t, bang.span[0], bang.span[1] - bang.span[0]); s.onended = () => g.disconnect();
   }
-  // Chamado a cada quadro. s: { id, mode, view, v, gas, hand, lat, hit }
+  step(run) { // um passo, sorteado entre os gravados
+    const { ctx } = this;
+    recording(ctx, "passos").then(({ buffer, marks }) => {
+      let i; do i = Math.floor(Math.random() * marks.length); while (i === this.trod); this.trod = i;
+      const [start, end] = marks[i], s = ctx.createBufferSource(), g = gain(ctx, (run ? .9 : .5) * (.85 + Math.random() * .3), this.master);
+      s.buffer = buffer; s.playbackRate.value = (run ? 1.08 : .96) + Math.random() * .1; s.connect(g); s.start(0, start + .05, end - start - .05); s.onended = () => g.disconnect();
+    }).catch(() => {});
+  }
+  // Chamado a cada quadro. s: { id, mode, view, v, gas, hand, lat, hit, foot, feet, run }; foot: a pé; feet: passos dados desde o último
   update(s, dt) {
     if (this.id !== s.id) { // trocou de carro: troca o motor, e na escolha dá uma acelerada para mostrá-lo
       const first = !this.id; this.id = s.id; this.box = new Gearbox(VOICES[s.id]); this.engine?.stop(); this.engine = null; this.asked = false;
-      if (!first && s.mode === "garage") this.box.rev();
+      if (!first && s.mode === "config" && !s.foot) this.box.rev();
     }
-    const { ctx, box } = this, voice = box.voice, still = s.mode !== "drive", v = still ? 0 : s.v, sp = Math.abs(v);
+    const { ctx, box } = this, voice = box.voice, still = s.mode !== "drive" || s.foot, v = still ? 0 : s.v, sp = Math.abs(v);
     box.step(v, !still && s.gas, dt);
     if (!ctx || ctx.state !== "running") return;
-    if (!this.asked) { this.asked = true; this.fit(s.id); }
-    const aim = (p, value, tau = .05) => p.setTargetAtTime(value, ctx.currentTime, tau), inside = s.view === 1 && !still, far = s.view === 2 && !still;
+    if (!this.asked && !s.foot) { this.asked = true; this.fit(s.id); }
+    const aim = (p, value, tau = .05) => p.setTargetAtTime(value, ctx.currentTime, tau), inside = s.view === 1 && !still, far = s.view === 2 && s.mode === "drive";
+    aim(this.motor.gain, s.foot ? 0 : .7);
+    if (s.foot && s.feet) this.step(s.run);
     aim(this.master.gain, s.mode === "menu" ? 0 : far ? .4 : .9, .08);
     aim(this.cabin.frequency, inside && !voice.open ? 1100 : 18000, .08);
     this.engine?.set(box.rpm, box.load);

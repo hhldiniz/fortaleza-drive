@@ -39,13 +39,16 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - `web/models.js` desenha os seis carros (hatch, sedã, SUV, picape, besouro e bugue) e traz as cores prontas.
   Para criar outro, escreva uma função que devolva as medidas dele e a acrescente a `MODELS`.
   Ele também precisa de um motor em `VOICES`, em `web/sound.js`, e de laços em `web/sons/`. Entre-eixos, rodas e comprimento valem na direção e nas batidas; motor e freios são iguais em todos.
-  A escolha (tecla V) fica guardada no navegador.
+  A escolha fica guardada no navegador.
+- `web/person.js` desenha quem anda a pé, homem ou mulher, com pernas e braços articulados. O passo segue a distância andada,
+  então os pés não deslizam. A pessoa usa o mesmo estado do carro (`car`, em `web/app.js`); `body` diz qual dos dois está em uso.
+- As configurações (botão na tela, V ou Esc) reúnem transporte, carro, personagem, cores, câmera e som.
 - `web/car.js` monta o modelo escolhido. Os vidros refletem a cidade em volta, redesenhada em baixa resolução
   uma face por quadro. Os faróis ficam acesos e ganham força nos túneis; as lanternas mostram freio e ré.
 - `web/sound.js` faz o som do carro com gravações livres de carros de verdade: um hatch, um sedã, um V6 no SUV, um
   diesel turbo na picape e motores a ar no besouro e no bugue. Cada uma vira de quatro a cinco laços de giro constante, que
   se misturam conforme o giro. `VOICES` traz marcha lenta, marchas e abafador de cada carro; as marchas existem só para o som.
-  Vento e asfalto são ruído filtrado. O navegador libera o áudio no primeiro toque ou tecla; N desliga.
+  Os passos de quem anda a pé também são gravados. Vento e asfalto são ruído filtrado. O navegador libera o áudio no primeiro toque ou tecla; N desliga.
 - `tools/sons.py` corta esses laços (`web/sons/`) a partir das gravações listadas em `FONTES`, que não ficam no repositório,
   e escreve os créditos em `web/sons/creditos.html`. As licenças são CC BY 3.0 e CC0.
 - `web/sky.js` calcula a posição do sol pela hora de Fortaleza e ajusta céu, sombras e luzes.
