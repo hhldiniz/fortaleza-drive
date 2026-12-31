@@ -134,13 +134,14 @@ check(f"{hits[2]:.0f} km de ruas ({hits[3]:.0f} km em viaduto, túnel ou rampa) 
 r = json.loads(p.js("JSON.stringify([[-1510,-900],[2510,-60]].map(([x,y])=>game.H(x,y)))"))
 check("o terreno tem altitude", all(v == v and v > 5 for v in r), r)
 
-# Um piloto segue a pista por viadutos e túneis: sem batida, sem degrau e no nível certo.
-PILOT = """(()=>{const g=game,c=g.car;let lo=1e9,hi=-1e9,jump=0,pz=c.z,dist=0,hits=[];c.v=6;
+# Um piloto segue a pista por viadutos e túneis a 90 km/h: sem batida, no nível certo e sem pular
+# (tranco = mudança da velocidade vertical de um passo ao outro, em m/s; giro = da inclinação, em rad/s).
+PILOT = """(()=>{const g=game,c=g.car;let lo=1e9,hi=-1e9,jump=0,pz=c.z,pv=0,ps=c.slope,spin=0,dist=0,hits=[];c.v=6;
 for(let i=0;i<120*SECS;i++){const q=g.near(c.x+Math.cos(c.a)*5,c.y+Math.sin(c.a)*5,c.a,25,false,c.z+Math.tan(c.slope)*5);
  if(q){const s=q.dx*Math.cos(c.a)+q.dy*Math.sin(c.a)<0?-1:1,l=q.r.one?0:q.r.w/4,tx=q.x+q.dy*s*l+q.dx*s*3,ty=q.y-q.dx*s*l+q.dy*s*3;let d=Math.atan2(ty-c.y,tx-c.x)-c.a;d=Math.atan2(Math.sin(d),Math.cos(d));c.a+=Math.max(-.03,Math.min(.03,d*.08))}
- if(c.v<14)c.v+=.05;const x=c.x,y=c.y,v=c.v;g.step(1/120);g.lean(1/120);dist+=Math.hypot(c.x-x,c.y-y);const h=c.z-g.H(c.x,c.y);lo=Math.min(lo,h);hi=Math.max(hi,h);
- if(c.v<v-2)hits.push([Math.round(c.x),Math.round(c.y)]);jump=Math.max(jump,Math.abs(c.z-pz));pz=c.z}
-return JSON.stringify({lo:+lo.toFixed(1),hi:+hi.toFixed(1),degrau:+jump.toFixed(2),dist:Math.round(dist),hits})})()"""
+ if(c.v<25)c.v+=.05;const x=c.x,y=c.y,v=c.v;g.step(1/120);g.lean(1/120);dist+=Math.hypot(c.x-x,c.y-y);const h=c.z-g.H(c.x,c.y);lo=Math.min(lo,h);hi=Math.max(hi,h);
+ if(c.v<v-2)hits.push([Math.round(c.x),Math.round(c.y)]);const u=(c.z-pz)*120;if(i>120)jump=Math.max(jump,Math.abs(u-pv)),spin=Math.max(spin,Math.abs(c.slope-ps)*120);pv=u;pz=c.z;ps=c.slope}
+return JSON.stringify({lo:+lo.toFixed(1),hi:+hi.toFixed(1),tranco:+jump.toFixed(2),giro:+spin.toFixed(2),dist:Math.round(dist),hits})})()"""
 LEVELS = [  # nome, trecho percorrido (x0, y0, x1, y1), menor e maior altura sobre o terreno a alcançar
     ("viaduto da Santos Dumont", -1510, -4014, -1527, -3910, None, 4),
     ("túnel da Padre Antônio Tomás", 1749, -1874, 1684, -1853, -4, None),
@@ -154,8 +155,8 @@ for name, x0, y0, x1, y1, low, high in LEVELS:
     pick(0)
     p.js(f"game.place({x0 - ux * 20},{y0 - uy * 20},{math.atan2(uy, ux)},true).then(()=>0)"); settle(); time.sleep(.3)
     p.js("document.querySelector('[data-act=menu]').click()")
-    r = json.loads(p.js(PILOT.replace("SECS", str(int(14 + d / 14)))))
-    ok = not r["hits"] and r["degrau"] < .15 and r["dist"] > 100 and (low is None or r["lo"] < low) and (high is None or r["hi"] > high)
+    r = json.loads(p.js(PILOT.replace("SECS", str(int(10 + d / 25)))))
+    ok = not r["hits"] and r["tranco"] < .8 and r["giro"] < 1.2 and r["dist"] > 100 and (low is None or r["lo"] < low) and (high is None or r["hi"] > high)
     check(name, ok, r)
 
 p.size(844, 390, True, 2); load(p, sys.argv[1]); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")

@@ -289,6 +289,9 @@ def solve(ways, ground, crossings_of, Grid, stats):
             grow(key, True)
         stats["níveis: esquinas elevadas junto com a rampa"] += len(tight)
 
+    for key in z:  # quase no chão é chão: a rampa encosta nele sem degrau
+        if abs(z[key] - bases[key]) <= .15:
+            z[key] = bases[key]
     out = []
     for e in ways:
         if id(e) not in near:

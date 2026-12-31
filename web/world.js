@@ -235,16 +235,26 @@ export class World {
 
   // Piso sob o ponto, para quem está na altura z: { z, deck }. Entre a via elevada, o chão e
   // o túnel, vale o que está ao alcance das rodas.
+  // Altura do piso sob um ponto, para quem está perto da altura z. As pistas elevadas entram
+  // com peso que cai a zero na beira e nas pontas, para um trecho passar ao outro sem degrau.
   floor(x, y, z) {
-    let best = null, near = 1.3;
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    let sum = 0, total = 0, near = 1.3, best = null;
     this.streets(x, y, 16, (s) => {
-      const zz = heightOf(s, x, y);
-      if (zz !== zz) return;
-      const r = roadOf(s), d = Math.abs(zz - z);
-      if (d < near && onSeg(x, y, s).d < r.w / 2 + r.walk + .3) { near = d; best = { z: zz, deck: true }; }
+      const zz = heightOf(s, x, y), gap = Math.abs(zz - z);
+      if (!(gap < 1.3)) return;
+      const r = roadOf(s), dx = s.bx - s.ax, dy = s.by - s.ay, l = Math.hypot(dx, dy) || 1;
+      const u = ((x - s.ax) * dx + (y - s.ay) * dy) / l, over = Math.max(0, -u, u - l), aside = Math.abs((x - s.ax) * dy - (y - s.ay) * dx) / l;
+      const edge = r.w / 2 + r.walk + .3 - aside;
+      if (edge <= 0 || over > 1 + aside * .3) return;
+      if (gap < near) { near = gap; best = zz; }
+      const w = clamp(edge) * clamp(1 - over / (1 + aside * .3)) * clamp(2 - gap / .25);
+      sum += w; total += w * zz;
     });
-    const g = H(x, y);
-    if (best || g < z + 1.3) return best || { z: g, deck: false };
+    const g = H(x, y), ground = g < z + 1.3 && g > z - 1.3 ? clamp(1 - sum) : 0;
+    if (sum + ground > 1e-3) return { z: (total + g * ground) / (sum + ground), deck: sum > 0 };
+    if (best !== null) return { z: best, deck: true };
+    if (g < z + 1.3) return { z: g, deck: false };
     return { z, deck: true }; // no fundo de uma trincheira, fora da pista
   }
 

@@ -50,7 +50,7 @@ addEventListener("resize", resize); resize();
 
 // ------------------------------------------------------------------ simulação
 
-const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0 };
+const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, rise: 0, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0 };
 const keys = new Set();
 let city, world, model, busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
 const cam = { a: 0, d: 7, slope: 0, ready: false };
@@ -84,18 +84,25 @@ function step(dt) {
   car.spin -= car.v * dt / .31;
 }
 
+const AXLE = 1.21; // do centro do carro a cada eixo
+
 function settle(dt) { // assenta o carro no piso: chão, viaduto ou túnel
-  const f = world.floor(car.x, car.y, car.z);
-  car.deck = f.deck;
-  if (f.z >= car.z - .02) { car.z += (f.z - car.z) * Math.min(1, dt * 25); car.vz = 0; }
-  else { car.vz -= 9.8 * dt; car.z = Math.max(f.z, car.z + car.vz * dt - Math.min(car.z - f.z, 3.6 * dt)); } // acompanha a descida; de mais alto, cai
+  const c = Math.cos(car.a) * AXLE, n = Math.sin(car.a) * AXLE, t = Math.tan(car.slope) * AXLE;
+  const f = world.floor(car.x + c, car.y + n, car.z + t).z, r = world.floor(car.x - c, car.y - n, car.z - t).z;
+  car.deck = world.floor(car.x, car.y, car.z).deck;
+  car.rise = Math.max(-.35, Math.min(.35, (f - r) / (2 * AXLE)));
+  const to = (f + r) / 2; // o carro acompanha a rampa e só o que sobra é amortecido
+  car.z += car.v * car.rise * dt;
+  const gap = to - car.z;
+  if (gap < -.3) { car.vz -= 9.8 * dt; car.z = Math.max(to, car.z + car.vz * dt); } // saiu de um lugar alto: cai
+  else { car.vz = 0; car.z += gap * (dt ? 1 - Math.exp(-dt * 14) : 1); }
 }
 
-function lean(dt) { // inclinação do piso sob os eixos
-  const c = Math.cos(car.a), n = Math.sin(car.a), z = (f, l) => world.floor(car.x + c * f - n * l, car.y + n * f + c * l, car.z).z;
-  const k = 1 - Math.exp(-dt * 12), cap = (v) => Math.max(-.35, Math.min(.35, v));
-  car.slope += (cap(Math.atan((z(1.3, 0) - z(-1.3, 0)) / 2.6)) - car.slope) * k;
-  car.bank += (cap(Math.atan((z(0, .75) - z(0, -.75)) / 1.5)) - car.bank) * k;
+function lean(dt) { // inclinação da carroceria: ladeira pelos eixos, lateral pelas rodas
+  const c = Math.cos(car.a), n = Math.sin(car.a), z = (l) => world.floor(car.x - n * l, car.y + c * l, car.z).z;
+  const k = 1 - Math.exp(-dt * 12);
+  car.slope += (Math.atan(car.rise) - car.slope) * k;
+  car.bank += (Math.max(-.35, Math.min(.35, Math.atan((z(.74) - z(-.74)) / 1.48))) - car.bank) * k;
 }
 
 const RADII = { [TREE]: .2, [PILLAR]: .6 }; // tronco e pilar
@@ -158,7 +165,7 @@ async function place(x, y, a, named, z = null) {
   const back = !q.r.one && Math.cos(a) * q.dx + Math.sin(a) * q.dy < 0 ? -1 : 1; // mão única manda no sentido
   const dx = q.dx * back, dy = q.dy * back, lane = q.r.one ? 0 : q.r.w / 4; // mão dupla: pista da direita
   Object.assign(car, { x: q.x + dy * lane, y: q.y - dx * lane, z: q.z, vz: 0, a: Math.atan2(dy, dx), v: 0, steer: 0, roll: 0, pitch: 0 });
-  settle(0); for (let i = 0; i < 20; i++) lean(.1);
+  for (let i = 0; i < 20; i++) { settle(0); lean(.1); }
   cam.ready = false; wrong = 0;
   updatePlate();
   return true;
