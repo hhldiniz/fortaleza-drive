@@ -51,6 +51,9 @@ def pick(i):
 p = Page()
 p.size(1280, 720)
 load(p, sys.argv[1])
+r = json.loads(p.js("JSON.stringify([game.clock.text, new Date().toLocaleTimeString('pt-BR', {timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit'}), document.getElementById('clock').textContent])"))
+check("segue a hora de Fortaleza", r[0] == r[1] and r[0] in r[2], r)
+load(p, sys.argv[1] + "?hora=12:00")  # o resto não pode depender da hora em que o teste roda
 state = lambda: json.loads(p.js("JSON.stringify({x:game.car.x,y:game.car.y,a:game.car.a,v:game.car.v,st:street.textContent,h:hood.textContent,al:document.getElementById('alert').className,at:document.getElementById('alert').textContent,m:document.body.className})"))
 p.shot(OUT / "menu.png")
 
@@ -106,6 +109,23 @@ def cross(i, secs):
 r = cross(2, 40)
 check("cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 70, r)
 
+# Dia e noite: o sol bate com a hora, e à noite os postes acendem, clareiam a rua e não pesam.
+def at_hour(h):
+    p.js(f"game.setClock('{h}')"); time.sleep(.6)
+    return json.loads(p.js("""(()=>{const g=game,L=g.world.lamps,b=new Uint16Array(4);if(g.night.on.value>0)g.renderer.readRenderTargetPixels(L.rt,512,512,1,1,b);let posts=0,shown=0;for(const t of g.world.tiles.values())if(t.posts){posts+=t.posts.count;shown+=t.halos.visible?1:0}
+     return JSON.stringify({sol:Math.round(g.sky.alt),postes:g.night.on.value,luz:+g.sky.sun.intensity.toFixed(2),janelas:+g.night.awake.value.toFixed(2),posts,shown,mancha:b[0]})})()"""))
+pick(3)
+day, dusk, late, dawn = [at_hour(h) for h in ("12:00", "20:00", "03:00", "07:00")]
+check("de dia: sol alto, postes apagados", day["sol"] > 45 and day["postes"] == 0 and day["shown"] == 0 and day["posts"] > 1000, day)
+check("à noite: postes acesos clareiam a rua", dusk["sol"] < -15 and dusk["postes"] == 1 and dusk["shown"] > 10 and dusk["mancha"] > 0, dusk)
+check("de madrugada há menos janelas acesas; de manhã tudo apaga", 0 < late["janelas"] < dusk["janelas"] and dawn["postes"] == dawn["janelas"] == 0, (late, dawn))
+at_hour("20:00")
+for i in (0, 2, 3, 8):
+    pick(i); p.shot(OUT / f"noite{i}.png")
+r = cross(2, 20)
+check("cruza a cidade à noite", r["miss"] == 0 and r["fps"] > 50, r)
+at_hour("12:00")
+
 # Em vários bairros: bate nas paredes a 90 km/h e anda pelo eixo das ruas procurando obstáculo.
 JOB = """(()=>{const dist=(x,y,q)=>{const ex=q.bx-q.ax,ey=q.by-q.ay,l=ex*ex+ey*ey,u=l?Math.max(0,Math.min(1,((x-q.ax)*ex+(y-q.ay)*ey)/l)):0;return Math.hypot(x-q.ax-ex*u,y-q.ay-ey*u)};
 const g=game,c=g.car,w=g.world,K=g.kindOf,bad={};const flat=(x,y)=>{const h=g.H(x,y),f=w.floor(x,y,h);return !f.deck&&Math.abs(f.z-h)<.1};let n=0,through=0,km=0,high=0;const cx=c.x,cy=c.y;
@@ -118,7 +138,7 @@ for(const t of w.tiles.values()){if(w.gap(t.i,t.j)>500)continue;const S=t.solid,
   n++;const o=(c.x-mx)*nx+(c.y-my)*ny;if(o<-.5&&Math.hypot(c.x-mx,c.y-my)<25)through++}
  const R=t.road;for(let k=0;k<R.n;k++){const r=t.roads[R.ref[k]];if(!r.prio)continue;const ax=R.seg[k*4]+t.ox,ay=R.seg[k*4+1]+t.oy,dx=R.seg[k*4+2]+t.ox-ax,dy=R.seg[k*4+3]+t.oy-ay,d=Math.hypot(dx,dy);
   for(let s=0;s<d;s+=2){const x=ax+dx*s/d,y=ay+dy*s/d;z=g.heightOf({t,k,ax,ay,bx:ax+dx,by:ay+dy},x,y),up=z===z,at={z:up?z:g.H(x,y),deck:up};km+=Math.min(2,d-s)/1000;if(up)high+=Math.min(2,d-s)/1000;w.solids(x,y,1.2,q=>{const kind=K(q);if(kind===1||!g.stops(q,at))return;
-   if(dist(x,y,q)<(kind===2?1.15:.95)){const m=(r.name||'sem nome')+' ['+['prédio','','árvore','mar','limite','água','mureta','pilar'][kind]+']';(bad[m]=bad[m]||[]).push([Math.round(x),Math.round(y)])}})}}}
+   if(dist(x,y,q)<(kind===2?1.15:.95)){const m=(r.name||'sem nome')+' ['+['prédio','','árvore ou poste','mar','limite','água','mureta','pilar'][kind]+']';(bad[m]=bad[m]||[]).push([Math.round(x),Math.round(y)])}})}}}
 Object.assign(c,{x:cx,y:cy,z:g.H(cx,cy),v:0});return JSON.stringify({n,through,km,high,bad:Object.entries(bad).map(([k,v])=>[k,v.length,v[0]])})})()"""
 hits = [0, 0, 0, 0]
 bad = []
@@ -159,14 +179,17 @@ for name, x0, y0, x1, y1, low, high in LEVELS:
     ok = not r["hits"] and r["tranco"] < .8 and r["giro"] < 1.2 and r["dist"] > 100 and (low is None or r["lo"] < low) and (high is None or r["hi"] > high)
     check(name, ok, r)
 
-p.size(844, 390, True, 2); load(p, sys.argv[1]); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")
+p.size(844, 390, True, 2); load(p, sys.argv[1] + "?hora=12:00"); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")
 p.size(390, 844, True, 2); time.sleep(.5); p.shot(OUT / "cel-retrato.png")
 q = json.loads(p.js("(()=>{const r=document.querySelector('[data-key=ArrowUp]').getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"))
 p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": q[0], "y": q[1]}]); time.sleep(2)
 v = state()["v"]; p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); time.sleep(.2)
 check("acelera pelo toque", v > 3 and p.js("game.keys.size") == 0, f"{v * 3.6:.0f} km/h")
-load(p, sys.argv[1]); p.shot(OUT / "cel-menu-retrato.png")
+load(p, sys.argv[1] + "?hora=12:00"); p.shot(OUT / "cel-menu-retrato.png")
 r = cross(6, 20)
+p.js("game.setClock('20:00')"); time.sleep(.5); p.shot(OUT / "cel-noite.png")
+q = cross(2, 15)
+check("celular: cruza a cidade à noite", q["miss"] == 0 and q["fps"] > 50, q)
 check("celular: cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 40, r)
 err = [x for x in p.log if "GL Driver Message" not in x and "404" not in x]
 check("sem erros no console", not err, err)

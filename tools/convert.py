@@ -575,7 +575,7 @@ def read_road(t, nodes, g, wid):
     road = {
         "id": wid, "name": t.get("name"), "prio": prio, "walk": walk,
         "one": ow == "yes" or t.get("junction") in ("roundabout", "circular") or t["highway"] == "motorway",
-        "lanes": int(lanes) if lanes else None, "dl": dl, "width": num(t.get("width")),
+        "lit": t.get("lit"), "lanes": int(lanes) if lanes else None, "dl": dl, "width": num(t.get("width")),
         "under": t.get("tunnel") not in (None, "no", "building_passage", "covered"),
         "passage": t.get("tunnel") in ("building_passage", "covered") or t.get("covered") == "yes",
         "bridge": t.get("bridge", "no") != "no", "kind": "road", "L": relevo.level_of(t, "road"),
@@ -708,6 +708,95 @@ def pillars(r, grid, H):
                     continue
                 yield [round(q[0] * 10), round(q[1] * 10), round(z * 100)]
         s += d
+
+
+def lamps(els, roads, others, edges, ground_grid, H, stats):
+    """Postes de luz: [ponto, sentido do braço em graus, altitude da pista em cm ou None].
+
+    Primeiro os do mapa (postes de luz e postes de rede à beira da rua, que costumam levar a
+    luminária); depois, onde faltam, um a cada 30 ou 35 m, do lado direito da via.
+    """
+    placed, streets, decks = Grid(30), Grid(40), Grid(40)
+    for r in roads:
+        for i, (a, b) in enumerate(zip(r["p"], r["p"][1:])):
+            if r["prio"] and TUNNEL not in r.get("seg", ()):
+                streets.add_seg(a, b, r)
+    for r in roads + others:
+        if "z" in r:
+            for i, (a, b) in enumerate(zip(r["p"], r["p"][1:])):
+                decks.add_seg(a, b, (r, i))
+    box = lambda p, d: (p[0] - d, p[1] - d, p[0] + d, p[1] + d)
+    crowded = lambda p, d: any(math.dist(p, a) < d for a, _, _ in placed.query(*box(p, d)))
+
+    def free(p, z=None):
+        if z is None:
+            if any(seg_dist(p, a, b) < r["w"] / 2 + .25 for a, b, r in ground_grid.query(*box(p, 15))):
+                return False
+            h = H(*p)  # nem no buraco de uma trincheira, nem furando a pista de cima
+            return not any(seg_dist(p, a, b) < r["w"] / 2 + r["walk"] + (.4 if r["seg"][i] == CUT else 2.2 if r["seg"][i] == BRIDGE else .2)
+                           and r["seg"][i] != TUNNEL and z_on(r, i, a, b, p) < h + 9.5 for a, b, (r, i) in decks.query(*box(p, 15)))
+        if z - H(*p) < 2.5 and any(seg_dist(p, a, b) < r["w"] / 2 + .25 for a, b, r in ground_grid.query(*box(p, 15)) if "z" not in r):
+            return False  # rampa baixa: a mureta dá para a pista ao lado
+        return not any(seg_dist(p, a, b) < r["w"] / 2 and -3 < z_on(r, i, a, b, p) - z < 9.5 for a, b, (r, i) in decks.query(*box(p, 15)))
+
+    def put(p, q, z=None):
+        placed.add_seg(p, p, None)
+        return p, round(math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))), None if z is None else round(z * 100)
+
+    def foot(p, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy or 1)))
+        return a[0] + dx * t, a[1] + dy * t
+
+    for e in els:
+        t = e["tags"]
+        if e["type"] != "node" or t.get("highway") != "street_lamp" and t.get("power") != "pole":
+            continue
+        p = e["c"]
+        d, q, r = min(((seg_dist(p, a, b) - r["w"] / 2, foot(p, a, b), r) for a, b, r in streets.query(*box(p, 25))), key=lambda v: v[0], default=(99, None, None))
+        if d > (5 if t.get("highway") != "street_lamp" else 12):
+            if t.get("highway") == "street_lamp" and free(p) and not crowded(p, 8):
+                stats["postes: do mapa"] += 1
+                yield put(p, (p[0] + 1, p[1]))
+            continue
+        if d < .3:  # no mapa ele caiu no asfalto: vai para a beira
+            n = math.dist(p, q)
+            if n < .5:
+                continue
+            k = (r["w"] / 2 + .4) / n
+            p = (q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k)
+        if free(p) and not crowded(p, 12):
+            stats["postes: do mapa"] += 1
+            yield put(p, q)
+
+    for r in sorted((r for r in roads if r["prio"] and r["lit"] != "no"), key=lambda r: (-r["prio"], r["id"])):
+        gap, length = (30 if r["prio"] >= 3 else 35), sum(map(math.dist, r["p"], r["p"][1:]))
+        if length < 12:
+            continue
+        n = max(1, round(length / gap))
+        s, k, sides = 0, 0, ((1, -1) if r["one"] or r["w"] < 12 else (1, -1, 0))
+        for i, (a, b) in enumerate(zip(r["p"], r["p"][1:])):
+            d = math.dist(a, b)
+            while d and k < n and s + d >= (k + .5) * length / n:
+                f = ((k + .5) * length / n - s) / d
+                k += 1
+                kind = r["seg"][i] if "z" in r else None
+                if kind == TUNNEL:
+                    continue
+                c = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+                z = r["z"][i] + (r["z"][i + 1] - r["z"][i]) * f if kind in (BRIDGE, EMBANK) else None
+                o = r["w"] / 2 + (r["walk"] + .15 if z is not None else r["walk"] + .7 if kind == CUT else min(.6, max(.35, r["walk"] / 3)))
+                done = 0
+                for side in sides if 0 not in sides else (1, -1):
+                    p = (c[0] + (b[1] - a[1]) / d * o * side, c[1] - (b[0] - a[0]) / d * o * side)
+                    if done and 0 not in sides or crowded(p, 22 if 0 not in sides else 11) or not free(p, z):
+                        continue
+                    if z is None and any(not v["open"] for _, v in crossings_of(c, p, edges)):
+                        continue
+                    done += 1
+                    stats["postes: estimados"] += 1
+                    yield put(p, c, z)
+            s += d
 
 
 def measure(road, edges):
@@ -1118,6 +1207,9 @@ def convert_shard(job):
         for t, v in items:
             put(t, k, v[:1] + rel(v[1:], t))
 
+    for p, deg, z in lamps(els, roads, others, edges, ground_grid, H, stats):
+        put(tile_of(p), "lamps", rel([round(p[0] * 10), round(p[1] * 10)], tile_of(p)) + [deg] + ([] if z is None else [z]))
+
     raised = Grid(40)  # pistas fora do chão e eixos de rua: a árvore do mapa não nasce no asfalto
     for r in roads:
         for a, b, k in zip(r["p"], r["p"][1:], r.get("seg", ())):
@@ -1238,7 +1330,7 @@ def main(src, web, ids=None):
             coast_ways.append(e)
         if e["type"] == "way" and t.get("name") == "Passarela Vermelha":
             red.append([int(num(t.get("layer")) or 1), pack(e["p"])])
-        if e["type"] == "node" and not (t.get("natural") == "tree" or t.get("highway") == "crossing" or "name" in t and any(k in t for k in POI)):
+        if e["type"] == "node" and not (t.get("natural") == "tree" or t.get("highway") in ("crossing", "street_lamp") or t.get("power") == "pole" or "name" in t and any(k in t for k in POI)):
             continue
         keep.append(e)
         if e["type"] == "way":

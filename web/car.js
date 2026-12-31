@@ -1,6 +1,7 @@
 // O carro: um hatch com vidros que refletem a cidade em volta, faróis e lanternas.
 // Eixos do modelo: x = frente, y = altura, z = direita.
 import * as THREE from "./vendor/three.module.min.js";
+import { lit } from "./lamps.js";
 import { merge } from "./util.js";
 
 const PAINT = 0xe4552d, DARK = 0x16181b, TRIM = 0x24272b, SILVER = 0xc3c7cb;
@@ -59,20 +60,20 @@ function glowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-function glassMaterial(env, sun) {
+function glassMaterial(env, sun, shine) {
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide, transparent: true,
-    uniforms: { env: { value: env }, sun: { value: sun } },
+    uniforms: { env: { value: env }, sun: { value: sun }, shine },
     vertexShader: `varying vec3 vN, vW;
       void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec3 bow = abs(normal.z) < .5 ? vec3(0., 0., position.z * .5) : vec3(position.x * .12, 0., 0.); // vidro levemente curvo
         vN = mat3(modelMatrix) * (normal + bow); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform samplerCube env; uniform vec3 sun; varying vec3 vN, vW;
+    fragmentShader: `uniform samplerCube env; uniform vec3 sun; uniform float shine; varying vec3 vN, vW;
       void main() {
         vec3 I = normalize(vW - cameraPosition), N = faceforward(normalize(vN), I, normalize(vN)), R = reflect(I, N);
         if (R.y > 0.) R.y *= .16; // o vidro é inclinado e só veria céu; assim aparecem os prédios
         float f = .42 + .58 * pow(1. - max(0., dot(-I, N)), 4.); // de raspão o vidro vira espelho
         float a = mix(.62, 1., f);
-        vec3 c = mix(vec3(.006, .010, .013), textureCube(env, R).rgb, f / a) + pow(max(0., dot(R, sun)), 900.) * 3.;
+        vec3 c = mix(vec3(.006, .010, .013), textureCube(env, R).rgb, f / a) + pow(max(0., dot(R, sun)), 900.) * 3. * shine;
         gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }`,
@@ -87,7 +88,7 @@ function wheelGeometry() {
   return merge(parts);
 }
 
-export function buildCar(renderer, sun, coarse) {
+export function buildCar(renderer, sky, coarse) {
   // O que os vidros refletem: a cidade vista do carro, refeita uma face do cubo por vez.
   const cube = new THREE.WebGLCubeRenderTarget(coarse ? 96 : 192, { type: THREE.HalfFloatType, stencilBuffer: true });
   const eyes = new THREE.CubeCamera(.5, coarse ? 260 : 600, cube);
@@ -153,14 +154,14 @@ export function buildCar(renderer, sun, coarse) {
   }
   add(tails, box(-1.455, 1.445, 0, .03, .022, .3), 0xffffff);
 
-  const root = new THREE.Group(), shell = new THREE.Group(), lit = (c) => new THREE.MeshBasicMaterial({ color: c });
+  const root = new THREE.Group(), shell = new THREE.Group(), bright = (c) => new THREE.MeshBasicMaterial({ color: c });
   const put = (parts, mat, cast) => { const m = new THREE.Mesh(merge(parts), mat); m.castShadow = !!cast; shell.add(m); return m; };
-  const dull = new THREE.MeshLambertMaterial({ vertexColors: true });
-  put(paint, new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, envMap: cube.texture, combine: THREE.MixOperation, reflectivity: .045, shininess: 70, specular: 0x444444 }), true);
-  put(trim, dull, true); put(glass, glassMaterial(cube.texture, sun));
-  put(lamps, lit(0xfffaf0));
-  const tail = put(tails, lit(0)).material, reverse = put(back, lit(0)).material;
-  const plate = new THREE.MeshLambertMaterial({ map: plateTexture() });
+  const dull = lit(new THREE.MeshLambertMaterial({ vertexColors: true }), { own: "inside" });
+  put(paint, lit(new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, envMap: cube.texture, combine: THREE.MixOperation, reflectivity: .045, shininess: 70, specular: 0x444444 }), { own: "inside" }), true);
+  put(trim, dull, true); put(glass, glassMaterial(cube.texture, sky.toward, sky.shine));
+  put(lamps, bright(0xfffaf0));
+  const tail = put(tails, bright(0)).material, reverse = put(back, bright(0)).material;
+  const plate = new THREE.MeshLambertMaterial({ map: plateTexture(), emissive: 0xffffff }); plate.emissiveMap = plate.map;
   for (const [x, y, r] of [[1.945, .43, 1], [-1.96, .62, -1]]) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(.42, .135).rotateY(r * Math.PI / 2), plate); m.position.set(x, y, 0); shell.add(m);
   }
@@ -187,14 +188,14 @@ export function buildCar(renderer, sun, coarse) {
   return {
     root, shell, wheels, cube, beam,
     lights(camera, dt, { brake, reversing, dark }) {
-      dim += ((dark ? 1 : 0) - dim) * (1 - Math.exp(-dt * 5));
-      beam.intensity = 55 + 60 * dim;
+      dim += (dark - dim) * (1 - Math.exp(-dt * 5));
+      beam.intensity = 55 + 20 * dim; plate.emissiveIntensity = .35 * dim;
       tail.color.setHex(brake ? 0xff3322 : 0x8f0f12); reverse.color.setHex(reversing ? 0xffffff : 0x9a9c9c);
       root.updateMatrixWorld();
       ahead.setFromMatrixColumn(root.matrixWorld, 0); to.copy(camera.position).sub(root.position).normalize();
       const front = to.dot(ahead);
       for (const s of heads) s.material.opacity = Math.max(0, front) * (.65 + .35 * dim);
-      for (const s of stops) s.material.opacity = brake ? Math.max(0, -front) * .7 : 0;
+      for (const s of stops) s.material.opacity = Math.max(0, -front) * (brake ? .7 : .22 * dim);
     },
     reflect(scene, all) { // uma face por chamada; todas depois de um salto no mapa
       eyes.position.copy(root.position); eyes.position.y += 1.3; eyes.updateMatrixWorld();

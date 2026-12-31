@@ -6,12 +6,14 @@ import { LAKE, LIMIT, PILLAR, SEA, SOFT, TREE } from "./tile.js";
 import { World, heightOf, kindOf, roadOf, stops } from "./world.js";
 import { H, decodeRelief, setRelief } from "./relief.js";
 import { buildCar } from "./car.js";
+import { night } from "./lamps.js";
+import { Clock, Sky } from "./sky.js";
 import { signFont } from "./signs.js";
 import { buildLandmarks } from "./landmarks.js";
 import { PLACES } from "./places.js";
 
 const $ = (id) => document.getElementById(id);
-const FOG = 0xbfdce6, COARSE = matchMedia("(pointer: coarse)").matches;
+const COARSE = matchMedia("(pointer: coarse)").matches;
 const RADIUS = COARSE ? 900 : 1500; // o celular carrega menos cidade em volta do carro
 const MSG = { [SEA]: "Daqui em diante é mar", [LIMIT]: "Limite de Fortaleza", [LAKE]: "Aqui é água" };
 
@@ -21,24 +23,20 @@ const renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true, s
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(FOG);
-scene.fog = new THREE.Fog(FOG, 500, 3400);
 const camera = new THREE.PerspectiveCamera(60, 1, .3, 9000);
 
-scene.add(new THREE.HemisphereLight(0xdcefff, 0xb7a88c, 1.75));
-const sun = new THREE.DirectionalLight(0xfff0d2, 2.5), SUN = new THREE.Vector3(-.55, .78, -.3).normalize();
+const sky = new Sky(scene), sun = sky.sun, clock = new Clock(new URLSearchParams(location.search).get("hora"));
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 700 });
 sun.shadow.normalBias = .25; sun.shadow.bias = -.0004;
-scene.add(sun, sun.target);
-
-const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 24, 12), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-  uniforms: { low: { value: new THREE.Color(FOG) }, high: { value: new THREE.Color(0x3f8fcb) } },
-  vertexShader: "varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = 0.; }",
-  fragmentShader: "uniform vec3 low, high; varying float h; void main(){ gl_FragColor = vec4(mix(low, high, pow(clamp(h * 1.25, 0., 1.), .62)), 1.);\n#include <colorspace_fragment>\n}",
-}));
-sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+let dawn = 0;
+function daylight(now) { // o sol anda devagar: basta acertar a luz de tempos em tempos
+  if (now < dawn) return;
+  dawn = now + 5000;
+  sky.set(clock.ms, clock.hour, ...city.origin);
+  night.on.value = sky.lamps; night.awake.value = sky.awake; world.lit = sky.lamps > 0; world.lamps.halo.uniforms.px.value = renderer.domElement.height;
+  $("clock").textContent = clock.text + " em Fortaleza";
+}
 
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -233,18 +231,20 @@ function draw(dt) {
   }
   shell.visible = view !== 1;
   const braking = keys.has("Space") || keys.has("ArrowDown") && car.v > .2;
-  model.lights(camera, dt, { brake: braking, reversing: car.v < -.1, dark: H(car.x, car.y) - car.z > 4 });
+  const under = H(car.x, car.y) - car.z > 4; // dentro de um túnel
+  model.lights(camera, dt, { brake: braking, reversing: car.v < -.1, dark: under ? 1 : sky.night });
+  night.inside.value += ((under ? sky.lamps : 0) - night.inside.value) * (1 - Math.exp(-dt * 6));
   if (tick++ && (!COARSE || !cam.ready || tick % 2)) { // no primeiro quadro ainda não há mapa de sombras
-    sky.position.copy(root.position); world.setUnder(car.z + 1.3 < H(car.x, car.y));
+    sky.dome.position.copy(root.position); world.setUnder(car.z + 1.3 < H(car.x, car.y));
     model.reflect(scene, !cam.ready);
   }
   cam.ready = true;
-  sky.position.copy(camera.position);
+  sky.dome.position.copy(camera.position);
   world.setUnder(camera.position.y < H(camera.position.x, -camera.position.z) - .05);
 
   const texel = 260 / 2048, ahead = view === 2 ? 30 : 60; // passo fixo evita tremor da sombra
   const tx = Math.round((car.x + Math.cos(cam.a) * ahead) / texel) * texel, tz = Math.round(-(car.y + Math.sin(cam.a) * ahead) / texel) * texel;
-  sun.target.position.set(tx, Math.round(Z), tz); sun.position.copy(SUN).multiplyScalar(350).add(sun.target.position);
+  sun.target.position.set(tx, Math.round(Z), tz); sun.position.copy(sky.toward).multiplyScalar(350).add(sun.target.position);
   renderer.render(scene, camera);
 }
 
@@ -252,7 +252,8 @@ let last = 0, left = 0, plateT = 0, tick = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
-  world.update(car.x, car.y, now, !!busy);
+  daylight(now);
+  world.update(car.x, car.y, now, !!busy); world.lamps.update(renderer, world.tiles, car.x, car.y);
   const loading = busy || !world.covers(car.x, car.y, 12);
   $("load").classList.toggle("on", running && !!loading);
   if (loading) $("load").textContent = world.broken ? "Não foi possível abrir o mapa: " + world.broken : world.failed > 2 ? "Sem resposta do mapa, tentando de novo…" : "Carregando o mapa…";
@@ -310,7 +311,7 @@ async function start() {
   base.hoods = base.hoods.map(([name, p]) => { const ring = unpack(p); return { name, ring, box: new THREE.Box2().setFromPoints(ring) }; });
   await signFont();
   world = new World(base, relief, renderer, RADIUS);
-  model = buildCar(renderer, SUN, COARSE); scene.add(world.group, buildLandmarks(base), model.root);
+  model = buildCar(renderer, sky, COARSE); scene.add(world.group, buildLandmarks(base), model.root);
   for (const k of ["areas", "roads", "coast", "red"]) delete base[k];
   city = base;
 
@@ -329,7 +330,7 @@ async function start() {
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
   $("places").hidden = $("byhood").hidden = false;
-  window.game = { model, car, keys, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
+  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, car, keys, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }
 

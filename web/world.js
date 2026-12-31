@@ -3,6 +3,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { attr, eachSeg, merge, onSeg } from "./util.js";
 import { facadeMaterial } from "./facades.js";
 import { buildSigns } from "./signs.js";
+import { Lamps, lit } from "./lamps.js";
 import { C, LAYERS, RAIL } from "./tile.js";
 import { H } from "./relief.js";
 
@@ -37,7 +38,7 @@ function groundMaterial(layer, far) {
       .replace("#include <color_fragment>", "if (texture2D(mask, (vec2(vPos.x, -vPos.y) - mbox.xy) / mbox.zw).r > .5) discard;\n#include <color_fragment>");
   };
   m.customProgramCacheKey = () => `chao${+!!layer}${+!!far}`;
-  return m;
+  return lit(m);
 }
 
 function treeGeometries() {
@@ -91,7 +92,7 @@ const holeClear = () => {
 };
 
 function sea() { // mar e, um pouco acima, terra lisa até o horizonte, para além da grade de altitude
-  const BIG = 40000, g = new THREE.PlaneGeometry(2 * BIG, 2 * BIG).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...C.sea.map((v) => v / 255)) }));
+  const BIG = 40000, g = new THREE.PlaneGeometry(2 * BIG, 2 * BIG).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, lit(new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(...C.sea.map((v) => v / 255)) })));
   m.position.y = -.3; m.renderOrder = -10; m.receiveShadow = true;
   return m;
 }
@@ -110,11 +111,11 @@ export class World {
     MASK.map.value = this.mask; MASK.box.value.set(i0 * this.size, j0 * this.size, w * this.size, h * this.size);
     this.mat = {
       ground: Array.from({ length: LAYERS }, (_, k) => groundMaterial(k, false)), wall: facadeMaterial(renderer),
-      tree: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), extra: new THREE.MeshLambertMaterial({ vertexColors: true }),
-      deck: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), mark: holeMark(), clear: holeClear(),
-      pit: new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }),
+      tree: lit(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), extra: lit(new THREE.MeshLambertMaterial({ vertexColors: true })),
+      deck: lit(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide })), mark: holeMark(), clear: holeClear(),
+      pit: lit(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }), { glow: "1.", own: "lampOn" }),
     };
-    this.treeGeo = treeGeometries();
+    this.treeGeo = treeGeometries(); this.lamps = new Lamps();
     this.jobs = new Map(); this.id = 0;
     this.workers = [0, 1].map(() => {
       const w = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -174,6 +175,7 @@ export class World {
       });
     }
     if (!list.length && !this.wait.size) this.raise();
+    for (const t of this.tiles.values()) if (t.posts) { t.posts.visible = this.gap(t.i, t.j) < 420; t.halos.visible = this.lit; }
     for (const [k, m] of this.towers) m.visible = !this.tiles.has(k) && this.gap(m.userData.i, m.userData.j) < FAR;
   }
 
@@ -214,6 +216,7 @@ export class World {
       m.count = list.length / 16; m.instanceMatrix = new THREE.InstancedBufferAttribute(list, 16);
       m.castShadow = true; m.computeBoundingSphere(); g.add(m);
     });
+    if (out.lamps) { Object.assign(t, this.lamps.build(out.lamps)); g.add(t.posts, t.halos); this.lamps.dirty = true; }
     if (out.signs) g.add(buildSigns(out.signs, this.base.pal, this.mat.extra, t.ox, t.oy));
     g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     this.tiles.set(k, t); this.group.add(g); this.cover(t, 255);
@@ -224,6 +227,7 @@ export class World {
     this.tiles.delete(k); this.group.remove(t.group); this.cover(t, 0);
     t.group.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
+      else if (o.isPoints) { o.geometry.dispose(); this.lamps.dirty = true; }
       else if (o.isMesh) { o.geometry.dispose(); if (o.userData.own) { o.userData.own.dispose(); o.material.dispose(); } }
     });
   }

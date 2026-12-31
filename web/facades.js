@@ -1,6 +1,7 @@
 // Fachadas: uma textura em camadas, desenhada em canvas, com 4 vãos x 4 andares
 // por camada. O canal alfa diz quanto da cor da parede entra em cada ponto.
 import * as THREE from "./vendor/three.module.min.js";
+import { lit } from "./lamps.js";
 
 // Mesma ordem dos estilos em tools/convert.py.
 export const STYLES = ["casa", "comercio", "predinho", "varanda", "janela", "vidro", "galpao", "igreja", "sobrado", "colunata"];
@@ -347,18 +348,25 @@ export function facadeMaterial(renderer) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.fmap = map;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
-      attribute vec2 fac; attribute vec3 sty; varying vec2 vFac; flat varying vec3 vSty;`)
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFac = fac; vSty = sty;");
+      attribute vec2 fac; attribute vec3 sty; varying vec2 vFac; flat varying vec3 vSty; flat varying vec2 vWall;`)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFac = fac; vSty = sty; vWall = position.xz;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-      uniform highp sampler2DArray fmap; varying vec2 vFac; flat varying vec3 vSty;`)
+      uniform highp sampler2DArray fmap; varying vec2 vFac; flat varying vec3 vSty; flat varying vec2 vWall;
+      float hash3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`)
       .replace("#include <color_fragment>", `
       vec2 fdx = dFdx(vFac) * .25, fdy = dFdy(vFac) * .25; // fora do if: a derivada precisa existir em todo pixel
+      vec3 window = vec3(0.); // luz de dentro, só no vidro
       if (vFac.y > -.5) {
         bool low = vFac.y < 1.;
         vec2 uv = low ? vec2(vFac.x, clamp(vFac.y, .01, .99) + vSty.z) * .25 : vFac * .25;
         vec4 tx = textureGrad(fmap, vec3(uv, low ? vSty.y : vSty.x), fdx, fdy);
         diffuseColor.rgb = tx.rgb * mix(vec3(1.), vColor.rgb, tx.a);
-      } else diffuseColor.rgb *= vColor.rgb;`);
+        if (awake > 0.) {
+          vec3 cell = vec3(floor(vFac), floor(vWall.x * 1.7 + vWall.y * 3.1)); float r = hash3(cell), glass = (1. - tx.a) * (1. - smoothstep(.09, .3, dot(tx.rgb, vec3(.3, .5, .2)))) * step(tx.r, tx.b * 1.05);
+          window = step(r, low ? min(.6, awake * 1.2) : awake) * glass * mix(vec3(1., .66, .33), vec3(.86, .92, 1.), step(.72, fract(r * 91.7))) * (.35 + .5 * fract(r * 37.3));
+        }
+      } else diffuseColor.rgb *= vColor.rgb;`)
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += window;");
   };
-  return m;
+  return lit(m);
 }

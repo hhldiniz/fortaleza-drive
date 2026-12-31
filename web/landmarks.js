@@ -1,6 +1,7 @@
 // Marcos modelados à mão, a partir de fotos com licença livre do Wikimedia Commons.
 // Posições e contornos vêm do OpenStreetMap; proporções são aproximadas.
 import * as THREE from "./vendor/three.module.min.js";
+import { lit } from "./lamps.js";
 import { merge, unpack } from "./util.js";
 import { H } from "./relief.js";
 
@@ -9,7 +10,7 @@ const tri = (half, y0, y1, depth) => new THREE.ExtrudeGeometry(new THREE.Shape([
 const ridgeX = (x0, x1, half, y0, y1, z = 0) => tri(half, y0, y1, x1 - x0).rotateY(Math.PI / 2).translate(x0, 0, z); // cumeeira ao longo de x
 const ridgeZ = (z0, z1, half, y0, y1, x = 0) => tri(half, y0, y1, z1 - z0).translate(x, 0, z0);
 const spire = (x, z, r, y0, y1, n = 8) => new THREE.ConeGeometry(r, y1 - y0, n).rotateY(Math.PI / n).translate(x, (y0 + y1) / 2, z);
-const solid = (parts) => { const m = new THREE.Mesh(merge(parts), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = m.receiveShadow = true; return m; };
+const solid = (parts) => { const m = new THREE.Mesh(merge(parts), lit(new THREE.MeshLambertMaterial({ vertexColors: true }))); m.castShadow = m.receiveShadow = true; return m; };
 
 function canvas(w, h, draw) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -18,7 +19,7 @@ function canvas(w, h, draw) {
   return t;
 }
 function plate(tex, w, h, x, y, z, ry) { // y = base
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: .4 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit(new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: .4 })));
   m.position.set(x, y + h / 2, z); m.rotation.y = ry; m.receiveShadow = true;
   return m;
 }

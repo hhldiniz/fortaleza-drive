@@ -38,6 +38,10 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - O carro tem altitude: só bate no que está no nível dele, e anda por cima ou por baixo.
 - `web/car.js` é o carro. Os vidros refletem a cidade em volta, redesenhada em baixa resolução
   uma face por quadro. Os faróis ficam acesos e ganham força nos túneis; as lanternas mostram freio e ré.
+- `web/sky.js` calcula a posição do sol pela hora de Fortaleza e ajusta céu, sombras e luzes.
+  Para ver outra hora, abra com `?hora=19:30`.
+- `web/lamps.js` acende os postes quando o sol se põe. São uns 124 mil, então a luz no chão vem
+  de uma textura com as manchas dos postes em volta do carro, não de luzes de verdade.
 - Dirige-se até 150 m além do limite do município.
 
 ## O que é dado e o que é estimativa
@@ -50,6 +54,8 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 | Faixas de pedestre, ciclovias, praças, praia, píeres | Largura das calçadas e posição das setas e linhas |
 | Altitude do terreno, a cada 30 m | Nivelamento das avenidas: o perfil lateral das ruas é alisado |
 | Quais vias são ponte ou túnel, e qual passa por cima | Altura dos viadutos e fundura dos túneis (vão de 6 m), rampas, pilares e muretas |
+| Postes de luz e de rede que o mapa tem | Os demais postes (a grande maioria), a cada 30 a 35 m, e a cor da luz |
+| Hora e posição do sol | Cores do céu, janelas acesas e lua (posição e fase não são as reais) |
 | Posição das árvores | Espécie: sem informação e a menos de 170 m do mar, vira coqueiro |
 
 ## Limitações

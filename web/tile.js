@@ -244,7 +244,7 @@ function buildings(city, roadGrid, ox, oy) {
       t.p.push(a.x, y + y0, -a.y, b.x, y + y0, -b.y, b.x, y + y1, -b.y, a.x, y + y1, -a.y);
       for (let k = 0; k < 4; k++) { t.n.push(nx, 0, nz); t.c.push(col[0], col[1], col[2]); t.s.push(up, down, seed % 4); }
       t.f.push(0, v0, u, v0, u, v1, 0, v1);
-      t.i.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      t.i.push(v + 1, v + 2, v, v + 2, v + 3, v); // os dois terminam em v: dele sai o sorteio das janelas acesas
     };
     for (const r of rings) {
       let longest = 0;
@@ -336,6 +336,13 @@ export function buildTile(city, ox, oy, size) {
     trees[kind].push(c, 0, -n, 0, 0, s, 0, 0, n, 0, c, 0, x, H(x + ox, y + oy), -y, 1);
   }
 
+  const lamps = [];
+  for (const [x10, y10, deg, z] of city.lamps || []) {
+    const x = x10 / 10, y = y10 / 10;
+    lamps.push(x, z === undefined ? H(x + ox, y + oy) : z / 100, -y, deg * Math.PI / 180);
+    if (z === undefined) wall(x, y, x, y, TREE); // o poste segura o carro como um tronco
+  }
+
   const { mesh, pavilions, floor } = buildings(city, around, ox, oy), extra = [];
   const raise = (y, build) => { const n = extra.length; build(); for (const part of extra.slice(n)) part[0].translate(0, y, 0); };
   for (const c of city.caps || []) raise(floor[c[0]], () => caps({ ...city, caps: [c] }, extra));
@@ -362,7 +369,7 @@ export function buildTile(city, ox, oy, size) {
   return {
     ground: ground(city, roads, ox, oy, size), mesh, solid, road, roads: roads.map(({ name, prio, w, walk, one }) => ({ name, prio, w, walk, one })),
     deck: pack(out.deck), pit: pack(out.pit), hole: out.hole.p.length ? pack({ p: out.hole.p }) : null,
-    trees: trees.map((t) => new Float32Array(t)), extra: extra.length ? plain(merge(extra)) : null,
+    trees: trees.map((t) => new Float32Array(t)), lamps: lamps.length ? new Float32Array(lamps) : null, extra: extra.length ? plain(merge(extra)) : null,
     signs: city.signs || city.totems ? { names, signs: city.signs || [], totems: city.totems || [] } : null,
   };
 }
