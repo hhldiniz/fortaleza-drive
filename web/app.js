@@ -7,6 +7,7 @@ import { World, heightOf, kindOf, roadOf, stops } from "./world.js";
 import { H, decodeRelief, setRelief } from "./relief.js";
 import { buildCar } from "./car.js";
 import { COLORS, MODELS } from "./models.js";
+import { PERSONS, buildPerson } from "./person.js";
 import { night } from "./lamps.js";
 import { Clock, Sky } from "./sky.js";
 import { signFont } from "./signs.js";
@@ -29,8 +30,13 @@ const camera = new THREE.PerspectiveCamera(60, 1, .3, 9000);
 
 const sky = new Sky(scene), sun = sky.sun, clock = new Clock(new URLSearchParams(location.search).get("hora"));
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 700 });
-sun.shadow.normalBias = .25; sun.shadow.bias = -.0004;
+let shade = 0;
+function shadows(half) { // alcance das sombras, em metros: a pé é menor e mais nítido, senão a sombra se solta dos pés
+  shade = half;
+  Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 700 }).updateProjectionMatrix();
+  sun.shadow.normalBias = half > 100 ? .25 : .04; sun.shadow.bias = -.0004 * half / 130;
+}
+shadows(130);
 let dawn = 0;
 function daylight(now) { // o sol anda devagar: basta acertar a luz de tempos em tempos
   if (now < dawn) return;
@@ -50,12 +56,16 @@ addEventListener("resize", resize); resize();
 
 // ------------------------------------------------------------------ simulação
 
-const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, rise: 0, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0, lat: 0, hit: 0 };
+// Quem se move: o carro ou, a pé, a pessoa. body é o corpo em uso: model (carro) ou person.
+const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, rise: 0, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0, lat: 0, hit: 0, pace: 0, feet: 0 };
 const keys = new Set(), sound = new Sound();
-let city, world, model, busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
+let city, world, model, person, body, ride = "car", busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
 const cam = { a: 0, d: 7, slope: 0, ready: false };
 
+const onFoot = () => body === person;
+
 function step(dt) {
+  if (onFoot()) return walk(dt);
   const up = keys.has("ArrowUp"), down = keys.has("ArrowDown"), hand = keys.has("Space");
   const turn = (keys.has("ArrowLeft") ? 1 : 0) - (keys.has("ArrowRight") ? 1 : 0);
   const v0 = car.v, sp = Math.abs(car.v);
@@ -82,11 +92,24 @@ function step(dt) {
   car.lat = lat;
   car.roll += (Math.max(-9, Math.min(9, lat)) * .008 - car.roll) * ease;
   car.pitch += (Math.max(-9, Math.min(6, (car.v - v0) / dt)) * .006 - car.pitch) * ease;
-  car.spin -= car.v * dt / model.size.r;
+  car.spin -= car.v * dt / model.size.r; car.pace = car.v;
+}
+
+function walk(dt) { // a pé: vira no lugar, anda, corre e dá passos para trás
+  const fast = keys.has("Run"), run = fast || keys.has("Shift") || keys.has("Space"), turn = (keys.has("ArrowLeft") ? 1 : 0) - (keys.has("ArrowRight") ? 1 : 0);
+  const want = fast || keys.has("ArrowUp") ? run ? 5.5 : 1.9 : keys.has("ArrowDown") ? -1.2 : 0, most = 11 * dt;
+  car.v += Math.max(-most, Math.min(most, want - car.v));
+  car.steer += (turn * 2.6 - car.steer) * (1 - Math.exp(-dt * 12)); car.a += car.steer * dt;
+  const { x, y } = car, c = Math.cos(car.a), n = Math.sin(car.a);
+  car.x += c * car.v * dt; car.y += n * car.v * dt;
+  collide(); settle(dt);
+  const went = (car.x - x) * c + (car.y - y) * n; // contra a parede, as pernas param
+  car.pace += (went / dt - car.pace) * (1 - Math.exp(-dt * 15));
+  car.feet += person.move(went, car.steer, dt);
 }
 
 function settle(dt) { // assenta o carro no piso: chão, viaduto ou túnel
-  const AXLE = model.size.base / 2; // do centro do carro a cada eixo
+  const AXLE = body.size.base / 2; // do centro do carro a cada eixo
   const c = Math.cos(car.a) * AXLE, n = Math.sin(car.a) * AXLE, t = Math.tan(car.slope) * AXLE;
   const f = world.floor(car.x + c, car.y + n, car.z + t).z, r = world.floor(car.x - c, car.y - n, car.z - t).z;
   car.deck = world.floor(car.x, car.y, car.z).deck;
@@ -100,7 +123,7 @@ function settle(dt) { // assenta o carro no piso: chão, viaduto ou túnel
 
 function lean(dt) { // inclinação da carroceria: ladeira pelos eixos, lateral pelas rodas
   const c = Math.cos(car.a), n = Math.sin(car.a), z = (l) => world.floor(car.x - n * l, car.y + c * l, car.z).z;
-  const k = 1 - Math.exp(-dt * 12), w = model.size.track;
+  const k = 1 - Math.exp(-dt * 12), w = body.size.track;
   car.slope += (Math.atan(car.rise) - car.slope) * k;
   car.bank += (Math.max(-.35, Math.min(.35, Math.atan((z(w) - z(-w)) / (2 * w)))) - car.bank) * k;
 }
@@ -108,8 +131,8 @@ function lean(dt) { // inclinação da carroceria: ladeira pelos eixos, lateral 
 const RADII = { [TREE]: .2, [PILLAR]: .6 }; // tronco e pilar
 
 function collide() {
-  const R = .92, end = model.size.reach;
-  for (const off of [end, 0, -end]) {
+  const R = body.size.wide || .92, end = body.size.reach, foot = onFoot();
+  for (const off of end ? [end, 0, -end] : [0]) {
     const c = Math.cos(car.a), n = Math.sin(car.a);
     let px = car.x + c * off, py = car.y + n * off;
     world.solids(px, py, R + .3, (s) => {
@@ -119,13 +142,14 @@ function collide() {
       if (q.d >= min || q.d < 1e-6) return;
       const nx = (px - q.x) / q.d, ny = (py - q.y) / q.d, push = min - q.d;
       car.x += nx * push; car.y += ny * push; px += nx * push; py += ny * push;
+      if (MSG[kind]) alertMsg(MSG[kind]);
+      if (foot) return; // a pessoa só escorrega pela parede
       const into = -(c * nx + n * ny) * Math.sign(car.v); // 1 = batida de frente
       if (into > 0) { const v = car.v; car.v *= Math.max(0, 1 - into * 1.15); if (!MSG[kind]) car.hit += Math.abs(v - car.v); }
       if (off && into > .05 && into < .9) { // raspando: alinha com a parede
         const side = Math.sign(c * ny - n * nx);
         car.a += side * Math.sign(off) * .02 * Math.min(1, Math.abs(car.v) / 4);
       }
-      if (MSG[kind]) alertMsg(MSG[kind]);
     });
   }
 }
@@ -162,9 +186,10 @@ async function place(x, y, a, named, z = null) {
   }
   busy = null;
   if (!q) { Object.assign(car, from); return false; }
-  const back = !q.r.one && Math.cos(a) * q.dx + Math.sin(a) * q.dy < 0 ? -1 : 1; // mão única manda no sentido
-  const dx = q.dx * back, dy = q.dy * back, lane = q.r.one ? 0 : q.r.w / 4; // mão dupla: pista da direita
-  Object.assign(car, { x: q.x + dy * lane, y: q.y - dx * lane, z: q.z, vz: 0, a: Math.atan2(dy, dx), v: 0, steer: 0, roll: 0, pitch: 0 });
+  const foot = onFoot(), back = (foot || !q.r.one) && Math.cos(a) * q.dx + Math.sin(a) * q.dy < 0 ? -1 : 1; // mão única manda no sentido
+  const dx = q.dx * back, dy = q.dy * back, lane = foot ? q.r.w / 2 - .4 : q.r.one ? 0 : q.r.w / 4; // mão dupla: pista da direita; a pé, a beira da rua
+  Object.assign(car, { x: q.x + dy * lane, y: q.y - dx * lane, z: q.z, vz: 0, a: Math.atan2(dy, dx), v: 0, steer: 0, roll: 0, pitch: 0, pace: 0 });
+  if (foot) collide();
   for (let i = 0; i < 20; i++) { settle(0); lean(.1); }
   cam.ready = false; wrong = 0;
   updatePlate();
@@ -181,7 +206,7 @@ function updatePlate(dt = 0) {
   if ($("street").textContent !== street) $("street").textContent = street;
   const sub = here && hood ? hood.name : "";
   if ($("hood").textContent !== sub) $("hood").textContent = sub;
-  const against = here && here.r.one && here.r.prio && here.d < here.r.w / 2 &&
+  const against = !onFoot() && here && here.r.one && here.r.prio && here.d < here.r.w / 2 &&
     (Math.cos(car.a) * here.dx + Math.sin(car.a) * here.dy) * Math.sign(car.v) < -.7 && car.v > 2;
   wrong = against ? wrong + dt : 0;
   if (wrong > .8) alertMsg("Contramão");
@@ -202,16 +227,20 @@ function blockedAt(fx, fy, tx, ty) { // fração livre entre o carro e a câmera
 }
 
 function draw(dt) {
-  const { root, shell, wheels, size } = model;
-  root.position.set(car.x, car.z, -car.y); root.rotation.set(-car.bank, car.a, car.slope, "YZX");
-  shell.rotation.set(car.roll, 0, car.pitch);
-  for (const w of wheels) { w.w.rotation.z = car.spin; w.pivot.rotation.y = w.front ? car.steer : 0; }
+  const { root, size } = body, { shell, wheels } = model, foot = onFoot();
+  root.position.set(car.x, car.z, -car.y);
+  if (foot) { root.rotation.set(0, car.a, 0); if (!running) person.move(0, 0, dt); }
+  else {
+    root.rotation.set(-car.bank, car.a, car.slope, "YZX"); shell.rotation.set(car.roll, 0, car.pitch);
+    for (const w of wheels) { w.w.rotation.z = car.spin; w.pivot.rotation.y = w.front ? car.steer : 0; }
+  }
 
   let da = car.a - cam.a; da = Math.atan2(Math.sin(da), Math.cos(da));
-  cam.a = cam.ready ? cam.a + da * (1 - Math.exp(-dt * 4.5)) : car.a;
+  cam.a = cam.ready ? cam.a + da * (1 - Math.exp(-dt * (foot ? 7 : 4.5))) : car.a;
   cam.slope = cam.ready ? cam.slope + (car.slope - cam.slope) * (1 - Math.exp(-dt * 4)) : car.slope;
   const tilt = Math.tan(cam.slope), Z = car.z;
-  if (mode === "garage") orbit(dt);
+  if (mode === "config") orbit(dt);
+  else if (foot) follow(dt);
   else if (view === 0) {
     const c = Math.cos(cam.a), n = Math.sin(cam.a), far = 4.65 + size.long + Math.abs(car.v) * .05, up = (size.high - 1.48) * .8;
     const free = Math.max(size.long + .45, blockedAt(car.x, car.y, car.x - c * (far + .6), car.y - n * (far + .6)) * (far + .6) - .6);
@@ -232,12 +261,13 @@ function draw(dt) {
     camera.position.set(car.x - c * 95, Z + 105, -(car.y - n * 95));
     camera.lookAt(car.x + c * 35, Z, -(car.y + n * 35));
   }
-  shell.visible = view !== 1 || mode === "garage";
+  const seen = view !== 1 || mode === "config";
+  shell.visible = seen && !foot; person.root.visible = seen && foot;
   const braking = keys.has("Space") || keys.has("ArrowDown") && car.v > .2;
   const under = H(car.x, car.y) - car.z > 4; // dentro de um túnel
-  model.lights(camera, dt, { brake: braking, reversing: car.v < -.1, dark: under ? 1 : sky.night });
+  if (!foot) model.lights(camera, dt, { brake: braking, reversing: car.v < -.1, dark: under ? 1 : sky.night });
   night.inside.value += ((under ? sky.lamps : 0) - night.inside.value) * (1 - Math.exp(-dt * 6));
-  if (tick++ && (!COARSE || !cam.ready || tick % 2)) { // no primeiro quadro ainda não há mapa de sombras
+  if (tick++ && !foot && (!COARSE || !cam.ready || tick % 2)) { // no primeiro quadro ainda não há mapa de sombras
     sky.dome.position.copy(root.position); world.setUnder(car.z + 1.3 < H(car.x, car.y));
     model.reflect(scene, !cam.ready);
   }
@@ -245,22 +275,40 @@ function draw(dt) {
   sky.dome.position.copy(camera.position);
   world.setUnder(camera.position.y < H(camera.position.x, -camera.position.z) - .05);
 
-  const texel = 260 / 2048, ahead = view === 2 ? 30 : 60; // passo fixo evita tremor da sombra
+  const texel = shade * 2 / 2048, ahead = foot || view === 2 ? 30 : 60; // passo fixo evita tremor da sombra
   const tx = Math.round((car.x + Math.cos(cam.a) * ahead) / texel) * texel, tz = Math.round(-(car.y + Math.sin(cam.a) * ahead) / texel) * texel;
   sun.target.position.set(tx, Math.round(Z), tz); sun.position.copy(sky.toward).multiplyScalar(350).add(sun.target.position);
   renderer.render(scene, camera);
 }
 
+function follow(dt) { // câmeras de quem anda a pé: por trás, pelos olhos, do alto e de frente
+  const Z = car.z, floor = (x, y) => car.deck ? -1e4 : H(x, y);
+  const free = (a, far, min) => { const c = Math.cos(a), n = Math.sin(a); return Math.max(min, blockedAt(car.x, car.y, car.x + c * (far + .4), car.y + n * (far + .4)) * (far + .4) - .4); };
+  if (view === 1) {
+    const c = Math.cos(car.a), n = Math.sin(car.a), eye = Z + person.size.high - .12;
+    camera.position.set(car.x + c * .1, eye, -(car.y + n * .1)); camera.lookAt(car.x + c * 20, eye - .6, -(car.y + n * 20));
+  } else if (view === 2) {
+    const c = Math.cos(cam.a), n = Math.sin(cam.a);
+    camera.position.set(car.x - c * 24, Z + 30, -(car.y - n * 24)); camera.lookAt(car.x + c * 6, Z, -(car.y + n * 6));
+  } else {
+    const front = view === 3, a = front ? cam.a + .45 : cam.a + Math.PI, far = front ? 2.8 : 3.5, d = free(a, far, .7);
+    cam.d = !cam.ready || d < cam.d ? d : cam.d + (d - cam.d) * (1 - Math.exp(-dt * 3));
+    const x = car.x + Math.cos(a) * cam.d, y = car.y + Math.sin(a) * cam.d;
+    camera.position.set(x, Math.max(Z + (front ? 1.45 : 2.05), floor(x, y) + .5), -y);
+    if (front) camera.lookAt(car.x, Z + 1, -car.y); else camera.lookAt(car.x + Math.cos(cam.a) * 4, Z + 1, -(car.y + Math.sin(cam.a) * 4));
+  }
+}
+
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-function orbit(dt) { // escolha do carro: a câmera dá a volta nele, acima do painel
-  const { long, high } = model.size, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect));
+function orbit(dt) { // configurações: a câmera dá a volta no carro ou na pessoa, no espaço livre ao lado do painel
+  const { long, high } = body.size, foot = onFoot(), px = Math.tan(camera.fov * Math.PI / 360) / innerHeight;
   if (!cam.ready) cam.turn = .65; else if (!still.matches) cam.turn += dt * .3;
-  const a = car.a + cam.turn, c = Math.cos(a), n = Math.sin(a), far = Math.max(5.4, (long + .5) / Math.tan(half) + .9);
-  const free = Math.max(long + 1.05, blockedAt(car.x, car.y, car.x + c * (far + .6), car.y + n * (far + .6)) * (far + .6) - .6);
+  const a = car.a + cam.turn, c = Math.cos(a), n = Math.sin(a), far = Math.max(foot ? 2.6 : 5.4, (long + .5) / (px * room.w) + .9, (high / 2 + .3) / (px * room.h) + long);
+  const free = Math.max(long + (foot ? .8 : 1.05), blockedAt(car.x, car.y, car.x + c * (far + .6), car.y + n * (far + .6)) * (far + .6) - .6);
   cam.d = cam.ready ? cam.d + (free - cam.d) * (1 - Math.exp(-dt * 4)) : free;
   const x = car.x + c * cam.d, y = car.y + n * cam.d;
-  camera.position.set(x, Math.max(car.z + 1.9, car.deck ? -1e4 : H(x, y) + .6), -y);
-  camera.lookAt(car.x, car.z + high * .45, -car.y);
+  camera.position.set(x, Math.max(car.z + (foot ? 1.4 : 1.9), car.deck ? -1e4 : H(x, y) + .6), -y);
+  camera.lookAt(car.x, car.z + high * (foot ? .5 : .45), -car.y);
 }
 
 let last = 0, left = 0, plateT = 0, tick = 0;
@@ -277,74 +325,106 @@ function frame(now) {
     lean(dt);
     plateT += dt;
     if (plateT > .15) { updatePlate(plateT); plateT = 0; }
-    $("kmh").textContent = Math.round(Math.abs(car.v) * 3.6);
+    $("kmh").textContent = Math.round(Math.abs(car.pace) * 3.6);
     if (now > alertUntil) $("alert").classList.remove("on");
   }
   const braking = keys.has("ArrowDown"), gas = car.v < -.2 ? braking : keys.has("ArrowUp") || braking && car.v < .2; // em ré, quem acelera é a seta para baixo
-  sound.update({ id: model.id, mode, view, v: loading ? 0 : car.v, gas: gas && !loading, hand: keys.has("Space"), lat: car.lat, hit: car.hit }, dt);
-  car.hit = 0;
+  sound.update({ id: model.id, mode, view, v: loading ? 0 : car.v, gas: gas && !loading, hand: keys.has("Space"), lat: car.lat, hit: car.hit, foot: onFoot(), feet: car.feet, run: Math.abs(car.pace) > 3 }, dt);
+  car.hit = car.feet = 0;
   draw(dt);
 }
 
 // ------------------------------------------------------------------ interface
 
-let mode = "menu", back = "menu"; // menu, garage (escolha do carro) ou drive; back = para onde a escolha volta
+let mode = "menu", back = "menu"; // menu (lugares), config (configurações) ou drive; back = para onde as configurações voltam
+const room = { w: 1, h: 1 }; // espaço livre ao lado do painel de configurações
 function show(to) {
-  if (to === "garage") back = mode;
-  if (to === "garage" || mode === "garage") cam.ready = false;
+  if (to === "config") { back = mode; $("moves").hidden = back === "menu"; }
+  if (to === "config" || mode === "config") cam.ready = false;
   mode = to; running = to === "drive"; keys.clear();
-  document.body.classList.toggle("menu", to === "menu"); document.body.classList.toggle("garage", to === "garage");
+  document.body.classList.toggle("menu", to === "menu"); document.body.classList.toggle("config", to === "config");
   frameView();
-  const first = to === "menu" ? $("places").querySelector("button") : to === "garage" ? $("models").querySelector("[aria-pressed=true]") : $("view");
+  const first = to === "menu" ? $("places").querySelector("button") : to === "config" ? $("rides").querySelector("[aria-pressed=true]") : $("view");
   first?.focus({ preventScroll: true });
 }
-function frameView() { // na escolha do carro, centra a cena no espaço livre acima do painel
-  if (mode === "garage") camera.setViewOffset(innerWidth, innerHeight, 0, (innerHeight - $("garage").getBoundingClientRect().top) / 2, innerWidth, innerHeight);
-  else camera.clearViewOffset();
+function frameView() { // com o painel aberto, centra a cena no espaço livre: à esquerda dele ou acima
+  if (mode !== "config") { camera.clearViewOffset(); return; }
+  const { left, top } = $("config").getBoundingClientRect(), beside = left > innerWidth * .3;
+  room.w = beside ? left : innerWidth; room.h = beside ? innerHeight : top;
+  camera.setViewOffset(innerWidth, innerHeight, (innerWidth - room.w) / 2, (innerHeight - room.h) / 2, innerWidth, innerHeight);
 }
 addEventListener("resize", frameView);
 const ACT = {
-  cam() { view = (view + 1) % 4; cam.ready = false; },
-  reset() { if (!busy) place(car.x, car.y, car.a, true, car.z); },
-  menu() { show(mode === "garage" ? back : mode === "menu" ? "drive" : "menu"); },
-  car() { show(mode === "garage" ? back : "garage"); },
-  sound() { sound.toggle(); soundLabel(); },
+  cam() { look((view + 1) % 4); },
+  reset() { if (!busy) place(car.x, car.y, car.a, true, car.z); if (mode === "config") show("drive"); },
+  menu() { show(mode === "menu" ? "drive" : "menu"); },
+  config() { show(mode === "config" ? back : "config"); },
+  esc() { show(mode === "config" ? back : mode === "menu" ? "drive" : "config"); },
+  ride() { choose({ ride: ride === "car" ? "walk" : "car" }); if (running) alertMsg(onFoot() ? "A pé" : "De carro"); },
+  sound() { sound.toggle(); labels(); },
 };
-function soundLabel() { for (const b of document.querySelectorAll("[data-act=sound]")) b.textContent = sound.on ? "Som ligado" : "Som desligado"; }
-soundLabel();
+function look(v) { view = v; cam.ready = false; labels(); }
 
-// Modelo e cor escolhidos ficam guardados no navegador.
-const choice = { model: "hatch", color: COLORS[0][1] };
+// Tudo o que se escolhe nas configurações fica guardado no navegador, menos a câmera.
+const choice = { ride: "car", model: "hatch", color: COLORS[0][1], person: "mulher", shirt: COLORS[5][1] };
 try {
-  const old = JSON.parse(localStorage.getItem("carro")) || {};
+  const old = JSON.parse(localStorage.getItem("carro")) || {}, rgb = /^#[0-9a-f]{6}$/;
+  if (old.ride === "walk") choice.ride = old.ride;
   if (Object.hasOwn(MODELS, old.model)) choice.model = old.model;
-  if (/^#[0-9a-f]{6}$/.test(old.color)) choice.color = old.color;
+  if (Object.hasOwn(PERSONS, old.person)) choice.person = old.person;
+  if (rgb.test(old.color)) choice.color = old.color;
+  if (rgb.test(old.shirt)) choice.shirt = old.shirt;
 } catch { /* sem armazenamento: vale o padrão */ }
 function choose(change) {
   Object.assign(choice, change);
   if (model.id !== choice.model) model.dress(choice.model);
-  model.color(choice.color);
-  for (const b of $("models").children) b.setAttribute("aria-pressed", b.dataset.model === choice.model);
-  let preset = false;
-  for (const b of $("colors").querySelectorAll("button")) { const on = b.dataset.color === choice.color; preset ||= on; b.setAttribute("aria-pressed", on); }
-  $("anycolor").value = choice.color; $("anycolor").parentElement.classList.toggle("on", !preset);
+  if (person.id !== choice.person) person.dress(choice.person);
+  model.color(choice.color); person.color(choice.shirt);
+  if (!body || ride !== choice.ride) board(choice.ride);
+  labels();
   try { localStorage.setItem("carro", JSON.stringify(choice)); } catch { /* idem */ }
 }
-function fillGarage() {
-  const button = (key, value, act) => { const b = document.createElement("button"); b.type = "button"; b.dataset[key] = value; b.onclick = act; return b; };
-  for (const [id, [name]] of Object.entries(MODELS)) { const b = button("model", id, () => choose({ model: id })); b.textContent = name; $("models").append(b); }
-  for (const [name, hex] of COLORS) { const b = button("color", hex, () => choose({ color: hex })); b.title = name; b.setAttribute("aria-label", name); b.style.background = hex; $("anycolor").parentElement.before(b); }
-  $("anycolor").oninput = (e) => choose({ color: e.target.value });
+function board(to) { // troca de transporte: a pessoa desce onde o carro está; o carro volta na rua mais próxima
+  const moved = !!body, foot = to === "walk";
+  ride = to; body = foot ? person : model; cam.ready = false; keys.clear();
+  Object.assign(car, { v: 0, pace: 0, steer: 0, roll: 0, pitch: 0, lat: 0, slope: 0, bank: 0, hit: 0, feet: 0 });
+  if (foot) model.beam.intensity = 0; // o facho continua na cena: tirá-lo mudaria todos os materiais
+  for (const w of model.wheels) w.pivot.visible = !foot;
+  shadows(foot ? 60 : 130);
+  if (moved && !foot && !busy) place(car.x, car.y, car.a, true, car.z);
+  document.body.classList.toggle("walk", foot);
+  $("less").textContent = foot ? "Voltar" : "Freio"; $("more").textContent = foot ? "Andar" : "Acelerar";
+  for (const row of document.querySelectorAll("[data-ride]")) row.hidden = row.dataset.ride !== to;
 }
-const ALIAS = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight" };
-const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "menu", KeyV: "car", KeyN: "sound" };
+const press = (box, key, value) => { let any = false; for (const b of $(box).querySelectorAll("button")) { const on = b.dataset[key] === String(value); any ||= on; b.setAttribute("aria-pressed", on); } return any; };
+function labels() { // deixa o painel de acordo com as escolhas
+  press("rides", "to", ride); press("models", "model", choice.model); press("persons", "person", choice.person); press("views", "view", view); press("sounds", "on", sound.on);
+  for (const [box, value] of [["colors", choice.color], ["shirts", choice.shirt]]) { const preset = press(box, "color", value), own = $(box).querySelector("input"); own.value = value; own.parentElement.classList.toggle("on", !preset); }
+  $("views").querySelector("[data-view='1']").textContent = onFoot() ? "Pelos olhos" : "Por dentro";
+  frameView();
+}
+function fillConfig() {
+  const button = (box, key, value, text, act) => { const b = document.createElement("button"); b.type = "button"; b.dataset[key] = value; b.textContent = text; b.onclick = act; $(box).append(b); return b; };
+  for (const [id, text] of [["car", "Carro"], ["walk", "A pé"]]) button("rides", "to", id, text, () => choose({ ride: id }));
+  for (const [id, [name]] of Object.entries(MODELS)) button("models", "model", id, name, () => choose({ model: id }));
+  for (const [id, name] of Object.entries(PERSONS)) button("persons", "person", id, name, () => choose({ person: id }));
+  ["De trás", "Por dentro", "Do alto", "De frente"].forEach((name, i) => button("views", "view", i, name, () => look(i)));
+  for (const on of [true, false]) button("sounds", "on", on, on ? "Ligado" : "Desligado", () => { if (sound.on !== on) ACT.sound(); });
+  for (const [box, key] of [["colors", "color"], ["shirts", "shirt"]]) {
+    for (const [name, hex] of COLORS) { const b = button(box, "color", hex, "", () => choose({ [key]: hex })); b.title = name; b.setAttribute("aria-label", name); b.style.background = hex; }
+    const own = document.createElement("label"), i = document.createElement("input");
+    own.title = "Outra cor"; i.type = "color"; i.setAttribute("aria-label", "Outra cor"); i.oninput = () => choose({ [key]: i.value }); own.append(i); $(box).append(own);
+  }
+}
+const ALIAS = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight", ShiftLeft: "Shift", ShiftRight: "Shift" };
+const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "esc", KeyV: "config", KeyE: "ride", KeyN: "sound" };
 addEventListener("keydown", (e) => {
   if (!city || e.ctrlKey || e.metaKey || e.altKey) return;
   const act = ONCE[e.code];
   if (act && e.target.id === "hoods" && e.code !== "Escape") return; // na lista de bairros, as letras procuram o nome
-  if (act) { if (!e.repeat && (running || act !== "cam" && act !== "reset")) ACT[act](); return; }
+  if (act) { if (!e.repeat && (running || act !== "cam" && act !== "reset" && !(act === "ride" && mode === "menu"))) ACT[act](); return; }
   const k = ALIAS[e.code] || e.code;
-  if (running && (k.startsWith("Arrow") || k === "Space")) { keys.add(k); e.preventDefault(); }
+  if (running && (k.startsWith("Arrow") || k === "Space" || k === "Shift")) { keys.add(k); e.preventDefault(); }
 });
 addEventListener("keyup", (e) => keys.delete(ALIAS[e.code] || e.code));
 addEventListener("blur", () => keys.clear());
@@ -368,7 +448,7 @@ async function start() {
   base.hoods = base.hoods.map(([name, p]) => { const ring = unpack(p); return { name, ring, box: new THREE.Box2().setFromPoints(ring) }; });
   await signFont();
   world = new World(base, relief, renderer, RADIUS);
-  model = buildCar(renderer, sky, COARSE); fillGarage(); choose({}); scene.add(world.group, buildLandmarks(base), model.root);
+  model = buildCar(renderer, sky, COARSE); person = buildPerson(); fillConfig(); choose({}); scene.add(world.group, buildLandmarks(base), model.root, person.root);
   for (const k of ["areas", "roads", "coast", "red"]) delete base[k];
   city = base;
 
@@ -387,7 +467,7 @@ async function start() {
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
   $("places").hidden = $("byhood").hidden = $("tocar").hidden = false;
-  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, car, keys, sound, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
+  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, person, car, keys, sound, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: look, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }
 

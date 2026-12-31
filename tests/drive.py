@@ -51,6 +51,7 @@ def pick(i):
 p = Page()
 p.size(1280, 720)
 load(p, sys.argv[1])
+p.js("localStorage.clear()")
 r = json.loads(p.js("JSON.stringify([game.clock.text, new Date().toLocaleTimeString('pt-BR', {timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit'}), document.getElementById('clock').textContent])"))
 check("segue a hora de Fortaleza", r[0] == r[1] and r[0] in r[2], r)
 load(p, sys.argv[1] + "?hora=12:00")  # o resto não pode depender da hora em que o teste roda
@@ -179,13 +180,14 @@ for name, x0, y0, x1, y1, low, high in LEVELS:
     ok = not r["hits"] and r["tranco"] < .8 and r["giro"] < 1.2 and r["dist"] > 100 and (low is None or r["lo"] < low) and (high is None or r["hi"] > high)
     check(name, ok, r)
 
-# Escolha do carro: cada modelo tem suas medidas, a cor muda na hora, e a escolha sobrevive a recarregar.
+# Configurações: cada modelo tem suas medidas, a cor muda na hora, e a escolha sobrevive a recarregar.
 def tap(code):
     p.key(code, True); p.key(code, False)
 
 
 pick(3)
-tap("KeyV"); check("V abre a escolha do carro", state()["m"] == "garage")
+tap("KeyV"); check("V abre as configurações", state()["m"] == "config")
+check("a tela de dirigir só tem o botão das configurações", p.js("[...document.querySelectorAll('#hud > button')].map(b=>b.textContent).join()") == "Configurações")
 r = json.loads(p.js("""(()=>{const out={};for(const b of models.children){b.click();const m=game.model,s=m.size;m.root.updateMatrixWorld(true);
  let bad=0,lo=9,hi=-9;m.shell.traverse(o=>{if(!o.geometry)return;const a=o.geometry.attributes.position.array;for(const v of a)if(v!==v)bad++;for(let i=0;i<a.length;i+=3){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}});
  out[b.dataset.model]={bad,base:+s.base.toFixed(2),nariz:+hi.toFixed(2),cauda:+lo.toFixed(2),bate:+(s.reach+.92).toFixed(2),chao:Math.max(...m.wheels.map(w=>Math.abs(w.pivot.position.y-s.r)))}}return JSON.stringify(out)})()"""))
@@ -194,7 +196,7 @@ check("a colisão cobre o comprimento de cada um", all(abs(max(m["nariz"], -m["c
 PAINT = "game.model.shell.children[0].material.color.getHexString()"
 p.js("document.querySelector('[data-color=\"#1b4fa3\"]').click()")
 check("a cor da lista pinta o carro", p.js(PAINT) == "1b4fa3" and p.js("colors.querySelectorAll('[aria-pressed=true]').length") == 1)
-p.js("anycolor.value='#12ab34'; anycolor.dispatchEvent(new Event('input'))")
+p.js("(()=>{const i=colors.querySelector('input');i.value='#12ab34';i.dispatchEvent(new Event('input'))})()")
 check("qualquer outra cor também", p.js(PAINT) == "12ab34" and p.js("colors.querySelectorAll('[aria-pressed=true]').length") == 0)
 for m in r:
     p.js(f"document.querySelector('[data-model={m}]').click()"); time.sleep(.5); p.shot(OUT / f"carro-{m}.png")
@@ -207,6 +209,29 @@ for m in ("picape", "bugue"):
     q = json.loads(p.js(JOB))
     check(f"paredes seguram: {m}", q["n"] > 20 and q["through"] == 0, f"{q['n']} batidas, {q['through']} atravessadas")
     pick(3); p.key("ArrowUp", True); time.sleep(2); v = state()["v"]; p.key("ArrowUp", False); check(f"anda: {m}", v > 5, f"{v * 3.6:.0f} km/h")
+p.js("localStorage.removeItem('carro')")
+
+# A pé: anda, corre, vira no lugar, não atravessa parede, e as pernas acompanham o chão.
+load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyE")
+check("E desce do carro", state()["m"] == "walk" and p.js("game.person.root.visible && !game.model.shell.visible"))
+FEET = """(()=>{const P=game.person,c=game.car;P.root.updateMatrixWorld(true);let lo=1e9,hi=-1e9,bad=0;const v=P.root.position.clone();P.root.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(v.y!==v.y)bad++;lo=Math.min(lo,v.y);hi=Math.max(hi,v.y)}});return JSON.stringify([+(lo-c.z).toFixed(3),+(hi-lo).toFixed(2),bad])})()"""
+r = {}
+for who in ("homem", "mulher"):
+    p.js(f"document.querySelector('[data-person={who}]').click()"); time.sleep(.3); r[who] = [json.loads(p.js(FEET))]
+    a = state(); p.key("ArrowUp", True); time.sleep(1.5); r[who] += [json.loads(p.js(FEET)), round(state()["v"], 1)]; p.shot(OUT / f"pe-{who}.png")
+    p.key("ShiftLeft", True); time.sleep(1.2); r[who] += [json.loads(p.js(FEET)), round(state()["v"], 1)]; p.key("ShiftLeft", False); p.key("ArrowUp", False); time.sleep(.6)
+check("homem e mulher andam e correm com os pés no chão", all(m[0][1] > 1.6 and not m[0][2] and all(abs(f[0]) < .09 for f in m[0:4:1] if isinstance(f, list)) and m[2] == 1.9 and m[4] == 5.5 for m in r.values()) and r["homem"][0][1] > r["mulher"][0][1], r)
+a = state(); p.key("ArrowLeft", True); time.sleep(.5); p.key("ArrowLeft", False); b = state()
+check("vira sem sair do lugar", b["a"] > a["a"] + .6 and math.hypot(b["x"] - a["x"], b["y"] - a["y"]) < .05)
+n = [0, 0]
+for i in (0, 2, 3, 6):
+    pick(i); q = json.loads(p.js(JOB.replace("v:25", "v:5.5").replace("const g=game", "game.keys.add('Run');const g=game").replace("return JSON", "g.keys.clear();return JSON"))); n = [n[0] + q["n"], n[1] + q["through"]]
+check("paredes seguram quem anda", n[0] > 100 and n[1] == 0, f"{n[0]} batidas, {n[1]} atravessadas")
+pick(3); p.key("ArrowUp", True); time.sleep(2); p.key("ArrowUp", False)
+check("os passos soam e o motor cala", p.js("game.sound.trod") is not None and p.js("game.sound.motor.gain.value") < .01, p.js("game.sound.trod"))
+load(p, sys.argv[1] + "?hora=12:00"); check("transporte e personagem ficam guardados", state()["m"] == "menu walk" and p.js("game.person.id") == "mulher", state()["m"])
+pick(3); p.js("game.car.x += 9; game.car.y += 9"); tap("KeyE"); settle(); time.sleep(.3)
+check("E volta ao carro, na rua", state()["m"] == "" and p.js("(h=>h && h.d < h.r.w / 2)(game.at())") and p.js("game.model.shell.visible && !game.person.root.visible"), state()["st"])
 p.js("localStorage.removeItem('carro')")
 
 # Som: cada motor toca na frequência das suas explosões, sem estourar nem ficar agudo, e o do jogo acompanha o carro.
@@ -234,7 +259,7 @@ check("trocar de carro troca o motor", p.js("game.sound.engine?.id") == "picape"
 check("pneu e batida carregados", p.js("!!game.sound.tyres && !!game.sound.bang"))
 tap("KeyV"); tap("KeyM"); time.sleep(.6); check("o menu fica em silêncio", p.js(HEAR) < .002)
 tap("KeyM"); tap("KeyN"); time.sleep(.3)
-check("N desliga o som", p.js("game.sound.ctx.state") == "suspended" and p.js("document.querySelector('[data-act=sound]').textContent") == "Som desligado")
+check("N desliga o som", p.js("game.sound.ctx.state") == "suspended" and p.js("sounds.querySelector('[aria-pressed=true]').textContent") == "Desligado")
 load(p, sys.argv[1] + "?hora=12:00"); check("e ele continua desligado ao recarregar", p.js("game.sound.on") is False)
 p.js("localStorage.clear()")
 
@@ -248,6 +273,11 @@ load(p, sys.argv[1] + "?hora=12:00"); p.shot(OUT / "cel-menu-retrato.png")
 r = cross(6, 20)
 p.js("game.setClock('20:00')"); time.sleep(.5); p.shot(OUT / "cel-noite.png")
 q = cross(2, 15)
+p.js("localStorage.clear()"); load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyV"); time.sleep(.5); p.shot(OUT / "cel-config.png")
+p.js("document.querySelector('#rides [data-to=walk]').click()"); time.sleep(.5); p.shot(OUT / "cel-config-pe.png"); p.js("ready.click()"); time.sleep(.4); p.shot(OUT / "cel-pe.png")
+b = json.loads(p.js("(()=>{const r=run.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"))
+p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": b[0], "y": b[1]}]); time.sleep(1.2)
+v = state()["v"]; p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); check("corre pelo toque", v > 5, v)
 check("celular: cruza a cidade à noite", q["miss"] == 0 and q["fps"] > 50, q)
 check("celular: cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 40, r)
 err = [x for x in p.log if "GL Driver Message" not in x and "404" not in x]

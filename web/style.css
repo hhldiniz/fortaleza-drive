@@ -44,9 +44,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--sun); outline-o
 }
 #load.on { display: block; }
 
-#tools { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); display: grid; gap: 6px; }
-#tools button { padding: 8px 12px 6px; border-radius: 6px; background: #f6f4ecd9; font-size: 14px; text-align: left; }
-#tools button:hover { background: #fff; }
+#gear { position: fixed; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); padding: 10px 14px 8px; border-radius: 6px; background: #f6f4ecd9; font-size: 15px; }
+#gear:hover { background: #fff; }
 
 #touch { display: none; }
 #touch > div { position: fixed; bottom: 54px; display: flex; gap: 10px; }
@@ -54,10 +53,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--sun); outline-o
 #touch > div:last-child { right: max(16px, env(safe-area-inset-right)); }
 #touch button { width: 76px; height: 76px; border-radius: 50%; background: #f6f4ecb3; font-size: 15px; user-select: none; -webkit-user-select: none; touch-action: none; }
 #touch button.on { background: var(--sun); }
+#run { display: none; }
+.walk #run { display: block; position: absolute; right: 0; bottom: 86px; }
 
 #menu { position: fixed; inset: 0 0 34px; display: none; align-items: center; padding: 24px clamp(16px, 6vw, 88px); overflow: auto; }
 .menu #menu { display: flex; }
-.menu #hud, .garage #hud { display: none; }
+.menu #hud, .config #hud { display: none; }
 #panel { width: min(600px, 100%); margin: auto 0; padding: 28px; background: var(--paper); border-radius: 12px; box-shadow: 0 14px 50px #0a1c3a59; }
 h1 { font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.01em; }
 #status { margin: 8px 0 18px; }
@@ -78,25 +79,31 @@ h1 { font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.01e
 #keys div { display: flex; gap: 10px; }
 #keys dt { flex: 0 0 116px; font-weight: 800; }
 
-/* Escolha do carro: painel embaixo, carro à vista em cima */
-#garage {
-  position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); display: none; width: min(760px, calc(100% - 24px));
-  grid-template-columns: auto 1fr auto; align-items: center; gap: 12px 16px; padding: 16px 20px;
-  background: var(--paper); border-radius: 12px; box-shadow: 0 14px 50px #0a1c3a59;
+/* Configurações: painel ao lado (embaixo, com a tela em pé) e o carro ou a pessoa à vista no espaço que sobra */
+#config {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); top: 16px; bottom: 34px; margin: auto 0; display: none; width: min(400px, 48vw); height: fit-content;
+  max-height: calc(100% - 50px); overflow: auto; overscroll-behavior: contain; padding: 0 20px 18px; background: var(--paper); border-radius: 12px; box-shadow: 0 14px 50px #0a1c3a59;
 }
-.garage #garage { display: grid; }
-#garage h2 { font-size: 16px; font-weight: 800; }
-#models { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-#models button { padding: 10px 4px 8px; border-radius: 6px; color: #fff; background: var(--plate); font-weight: 800; }
-#models button:hover { background: #1453b5; }
-#models button[aria-pressed=true] { color: var(--ink); background: var(--sun); }
-#colors { display: flex; flex-wrap: wrap; gap: 8px; }
-#colors button, #colors label { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px #10223d40; cursor: pointer; }
-#colors button[aria-pressed=true], #colors label.on { box-shadow: inset 0 0 0 1px #10223d40, 0 0 0 3px var(--paper), 0 0 0 6px var(--plate); }
-#colors label { background: conic-gradient(#e33, #ec3, #3b4, #3bd, #34d, #c3c, #e33); }
-#colors label:focus-within { outline: 3px solid var(--sun); outline-offset: 2px; }
-#anycolor { display: block; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.config #config { display: block; }
+#config header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 16px 0 8px; background: var(--paper); }
+#config h2 { font-size: 24px; line-height: 1.1; font-weight: 800; }
+#config h3 { margin: 12px 0 5px; font-size: 15px; font-weight: 800; }
+.row[hidden], #moves[hidden] { display: none; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.opts.three { grid-template-columns: repeat(3, 1fr); }
+.opts button { min-height: 40px; padding: 9px 4px 7px; border-radius: 6px; color: #fff; background: var(--plate); font-weight: 800; }
+.opts button:hover { background: #1453b5; }
+.opts button[aria-pressed=true] { color: var(--ink); background: var(--sun); }
+.colors { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; }
+.colors button, .colors label { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px #10223d40; cursor: pointer; }
+.colors button[aria-pressed=true], .colors label.on { box-shadow: inset 0 0 0 1px #10223d40, 0 0 0 3px var(--paper), 0 0 0 6px var(--plate); }
+.colors label { background: conic-gradient(#e33, #ec3, #3b4, #3bd, #34d, #c3c, #e33); }
+.colors label:focus-within { outline: 3px solid var(--sun); outline-offset: 2px; }
+.colors input { display: block; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 #ready { padding: 10px 24px 8px; border-radius: 6px; background: var(--sun); font-weight: 800; }
+#moves { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 18px; }
+#moves button { min-height: 40px; padding: 9px 4px 7px; border-radius: 6px; background: none; box-shadow: inset 0 0 0 2px var(--plate); font-weight: 800; }
+#moves button:hover { background: #fff; }
 
 #credit { position: fixed; left: 8px; right: 8px; text-align: right; pointer-events: none; bottom: 6px; font-size: 12px; color: #fff; text-shadow: 0 0 4px #0a1c3a, 0 0 4px #0a1c3a; }
 #credit a { color: inherit; pointer-events: auto; }
@@ -105,20 +112,23 @@ h1 { font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -.01e
   #touch { display: block; }
   #keys { display: none; }
   #speed { bottom: 148px; }
+  .walk #speed { bottom: 234px; }
   #speed b { font-size: 44px; }
   #credit { font-size: 10px; }
 }
 @media (max-width: 700px) {
-  #garage { bottom: 54px; grid-template-columns: 1fr; gap: 8px; padding: 14px 16px; }
-  #models { grid-column: 1; grid-template-columns: repeat(3, 1fr); }
-  #ready { margin-top: 4px; }
-  #tools { top: 96px; }
-  #alert { top: 96px; }
+  #gear { top: 96px; }
+  #alert { top: 148px; }
+}
+@media (orientation: portrait) {
+  #config { left: 50%; right: auto; top: auto; bottom: 48px; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); max-height: 58%; }
+  #config h3 { margin-top: 9px; }
 }
 @media (max-height: 460px) {
-  #garage { gap: 8px 12px; padding: 10px 14px; bottom: 38px; }
+  #config { top: 8px; bottom: 26px; max-height: calc(100% - 34px); }
   #speed b { font-size: 36px; }
-  #tools { top: 12px; }
+  .walk #speed { right: 188px; bottom: 54px; }
+  #gear { top: 12px; }
   #alert { top: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { #alert { transition: none; } }

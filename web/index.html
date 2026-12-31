@@ -14,16 +14,10 @@
   <div id="speed"><b id="kmh">0</b><span>km/h</span><small id="clock"></small></div>
   <div id="alert" role="status"></div>
   <div id="load" role="status"></div>
-  <div id="tools">
-    <button type="button" data-act="cam">Câmera</button>
-    <button type="button" data-act="reset">Voltar à rua</button>
-    <button type="button" data-act="menu">Lugares</button>
-    <button type="button" data-act="car">Carro</button>
-    <button type="button" data-act="sound">Som</button>
-  </div>
+  <button type="button" id="gear" data-act="config">Configurações</button>
   <div id="touch">
     <div><button type="button" data-key="ArrowLeft" aria-label="Virar à esquerda">◀</button><button type="button" data-key="ArrowRight" aria-label="Virar à direita">▶</button></div>
-    <div><button type="button" data-key="ArrowDown">Freio</button><button type="button" data-key="ArrowUp">Acelerar</button></div>
+    <div><button type="button" data-key="Run" id="run">Correr</button><button type="button" data-key="ArrowDown" id="less">Freio</button><button type="button" data-key="ArrowUp" id="more">Acelerar</button></div>
   </div>
 </div>
 
@@ -31,7 +25,7 @@
   <div id="panel">
     <header>
       <h1>Dirigir em Fortaleza</h1>
-      <button type="button" id="tocar" data-act="car" hidden>Escolher carro</button>
+      <button type="button" id="tocar" data-act="config" hidden>Configurações</button>
     </header>
     <p id="status">Carregando a cidade…</p>
     <div id="places" hidden></div>
@@ -40,26 +34,32 @@
       <div><select id="hoods"></select><button type="button" id="gohood">Ir</button></div>
     </div>
     <dl id="keys">
-      <div><dt>Setas ou WASD</dt><dd>dirigir</dd></div>
+      <div><dt>Setas ou WASD</dt><dd>dirigir ou andar</dd></div>
       <div><dt>Espaço</dt><dd>freio de mão</dd></div>
+      <div><dt>Shift</dt><dd>correr, a pé</dd></div>
+      <div><dt>E</dt><dd>sair do carro ou entrar</dd></div>
       <div><dt>C</dt><dd>trocar câmera</dd></div>
       <div><dt>R</dt><dd>voltar à rua</dd></div>
       <div><dt>M</dt><dd>escolher lugar</dd></div>
-      <div><dt>V</dt><dd>escolher carro</dd></div>
       <div><dt>N</dt><dd>ligar ou desligar o som</dd></div>
+      <div><dt>V ou Esc</dt><dd>configurações</dd></div>
     </dl>
   </div>
 </main>
 
-<section id="garage" aria-label="Escolher carro e cor">
-  <h2 id="lmodel">Modelo</h2>
-  <div id="models" role="group" aria-labelledby="lmodel"></div>
-  <h2 id="lcolor">Cor</h2>
-  <div id="colors" role="group" aria-labelledby="lcolor"><label title="Outra cor"><input type="color" id="anycolor" aria-label="Outra cor"></label></div>
-  <button type="button" id="ready" data-act="car">Pronto</button>
+<section id="config" aria-labelledby="ctitle">
+  <header><h2 id="ctitle">Configurações</h2><button type="button" id="ready" data-act="config">Pronto</button></header>
+  <div class="row"><h3 id="lride">Transporte</h3><div id="rides" class="opts" role="group" aria-labelledby="lride"></div></div>
+  <div class="row" data-ride="car"><h3 id="lmodel">Modelo</h3><div id="models" class="opts three" role="group" aria-labelledby="lmodel"></div></div>
+  <div class="row" data-ride="car"><h3 id="lcolor">Cor do carro</h3><div id="colors" class="colors" role="group" aria-labelledby="lcolor"></div></div>
+  <div class="row" data-ride="walk"><h3 id="lperson">Personagem</h3><div id="persons" class="opts" role="group" aria-labelledby="lperson"></div></div>
+  <div class="row" data-ride="walk"><h3 id="lshirt">Cor da camisa</h3><div id="shirts" class="colors" role="group" aria-labelledby="lshirt"></div></div>
+  <div class="row"><h3 id="lview">Câmera</h3><div id="views" class="opts" role="group" aria-labelledby="lview"></div></div>
+  <div class="row"><h3 id="lsound">Som</h3><div id="sounds" class="opts" role="group" aria-labelledby="lsound"></div></div>
+  <div id="moves"><button type="button" data-act="reset">Voltar à rua</button><button type="button" data-act="menu">Trocar de lugar</button></div>
 </section>
 
-<p id="credit">Dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> e Prefeitura de Fortaleza. Relevo: <a href="https://zenodo.org/records/18887460" target="_blank" rel="noopener">GEDTM30</a>, OpenGeoHub (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>), adaptado. Fachadas conferidas em fotos do <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> (Joelkaula, GLandovsky e outros). <a href="sons/creditos.html" target="_blank" rel="noopener">Créditos dos sons</a></p>
+<p id="credit">Dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> e Prefeitura de Fortaleza. Relevo: <a href="https://zenodo.org/records/18887460" target="_blank" rel="noopener">GEDTM30</a>, OpenGeoHub (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>), adaptado. Fachadas conferidas em fotos do <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> (Joelkaula, GLandovsky e outros). <a href="sons/creditos.html" target="_blank" rel="noopener">Sons</a></p>
 <script type="module" src="app.js"></script>
 </body>
 </html>

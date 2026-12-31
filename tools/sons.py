@@ -29,6 +29,7 @@ FONTES = {
     "beetle1300": (COMMONS + "Volkswagen_Beetle_1300_(1972)_-_engine_and_exhaust_sound_(YouTube_6eRGDPTtxYI).opus", "LUNI Classic Cars", "CC BY 3.0", "Volkswagen Fusca 1300 (1972)"),
     "buggy": (VEICULOS, "USC Cinema / Sunset Editorial", "CC0", "VW dune buggy starts & drives around"),
     "skid2": (VEICULOS, "USC Cinema / Sunset Editorial", "CC0", "Choice heavy car skids; medium distance"),
+    "steps4": ("https://archive.org/details/Red_Library_Footsteps_1", "USC Cinema / Red Library", "CC0", "Steady Light Steps"),
     "crash": (VEICULOS, "USC Cinema / Sunset Editorial", "CC0", "Heavy short car crash"),
 }
 
@@ -188,7 +189,7 @@ def credits(path):
     for car, layers in CARROS.items():
         for _, name, _ in layers:
             use.setdefault(name, []).append(car) if car not in use.get(name, []) else None
-    use |= {"skid2": ["pneus"], "crash": ["batida"]}
+    use |= {"skid2": ["pneus"], "crash": ["batida"], "steps4": ["passos"]}
     licence = {"CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/deed.pt-br", "CC0": "https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br"}
     rows = "".join(f'<tr><td>{", ".join(cars).replace("seda", "sedã")}</td><td><a href="{html.escape(FONTES[n][0])}">{html.escape(FONTES[n][3])}</a></td><td>{html.escape(FONTES[n][1])}</td>'
                    f'<td><a href="{licence[FONTES[n][2]]}">{FONTES[n][2]}</a></td></tr>\n' for n, cars in use.items())
@@ -233,6 +234,20 @@ def main(source, target):
     crash *= np.minimum(1, np.linspace(6, 0, len(crash))) / abs(crash).max() * .9
     marks = pack([y * .14 / np.sqrt(np.mean(y ** 2)), crash], target / "comum.mp3", "96k")
     index["comum"] = dict(zip(("pneu", "batida"), marks))
+    # Passos soltos, um por clipe: do ataque até o silêncio.
+    x = sosfilt(butter(2, 60, "high", fs=SR, output="sos"), load(find(source, "steps4"), SR))
+    loud = np.sqrt(np.convolve(x ** 2, np.ones(320) / 320, "same"))
+    steps, at = [], int(.3 * SR)
+    while at < len(x) - SR and len(steps) < 10:
+        at += int(np.argmax(loud[at:] > .02))
+        peak = at + int(np.argmax(loud[at:at + int(.25 * SR)]))
+        s = x[max(0, peak - int(.05 * SR)):peak + int(.27 * SR)].copy()
+        s[:320] *= np.linspace(0, 1, 320); s *= np.minimum(1, np.linspace(2.2, 0, len(s)))
+        if .03 < loud[peak] < .25:
+            steps.append(np.pad(s * .2 / loud[peak] / max(1, abs(s).max() * .2 / loud[peak] / .9), (1600, 3200)))
+        at = peak + int(.4 * SR)
+    print(len(steps), "passos")
+    index["passos"] = pack(steps, target / "passos.mp3", "96k")
     (target / "sons.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")
     credits(target / "creditos.html")
 
