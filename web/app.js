@@ -6,6 +6,7 @@ import { LAKE, LIMIT, PILLAR, SEA, SOFT, TREE } from "./tile.js";
 import { World, heightOf, kindOf, roadOf, stops } from "./world.js";
 import { H, decodeRelief, setRelief } from "./relief.js";
 import { buildCar } from "./car.js";
+import { COLORS, MODELS } from "./models.js";
 import { night } from "./lamps.js";
 import { Clock, Sky } from "./sky.js";
 import { signFont } from "./signs.js";
@@ -66,7 +67,7 @@ function step(dt) {
   car.v += acc * dt;
   if (!up && !down && Math.abs(car.v) < .12 || hand && v0 * car.v < 0) car.v = 0;
 
-  const grip = hand ? 10 : 8, L = 2.42; // o volante perde curso com a velocidade
+  const grip = hand ? 10 : 8, L = model.size.base; // o volante perde curso com a velocidade
   const max = Math.min(.6, Math.atan(L * grip / Math.max(1, sp * sp)));
   const want = turn * max, rate = (turn ? 2.2 : 3.6) * dt;
   car.steer += Math.max(-rate, Math.min(rate, want - car.steer));
@@ -79,12 +80,11 @@ function step(dt) {
   const lat = car.v * car.v / L * Math.tan(car.steer), ease = 1 - Math.exp(-dt * 8);
   car.roll += (Math.max(-9, Math.min(9, lat)) * .008 - car.roll) * ease;
   car.pitch += (Math.max(-9, Math.min(6, (car.v - v0) / dt)) * .006 - car.pitch) * ease;
-  car.spin -= car.v * dt / .31;
+  car.spin -= car.v * dt / model.size.r;
 }
 
-const AXLE = 1.21; // do centro do carro a cada eixo
-
 function settle(dt) { // assenta o carro no piso: chão, viaduto ou túnel
+  const AXLE = model.size.base / 2; // do centro do carro a cada eixo
   const c = Math.cos(car.a) * AXLE, n = Math.sin(car.a) * AXLE, t = Math.tan(car.slope) * AXLE;
   const f = world.floor(car.x + c, car.y + n, car.z + t).z, r = world.floor(car.x - c, car.y - n, car.z - t).z;
   car.deck = world.floor(car.x, car.y, car.z).deck;
@@ -98,16 +98,16 @@ function settle(dt) { // assenta o carro no piso: chão, viaduto ou túnel
 
 function lean(dt) { // inclinação da carroceria: ladeira pelos eixos, lateral pelas rodas
   const c = Math.cos(car.a), n = Math.sin(car.a), z = (l) => world.floor(car.x - n * l, car.y + c * l, car.z).z;
-  const k = 1 - Math.exp(-dt * 12);
+  const k = 1 - Math.exp(-dt * 12), w = model.size.track;
   car.slope += (Math.atan(car.rise) - car.slope) * k;
-  car.bank += (Math.max(-.35, Math.min(.35, Math.atan((z(.74) - z(-.74)) / 1.48))) - car.bank) * k;
+  car.bank += (Math.max(-.35, Math.min(.35, Math.atan((z(w) - z(-w)) / (2 * w)))) - car.bank) * k;
 }
 
 const RADII = { [TREE]: .2, [PILLAR]: .6 }; // tronco e pilar
 
 function collide() {
-  const R = .92;
-  for (const off of [1.08, 0, -1.08]) {
+  const R = .92, end = model.size.reach;
+  for (const off of [end, 0, -end]) {
     const c = Math.cos(car.a), n = Math.sin(car.a);
     let px = car.x + c * off, py = car.y + n * off;
     world.solids(px, py, R + .3, (s) => {
@@ -200,7 +200,7 @@ function blockedAt(fx, fy, tx, ty) { // fração livre entre o carro e a câmera
 }
 
 function draw(dt) {
-  const { root, shell, wheels } = model;
+  const { root, shell, wheels, size } = model;
   root.position.set(car.x, car.z, -car.y); root.rotation.set(-car.bank, car.a, car.slope, "YZX");
   shell.rotation.set(car.roll, 0, car.pitch);
   for (const w of wheels) { w.w.rotation.z = car.spin; w.pivot.rotation.y = w.front ? car.steer : 0; }
@@ -209,19 +209,20 @@ function draw(dt) {
   cam.a = cam.ready ? cam.a + da * (1 - Math.exp(-dt * 4.5)) : car.a;
   cam.slope = cam.ready ? cam.slope + (car.slope - cam.slope) * (1 - Math.exp(-dt * 4)) : car.slope;
   const tilt = Math.tan(cam.slope), Z = car.z;
-  if (view === 0) {
-    const c = Math.cos(cam.a), n = Math.sin(cam.a), far = 6.6 + Math.abs(car.v) * .05;
-    const free = Math.max(2.4, blockedAt(car.x, car.y, car.x - c * (far + .6), car.y - n * (far + .6)) * (far + .6) - .6);
+  if (mode === "garage") orbit(dt);
+  else if (view === 0) {
+    const c = Math.cos(cam.a), n = Math.sin(cam.a), far = 4.65 + size.long + Math.abs(car.v) * .05, up = (size.high - 1.48) * .8;
+    const free = Math.max(size.long + .45, blockedAt(car.x, car.y, car.x - c * (far + .6), car.y - n * (far + .6)) * (far + .6) - .6);
     cam.d = !cam.ready || free < cam.d ? free : cam.d + (free - cam.d) * (1 - Math.exp(-dt * 3));
     const bx = car.x - c * cam.d, by = car.y - n * cam.d;
-    camera.position.set(bx, Math.max(Z + 2.75 - tilt * cam.d * .7, car.deck ? Z - tilt * cam.d + 1.4 : H(bx, by) + 1.4), -by);
-    camera.lookAt(car.x + c * 7, Z + 1.55 + tilt * 7, -(car.y + n * 7));
+    camera.position.set(bx, Math.max(Z + 2.75 + up - tilt * cam.d * .7, car.deck ? Z - tilt * cam.d + 1.4 : H(bx, by) + 1.4), -by);
+    camera.lookAt(car.x + c * 7, Z + 1.55 + up + tilt * 7, -(car.y + n * 7));
   } else if (view === 1) {
     const c = Math.cos(car.a), n = Math.sin(car.a);
     camera.position.set(car.x + c * .75, Z + 1.35 + tilt * .75, -(car.y + n * .75));
     camera.lookAt(car.x + c * 20, Z + 1.5 + tilt * 20, -(car.y + n * 20));
   } else if (view === 3) { // de frente, um pouco de lado
-    const a = cam.a + .5, c = Math.cos(a), n = Math.sin(a), d = Math.max(2.6, blockedAt(car.x, car.y, car.x + c * 6, car.y + n * 6) * 6 - .6);
+    const a = cam.a + .5, c = Math.cos(a), n = Math.sin(a), d = Math.max(size.long + .65, blockedAt(car.x, car.y, car.x + c * 6, car.y + n * 6) * 6 - .6);
     camera.position.set(car.x + c * d, Math.max(Z + 1.5 + tilt * d, car.deck ? -1e4 : H(car.x + c * d, car.y + n * d) + .6), -(car.y + n * d));
     camera.lookAt(car.x, Z + .8, -car.y);
   } else {
@@ -229,7 +230,7 @@ function draw(dt) {
     camera.position.set(car.x - c * 95, Z + 105, -(car.y - n * 95));
     camera.lookAt(car.x + c * 35, Z, -(car.y + n * 35));
   }
-  shell.visible = view !== 1;
+  shell.visible = view !== 1 || mode === "garage";
   const braking = keys.has("Space") || keys.has("ArrowDown") && car.v > .2;
   const under = H(car.x, car.y) - car.z > 4; // dentro de um túnel
   model.lights(camera, dt, { brake: braking, reversing: car.v < -.1, dark: under ? 1 : sky.night });
@@ -246,6 +247,18 @@ function draw(dt) {
   const tx = Math.round((car.x + Math.cos(cam.a) * ahead) / texel) * texel, tz = Math.round(-(car.y + Math.sin(cam.a) * ahead) / texel) * texel;
   sun.target.position.set(tx, Math.round(Z), tz); sun.position.copy(sky.toward).multiplyScalar(350).add(sun.target.position);
   renderer.render(scene, camera);
+}
+
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+function orbit(dt) { // escolha do carro: a câmera dá a volta nele, acima do painel
+  const { long, high } = model.size, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect));
+  if (!cam.ready) cam.turn = .65; else if (!still.matches) cam.turn += dt * .3;
+  const a = car.a + cam.turn, c = Math.cos(a), n = Math.sin(a), far = Math.max(5.4, (long + .5) / Math.tan(half) + .9);
+  const free = Math.max(long + 1.05, blockedAt(car.x, car.y, car.x + c * (far + .6), car.y + n * (far + .6)) * (far + .6) - .6);
+  cam.d = cam.ready ? cam.d + (free - cam.d) * (1 - Math.exp(-dt * 4)) : free;
+  const x = car.x + c * cam.d, y = car.y + n * cam.d;
+  camera.position.set(x, Math.max(car.z + 1.9, car.deck ? -1e4 : H(x, y) + .6), -y);
+  camera.lookAt(car.x, car.z + high * .45, -car.y);
 }
 
 let last = 0, left = 0, plateT = 0, tick = 0;
@@ -270,22 +283,58 @@ function frame(now) {
 
 // ------------------------------------------------------------------ interface
 
-function openMenu(open) {
-  document.body.classList.toggle("menu", open); running = !open; keys.clear();
-  if (open) $("places").querySelector("button")?.focus({ preventScroll: true });
-  else $("view").focus({ preventScroll: true });
+let mode = "menu", back = "menu"; // menu, garage (escolha do carro) ou drive; back = para onde a escolha volta
+function show(to) {
+  if (to === "garage") back = mode;
+  if (to === "garage" || mode === "garage") cam.ready = false;
+  mode = to; running = to === "drive"; keys.clear();
+  document.body.classList.toggle("menu", to === "menu"); document.body.classList.toggle("garage", to === "garage");
+  frameView();
+  const first = to === "menu" ? $("places").querySelector("button") : to === "garage" ? $("models").querySelector("[aria-pressed=true]") : $("view");
+  first?.focus({ preventScroll: true });
 }
+function frameView() { // na escolha do carro, centra a cena no espaço livre acima do painel
+  if (mode === "garage") camera.setViewOffset(innerWidth, innerHeight, 0, (innerHeight - $("garage").getBoundingClientRect().top) / 2, innerWidth, innerHeight);
+  else camera.clearViewOffset();
+}
+addEventListener("resize", frameView);
 const ACT = {
   cam() { view = (view + 1) % 4; cam.ready = false; },
   reset() { if (!busy) place(car.x, car.y, car.a, true, car.z); },
-  menu() { openMenu(running); },
+  menu() { show(mode === "garage" ? back : mode === "menu" ? "drive" : "menu"); },
+  car() { show(mode === "garage" ? back : "garage"); },
 };
+
+// Modelo e cor escolhidos ficam guardados no navegador.
+const choice = { model: "hatch", color: COLORS[0][1] };
+try {
+  const old = JSON.parse(localStorage.getItem("carro")) || {};
+  if (Object.hasOwn(MODELS, old.model)) choice.model = old.model;
+  if (/^#[0-9a-f]{6}$/.test(old.color)) choice.color = old.color;
+} catch { /* sem armazenamento: vale o padrão */ }
+function choose(change) {
+  Object.assign(choice, change);
+  if (model.id !== choice.model) model.dress(choice.model);
+  model.color(choice.color);
+  for (const b of $("models").children) b.setAttribute("aria-pressed", b.dataset.model === choice.model);
+  let preset = false;
+  for (const b of $("colors").querySelectorAll("button")) { const on = b.dataset.color === choice.color; preset ||= on; b.setAttribute("aria-pressed", on); }
+  $("anycolor").value = choice.color; $("anycolor").parentElement.classList.toggle("on", !preset);
+  try { localStorage.setItem("carro", JSON.stringify(choice)); } catch { /* idem */ }
+}
+function fillGarage() {
+  const button = (key, value, act) => { const b = document.createElement("button"); b.type = "button"; b.dataset[key] = value; b.onclick = act; return b; };
+  for (const [id, [name]] of Object.entries(MODELS)) { const b = button("model", id, () => choose({ model: id })); b.textContent = name; $("models").append(b); }
+  for (const [name, hex] of COLORS) { const b = button("color", hex, () => choose({ color: hex })); b.title = name; b.setAttribute("aria-label", name); b.style.background = hex; $("anycolor").parentElement.before(b); }
+  $("anycolor").oninput = (e) => choose({ color: e.target.value });
+}
 const ALIAS = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight" };
-const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "menu" };
+const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "menu", KeyV: "car" };
 addEventListener("keydown", (e) => {
   if (!city || e.ctrlKey || e.metaKey || e.altKey) return;
   const act = ONCE[e.code];
-  if (act) { if (!e.repeat && (running || act === "menu")) ACT[act](); return; }
+  if (act && e.target.id === "hoods" && e.code !== "Escape") return; // na lista de bairros, as letras procuram o nome
+  if (act) { if (!e.repeat && (running || act === "menu" || act === "car")) ACT[act](); return; }
   const k = ALIAS[e.code] || e.code;
   if (running && (k.startsWith("Arrow") || k === "Space")) { keys.add(k); e.preventDefault(); }
 });
@@ -311,7 +360,7 @@ async function start() {
   base.hoods = base.hoods.map(([name, p]) => { const ring = unpack(p); return { name, ring, box: new THREE.Box2().setFromPoints(ring) }; });
   await signFont();
   world = new World(base, relief, renderer, RADIUS);
-  model = buildCar(renderer, sky, COARSE); scene.add(world.group, buildLandmarks(base), model.root);
+  model = buildCar(renderer, sky, COARSE); fillGarage(); choose({}); scene.add(world.group, buildLandmarks(base), model.root);
   for (const k of ["areas", "roads", "coast", "red"]) delete base[k];
   city = base;
 
@@ -321,15 +370,15 @@ async function start() {
   for (const p of PLACES) {
     const b = document.createElement("button"), s = document.createElement("span");
     b.type = "button"; b.append(p[0], s); s.textContent = p[1];
-    b.onclick = () => { go(p); openMenu(false); };
+    b.onclick = () => { go(p); show("drive"); };
     $("places").append(b);
   }
   const pick = $("hoods"), sorted = [...base.hoods].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   for (const h of sorted) pick.add(new Option(h.name));
-  $("gohood").onclick = () => { const h = sorted[pick.selectedIndex]; place(...heart(h), 0, true); openMenu(false); };
+  $("gohood").onclick = () => { const h = sorted[pick.selectedIndex]; place(...heart(h), 0, true); show("drive"); };
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
-  $("places").hidden = $("byhood").hidden = false;
+  $("places").hidden = $("byhood").hidden = $("tocar").hidden = false;
   window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, car, keys, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }

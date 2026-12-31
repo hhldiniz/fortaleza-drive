@@ -18,6 +18,7 @@
     <button type="button" data-act="cam">Câmera</button>
     <button type="button" data-act="reset">Voltar à rua</button>
     <button type="button" data-act="menu">Lugares</button>
+    <button type="button" data-act="car">Carro</button>
   </div>
   <div id="touch">
     <div><button type="button" data-key="ArrowLeft" aria-label="Virar à esquerda">◀</button><button type="button" data-key="ArrowRight" aria-label="Virar à direita">▶</button></div>
@@ -27,7 +28,10 @@
 
 <main id="menu">
   <div id="panel">
-    <h1>Dirigir em Fortaleza</h1>
+    <header>
+      <h1>Dirigir em Fortaleza</h1>
+      <button type="button" id="tocar" data-act="car" hidden>Escolher carro</button>
+    </header>
     <p id="status">Carregando a cidade…</p>
     <div id="places" hidden></div>
     <div id="byhood" hidden>
@@ -40,9 +44,18 @@
       <div><dt>C</dt><dd>trocar câmera</dd></div>
       <div><dt>R</dt><dd>voltar à rua</dd></div>
       <div><dt>M</dt><dd>escolher lugar</dd></div>
+      <div><dt>V</dt><dd>escolher carro</dd></div>
     </dl>
   </div>
 </main>
+
+<section id="garage" aria-label="Escolher carro e cor">
+  <h2 id="lmodel">Modelo</h2>
+  <div id="models" role="group" aria-labelledby="lmodel"></div>
+  <h2 id="lcolor">Cor</h2>
+  <div id="colors" role="group" aria-labelledby="lcolor"><label title="Outra cor"><input type="color" id="anycolor" aria-label="Outra cor"></label></div>
+  <button type="button" id="ready" data-act="car">Pronto</button>
+</section>
 
 <p id="credit">Dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> e Prefeitura de Fortaleza. Relevo: <a href="https://zenodo.org/records/18887460" target="_blank" rel="noopener">GEDTM30</a>, OpenGeoHub (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>), adaptado. Fachadas conferidas em fotos do <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> (Joelkaula, GLandovsky e outros)</p>
 <script type="module" src="app.js"></script>

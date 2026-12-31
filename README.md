@@ -3,7 +3,7 @@
 Direção pelas ruas reais de Fortaleza, no navegador: a cidade inteira, com 5.300 km de
 ruas, 121 bairros e cerca de 990 mil volumes de prédios. O mapa chega em blocos de 500 m
 conforme o carro anda. O terreno tem relevo, e viadutos, túneis, trincheiras e passarelas ficam
-em seus níveis.
+em seus níveis. Há seis modelos de carro, em qualquer cor.
 
 ![Carro na Avenida Beira Mar](docs/captura.png)
 
@@ -36,7 +36,11 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - `tools/relevo.py` calcula a altura das vias em pontes e túneis: garante o vão nos
   cruzamentos em desnível e desce em rampa até a próxima esquina.
 - O carro tem altitude: só bate no que está no nível dele, e anda por cima ou por baixo.
-- `web/car.js` é o carro. Os vidros refletem a cidade em volta, redesenhada em baixa resolução
+- `web/models.js` desenha os seis carros (hatch, sedã, SUV, picape, besouro e bugue) e traz as cores prontas.
+  Para criar outro, escreva uma função que devolva as medidas dele e a acrescente a `MODELS`.
+  Entre-eixos, rodas e comprimento valem na direção e nas batidas; motor e freios são iguais em todos.
+  A escolha (tecla V) fica guardada no navegador.
+- `web/car.js` monta o modelo escolhido. Os vidros refletem a cidade em volta, redesenhada em baixa resolução
   uma face por quadro. Os faróis ficam acesos e ganham força nos túneis; as lanternas mostram freio e ré.
 - `web/sky.js` calcula a posição do sol pela hora de Fortaleza e ajusta céu, sombras e luzes.
   Para ver outra hora, abra com `?hora=19:30`.
