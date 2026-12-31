@@ -7,6 +7,8 @@ ao Mucuripe: Praia de Iracema, Meireles, Varjota e o norte da Aldeota.
 
 ## Abrir
 
+- No navegador: https://hhldiniz.github.io/fortaleza-drive/ (publicado pelo GitHub Actions
+  a cada mudança na `main`).
 - `python3 tools/bundle.py` gera `dist/fortaleza.html`, arquivo único que abre no
   navegador sem servidor.
 - Para desenvolver: `python3 tools/serve.py web 4540`.
