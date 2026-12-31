@@ -10,6 +10,7 @@ import { COLORS, MODELS } from "./models.js";
 import { night } from "./lamps.js";
 import { Clock, Sky } from "./sky.js";
 import { signFont } from "./signs.js";
+import { Sound } from "./sound.js";
 import { buildLandmarks } from "./landmarks.js";
 import { PLACES } from "./places.js";
 
@@ -49,8 +50,8 @@ addEventListener("resize", resize); resize();
 
 // ------------------------------------------------------------------ simulação
 
-const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, rise: 0, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0 };
-const keys = new Set();
+const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, rise: 0, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0, lat: 0, hit: 0 };
+const keys = new Set(), sound = new Sound();
 let city, world, model, busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
 const cam = { a: 0, d: 7, slope: 0, ready: false };
 
@@ -78,6 +79,7 @@ function step(dt) {
   settle(dt);
 
   const lat = car.v * car.v / L * Math.tan(car.steer), ease = 1 - Math.exp(-dt * 8);
+  car.lat = lat;
   car.roll += (Math.max(-9, Math.min(9, lat)) * .008 - car.roll) * ease;
   car.pitch += (Math.max(-9, Math.min(6, (car.v - v0) / dt)) * .006 - car.pitch) * ease;
   car.spin -= car.v * dt / model.size.r;
@@ -118,7 +120,7 @@ function collide() {
       const nx = (px - q.x) / q.d, ny = (py - q.y) / q.d, push = min - q.d;
       car.x += nx * push; car.y += ny * push; px += nx * push; py += ny * push;
       const into = -(c * nx + n * ny) * Math.sign(car.v); // 1 = batida de frente
-      if (into > 0) car.v *= Math.max(0, 1 - into * 1.15);
+      if (into > 0) { const v = car.v; car.v *= Math.max(0, 1 - into * 1.15); if (!MSG[kind]) car.hit += Math.abs(v - car.v); }
       if (off && into > .05 && into < .9) { // raspando: alinha com a parede
         const side = Math.sign(c * ny - n * nx);
         car.a += side * Math.sign(off) * .02 * Math.min(1, Math.abs(car.v) / 4);
@@ -278,6 +280,9 @@ function frame(now) {
     $("kmh").textContent = Math.round(Math.abs(car.v) * 3.6);
     if (now > alertUntil) $("alert").classList.remove("on");
   }
+  const braking = keys.has("ArrowDown"), gas = car.v < -.2 ? braking : keys.has("ArrowUp") || braking && car.v < .2; // em ré, quem acelera é a seta para baixo
+  sound.update({ id: model.id, mode, view, v: loading ? 0 : car.v, gas: gas && !loading, hand: keys.has("Space"), lat: car.lat, hit: car.hit }, dt);
+  car.hit = 0;
   draw(dt);
 }
 
@@ -303,7 +308,10 @@ const ACT = {
   reset() { if (!busy) place(car.x, car.y, car.a, true, car.z); },
   menu() { show(mode === "garage" ? back : mode === "menu" ? "drive" : "menu"); },
   car() { show(mode === "garage" ? back : "garage"); },
+  sound() { sound.toggle(); soundLabel(); },
 };
+function soundLabel() { for (const b of document.querySelectorAll("[data-act=sound]")) b.textContent = sound.on ? "Som ligado" : "Som desligado"; }
+soundLabel();
 
 // Modelo e cor escolhidos ficam guardados no navegador.
 const choice = { model: "hatch", color: COLORS[0][1] };
@@ -329,12 +337,12 @@ function fillGarage() {
   $("anycolor").oninput = (e) => choose({ color: e.target.value });
 }
 const ALIAS = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight" };
-const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "menu", KeyV: "car" };
+const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "menu", KeyV: "car", KeyN: "sound" };
 addEventListener("keydown", (e) => {
   if (!city || e.ctrlKey || e.metaKey || e.altKey) return;
   const act = ONCE[e.code];
   if (act && e.target.id === "hoods" && e.code !== "Escape") return; // na lista de bairros, as letras procuram o nome
-  if (act) { if (!e.repeat && (running || act === "menu" || act === "car")) ACT[act](); return; }
+  if (act) { if (!e.repeat && (running || act !== "cam" && act !== "reset")) ACT[act](); return; }
   const k = ALIAS[e.code] || e.code;
   if (running && (k.startsWith("Arrow") || k === "Space")) { keys.add(k); e.preventDefault(); }
 });
@@ -379,7 +387,7 @@ async function start() {
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
   $("places").hidden = $("byhood").hidden = $("tocar").hidden = false;
-  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, car, keys, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
+  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, car, keys, sound, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: (v) => { view = v; cam.ready = false; }, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }
 
