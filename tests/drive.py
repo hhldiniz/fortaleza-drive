@@ -179,6 +179,36 @@ for name, x0, y0, x1, y1, low, high in LEVELS:
     ok = not r["hits"] and r["tranco"] < .8 and r["giro"] < 1.2 and r["dist"] > 100 and (low is None or r["lo"] < low) and (high is None or r["hi"] > high)
     check(name, ok, r)
 
+# Escolha do carro: cada modelo tem suas medidas, a cor muda na hora, e a escolha sobrevive a recarregar.
+def tap(code):
+    p.key(code, True); p.key(code, False)
+
+
+pick(3)
+tap("KeyV"); check("V abre a escolha do carro", state()["m"] == "garage")
+r = json.loads(p.js("""(()=>{const out={};for(const b of models.children){b.click();const m=game.model,s=m.size;m.root.updateMatrixWorld(true);
+ let bad=0,lo=9,hi=-9;m.shell.traverse(o=>{if(!o.geometry)return;const a=o.geometry.attributes.position.array;for(const v of a)if(v!==v)bad++;for(let i=0;i<a.length;i+=3){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}});
+ out[b.dataset.model]={bad,base:+s.base.toFixed(2),nariz:+hi.toFixed(2),cauda:+lo.toFixed(2),bate:+(s.reach+.92).toFixed(2),chao:Math.max(...m.wheels.map(w=>Math.abs(w.pivot.position.y-s.r)))}}return JSON.stringify(out)})()"""))
+check("seis modelos bem formados", len(r) == 6 and all(not m["bad"] and m["chao"] == 0 for m in r.values()), r)
+check("a colisão cobre o comprimento de cada um", all(abs(max(m["nariz"], -m["cauda"]) - m["bate"]) < .15 for m in r.values()))
+PAINT = "game.model.shell.children[0].material.color.getHexString()"
+p.js("document.querySelector('[data-color=\"#1b4fa3\"]').click()")
+check("a cor da lista pinta o carro", p.js(PAINT) == "1b4fa3" and p.js("colors.querySelectorAll('[aria-pressed=true]').length") == 1)
+p.js("anycolor.value='#12ab34'; anycolor.dispatchEvent(new Event('input'))")
+check("qualquer outra cor também", p.js(PAINT) == "12ab34" and p.js("colors.querySelectorAll('[aria-pressed=true]').length") == 0)
+for m in r:
+    p.js(f"document.querySelector('[data-model={m}]').click()"); time.sleep(.5); p.shot(OUT / f"carro-{m}.png")
+p.js("document.querySelector('[data-model=picape]').click()")
+tap("Escape"); check("Esc volta a dirigir", state()["m"] == "" and p.js("game.camera.view?.enabled") is not True)
+load(p, sys.argv[1] + "?hora=12:00")
+check("a escolha fica guardada", p.js("game.model.id") == "picape" and p.js(PAINT) == "12ab34")
+for m in ("picape", "bugue"):
+    pick(3); tap("KeyV"); p.js(f"document.querySelector('[data-model={m}]').click()"); tap("KeyV")
+    q = json.loads(p.js(JOB))
+    check(f"paredes seguram: {m}", q["n"] > 20 and q["through"] == 0, f"{q['n']} batidas, {q['through']} atravessadas")
+    pick(3); p.key("ArrowUp", True); time.sleep(2); v = state()["v"]; p.key("ArrowUp", False); check(f"anda: {m}", v > 5, f"{v * 3.6:.0f} km/h")
+p.js("localStorage.removeItem('carro')")
+
 p.size(844, 390, True, 2); load(p, sys.argv[1] + "?hora=12:00"); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")
 p.size(390, 844, True, 2); time.sleep(.5); p.shot(OUT / "cel-retrato.png")
 q = json.loads(p.js("(()=>{const r=document.querySelector('[data-key=ArrowUp]').getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"))
