@@ -12,12 +12,16 @@ import re
 
 root = pathlib.Path(__file__).resolve().parent.parent
 photos = json.loads((root / "tools/fotos.json").read_text())
-table = json.loads((root / "tools/fachadas.json").read_text())["predios"]
+data = json.loads((root / "tools/fachadas.json").read_text())
+table = data["predios"]
 clean = lambda s: re.sub(r"[\[\]|`<>\s]+", " ", html.unescape(re.sub(r"<[^>]*>", "", s or ""))).strip()
 
 by_photo, authors = collections.defaultdict(list), collections.Counter()
 for spec in table.values():
     by_photo[spec["foto"]].append(spec["nome"])
+for spec in data["marcos"]:
+    for title in spec["fotos"]:
+        by_photo[title].append(spec["nome"])
 rows = []
 for title, names in sorted(by_photo.items()):
     p = photos[title]

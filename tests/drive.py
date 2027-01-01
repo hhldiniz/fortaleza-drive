@@ -222,6 +222,20 @@ r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},out=[];for(const x of
  return JSON.stringify({rua:g.at()?.r.name,y:out})})()"""))
 check("a casa da Rua Medelim segura o carro em toda a frente", r["rua"] == "Rua Medelim" and all(y > -7208 for y in r["y"]), r)
 
+# Arena Castelão: o modelo está no lugar e na altura das fotos, o bloco genérico de 27 m saiu do mapa e a esplanada
+# segura o carro dos quatro lados.
+p.js("game.place(-1766, -8930, Math.PI, true)"); settle(); time.sleep(.3); p.shot(OUT / "castelao.png")
+r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},m=g.scene.getObjectByName('castelao'),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],out=[];
+ for(const o of m.children){o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(o.rotation.x)continue;['x','y','z'].forEach((k,i)=>{lo[i]=Math.min(lo[i],b.min[k]+m.position[k]);hi[i]=Math.max(hi[i],b.max[k]+m.position[k])})}
+ for(const [x,y,a] of [[-1779,-8890,Math.PI],[-1897,-8633,-.72],[-2090,-9016,.35],[-1862,-9152,1.57]]){Object.assign(c,{x,y,z:g.H(x,y),vz:0,a,v:8,slide:0,steer:0});for(let i=0;i<240;i++)g.step(1/60);out.push([+c.x.toFixed(1),+c.y.toFixed(1),+Math.hypot(c.x-x,c.y-y).toFixed(1)])}Object.assign(c,s);
+ return JSON.stringify({lo:lo.map(Math.round),hi:hi.map(Math.round),out})})()"""))
+ring = json.loads(gzip.open(OUT.parents[1] / "web/base.json.gz").read())["arena"][1][0]
+ring = list(zip(*[[v / 10 for v in itertools.accumulate(ring[i::2])] for i in (0, 1)]))
+inside = lambda x, y: sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(ring, ring[1:] + ring[:1])) % 2
+tall = [b[0] for b in json.loads(gzip.open(OUT.parents[1] / "web/tiles/-4_-18.json.gz").read())["bld"] if b[0] > 100 and inside(-2000 + b[5][0] / 10, -9000 + b[5][1] / 10)]
+check("a Arena Castelão tem modelo próprio, sem o bloco genérico", not tall and 60 < r["hi"][1] < 80 and r["lo"][0] > -2110 and r["hi"][0] < -1765, [tall, r["lo"], r["hi"]])
+check("a esplanada do Castelão segura o carro dos quatro lados", all(not inside(x, y) and 1 < d < 12 for x, y, d in r["out"]), r["out"])
+
 # Relevo: altitudes conhecidas, na grade que a página usa.
 r = json.loads(p.js("JSON.stringify([[-1510,-900],[2510,-60]].map(([x,y])=>game.H(x,y)))"))
 check("o terreno tem altitude", all(v == v and v > 5 for v in r), r)
