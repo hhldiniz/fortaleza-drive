@@ -472,8 +472,34 @@ def read_line(t, nodes, g, wid):
             "w": (num(t.get("width")) or {"pedestrian": 3.0}.get(t.get("highway"), 2.2)) if foot else 3.4, "walk": 0.0}
 
 
+def join_ends(ways):
+    """Liga as pontas de vias fora do chão que continuam uma na outra: cada uma guarda em ends, em decímetros, para
+    onde a vizinha segue e a meia largura dela, com calçada. Assim web/decks.js corta as duas na mesma linha, sem fresta, ainda que em blocos diferentes."""
+    at = collections.defaultdict(list)
+    for r in ways:
+        if "z" not in r:
+            continue
+        r["ends"], p = [None, None], [(round(x * 10), round(y * 10)) for x, y in r["p"]]
+        for k, q in ((0, p), (1, p[::-1])):
+            far = next((v for v in q if v != q[0]), None)
+            if far:
+                d = (far[0] - q[0][0], far[1] - q[0][1])
+                at[r["kind"], r["n"][-k]].append((r, k, d, math.hypot(*d)))
+    for ends in at.values():
+        # de cada ponta, a que mais segue em frente (cosseno do desvio entre as duas)
+        ahead = [max(((-(a[2][0] * b[2][0] + a[2][1] * b[2][1]) / a[3] / b[3], -j) for j, b in enumerate(ends) if j != i), default=(-1, 0)) for i, a in enumerate(ends)]
+        for i, (r, k, _, ln) in enumerate(ends):
+            c, j = ahead[i][0], -ahead[i][1]
+            if c < 0 or -ahead[j][1] != i:
+                continue
+            q, _, d, other = ends[j]
+            mine, its = (v["w"] / 2 + v.get("walk", 0) for v in (r, q))
+            if math.sqrt(max(0, 1 - c) / (1 + c)) * (max(mine, its) + .3) < .09 * min(ln, other):  # o corte cabe nos dois trechos (ln em decímetros)
+                r["ends"][k] = [*d, round(its * 10)]
+
+
 def packz(r, t):
-    """[pontos, altitudes em cm, trechos] de uma via fora do chão, com deltas."""
+    """[pontos, altitudes em cm, trechos] de uma via fora do chão, com deltas, e a vizinha em cada ponta, se houver."""
     pts, zs, segs, px, py = [], [], [], None, None
     for i, (x, y) in enumerate(r["p"]):
         ix, iy, z = round(x * 10), round(y * 10), round(r["z"][i] * 100)
@@ -484,7 +510,7 @@ def packz(r, t):
         if px is not None:
             segs.append(r["flags"][i - 1])
         px, py = ix, iy
-    return [pts, zs[:1] + [b - a for a, b in zip(zs, zs[1:])], segs]
+    return [pts, zs[:1] + [b - a for a, b in zip(zs, zs[1:])], segs] + ([r["ends"]] if any(r["ends"]) else [])
 
 
 def z_on(r, i, a, b, q):
@@ -1010,6 +1036,7 @@ def convert_shard(job):
     for r in roads + others:
         if "z" in r and r["tile"] in tiles:
             edge_flags(r, levels, H)
+    join_ends(roads + others)
 
     pois = [e for e in els if "name" in e["tags"] and any(k in e["tags"] for k in POI)]
     items = read_pois(pois, outlines, stats)

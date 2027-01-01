@@ -18,16 +18,17 @@ export class Solid { // malha de quadriláteros com normal pela ordem dos pontos
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
 }
 
-export function unpackDeck([p, z, f]) {
+export function unpackDeck([p, z, f, ends = []]) { // ends: em cada ponta, para onde segue a via elevada vizinha e a meia largura dela
   const pts = [], zs = [];
   let x = 0, y = 0, h = 0;
   for (let i = 0; i < z.length; i++) { x += p[i * 2]; y += p[i * 2 + 1]; h += z[i]; pts.push({ x: x / 10, y: y / 10 }); zs.push(h / 100); }
-  return { p: pts, z: zs, f };
+  return { p: pts, z: zs, f, ends: ends.map((d) => d && { x: d[0] / 10, y: d[1] / 10, e: d[2] / 10 }) };
 }
 
-export function sides(pts) { // para cada ponto, vetor lateral que mantém a largura nas curvas
+export function sides(pts, ends = []) { // para cada ponto, vetor lateral que mantém a largura nas curvas; com ends, também de uma via à outra
+  const next = (p, d) => d ? { x: p.x + d.x, y: p.y + d.y } : p;
   return pts.map((p, i) => {
-    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const a = i ? pts[i - 1] : next(p, ends[0]), b = i + 1 < pts.length ? pts[i + 1] : next(p, ends[1]);
     let ux = p.x - a.x, uy = p.y - a.y, vx = b.x - p.x, vy = b.y - p.y;
     const ul = Math.hypot(ux, uy), vl = Math.hypot(vx, vy);
     if (ul) { ux /= ul; uy /= ul; } else { ux = vx / vl; uy = vy / vl; }
@@ -42,7 +43,7 @@ export function sides(pts) { // para cada ponto, vetor lateral que mantém a lar
 // Desenha a via em out.deck (à luz do dia) e out.pit (abaixo do chão), marca em out.hole o
 // buraco no terreno e registra em rail(ax, ay, bx, by, lo, hi) o que segura um carro na altura lo..hi.
 export function buildDeck(d, w, walk, road, side, out, rail, ox, oy) {
-  const S = sides(d.p), h = w / 2, e = h + walk, ground = (x, y) => H(x + ox, y + oy);
+  const S = sides(d.p, d.ends), h = w / 2, e = h + walk, ground = (x, y) => H(x + ox, y + oy);
   const at = (i, o, z) => [d.p[i].x + S[i].x * o, d.p[i].y + S[i].y * o, z];
   for (let i = 0; i + 1 < d.p.length; i++) {
     const j = i + 1, type = d.f[i] & 3, za = d.z[i], zb = d.z[j], pit = type >= CUT, m = pit ? out.pit : out.deck, k = type === TUNNEL ? .55 : 1;
@@ -51,6 +52,12 @@ export function buildDeck(d, w, walk, road, side, out, rail, ox, oy) {
       const l = Math.hypot(d.p[j].x - d.p[i].x, d.p[j].y - d.p[i].y) || 1, ux = (d.p[j].x - d.p[i].x) / l * .6, uy = (d.p[j].y - d.p[i].y) / l * .6;
       const o0 = d.f[i] & 4 ? e : e + 1.5, o1 = d.f[i] & 8 ? -e : -e - 1.5, end = (q, o, z, s) => { const v = at(q, o, z - .06); return [v[0] + ux * s, v[1] + uy * s, v[2]]; };
       m.quad(end(i, o0, za, -1), end(i, o1, za, -1), end(j, o1, zb, 1), end(j, o0, zb, 1), dark(side, k * .9));
+    }
+    if (!pit) for (const [q, z, to] of [[i, za, !i && d.ends[0]], [j, zb, j + 1 === d.p.length && d.ends[1]]]) if (to) {
+      // tira sob a emenda com a via vizinha: as larguras diferem, e por entre os vértices escaparia um ponto ou outro do fundo
+      const l = Math.hypot(d.p[j].x - d.p[i].x, d.p[j].y - d.p[i].y) || 1, ux = (d.p[j].x - d.p[i].x) / l * .3, uy = (d.p[j].y - d.p[i].y) / l * .3, E = Math.min(e, to.e), B = Math.min(h, E);
+      const end = (o, t) => { const v = at(q, o, z - .04); return [v[0] + ux * t, v[1] + uy * t, v[2]]; };
+      for (const [o0, o1, col] of [[B, -B, road], [E, B, side], [-B, -E, side]]) m.quad(end(o0, -1), end(o1, -1), end(o1, 1), end(o0, 1), col);
     }
     strip(h, -h, 0, dark(road, k));
     if (walk) { strip(e, h, 0, dark(side, k)); strip(-h, -e, 0, dark(side, k)); }

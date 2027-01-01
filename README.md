@@ -35,6 +35,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   (`web/relief.js`), por isso ficam rentes a ele. O que sai do chão está em `web/decks.js`.
 - `tools/relevo.py` calcula a altura das vias em pontes e túneis: garante o vão nos
   cruzamentos em desnível e desce em rampa até a próxima esquina.
+  Onde um trecho elevado continua em outro, `convert.py` grava em cada um para onde vai o vizinho, e as duas pontas são cortadas na mesma linha.
 - `tools/ruas.py` cuida dos detalhes das ruas: placas, semáforos, pintura no asfalto, canteiros e vegetação. As plantas das
   áreas verdes vão numa malha de 6,25 m com uma letra por célula; o sorteio da posição (`scatter`) é repetido em `web/tile.js`.
   As contas de geometria comuns aos conversores estão em `tools/geo.py`.
