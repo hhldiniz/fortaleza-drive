@@ -236,6 +236,16 @@ tall = [b[0] for b in json.loads(gzip.open(OUT.parents[1] / "web/tiles/-4_-18.js
 check("a Arena Castelão tem modelo próprio, sem o bloco genérico", not tall and 60 < r["hi"][1] < 80 and r["lo"][0] > -2110 and r["hi"][0] < -1765, [tall, r["lo"], r["hi"]])
 check("a esplanada do Castelão segura o carro dos quatro lados", all(not inside(x, y) and 1 < d < 12 for x, y, d in r["out"]), r["out"])
 
+# Centro de Eventos: modelo no lugar dos quatro volumes do mapa; as duas frentes seguram o carro, que passa por baixo da pele.
+p.js("game.place(2560, -4250, 0, true)"); settle(); time.sleep(.3); p.shot(OUT / "eventos.png")
+r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},m=g.scene.getObjectByName('eventos'),lo=[1e9,1e9],hi=[-1e9,-1e9],out=[];let top=0;
+ for(const o of m.children){if(!o.isMesh)continue;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;lo[0]=Math.min(lo[0],b.min.x+m.position.x);hi[0]=Math.max(hi[0],b.max.x+m.position.x);lo[1]=Math.min(lo[1],-b.max.z-m.position.z);hi[1]=Math.max(hi[1],-b.min.z-m.position.z);top=Math.max(top,b.max.y)}
+ for(const [x,y,a] of [[2584,-4165,0],[2591,-4240,0],[2876.7,-4246.6,Math.PI],[2869.7,-4171.6,Math.PI]]){Object.assign(c,{x,y,z:g.H(x,y),vz:0,a,v:8,slide:0,steer:0});for(let i=0;i<240;i++)g.step(1/60);out.push([+c.x.toFixed(1),+Math.hypot(c.x-x,c.y-y).toFixed(1)])}Object.assign(c,s);
+ return JSON.stringify({lo:lo.map(Math.round),hi:hi.map(Math.round),top:Math.round(top),out})})()"""))
+old = [b[0] for b in json.loads(gzip.open(OUT.parents[1] / "web/tiles/5_-9.json.gz").read())["bld"] if 2590 < 2500 + b[5][0] / 10 < 2870 and -4346 < -4500 + b[5][1] / 10 < -4065]
+check("o Centro de Eventos tem modelo próprio, sem os blocos genéricos", not old and 20 < r["top"] < 30 and 2575 < r["lo"][0] < 2593 and 2868 < r["hi"][0] < 2886, [old, r["lo"], r["hi"], r["top"]])
+check("o Centro de Eventos segura o carro dos dois lados", all(d > 1 for _, d in r["out"]) and all(x < 2602 for x, _ in r["out"][:2]) and all(x > 2858 for x, _ in r["out"][2:]), r["out"])
+
 # Relevo: altitudes conhecidas, na grade que a página usa.
 r = json.loads(p.js("JSON.stringify([[-1510,-900],[2510,-60]].map(([x,y])=>game.H(x,y)))"))
 check("o terreno tem altitude", all(v == v and v > 5 for v in r), r)

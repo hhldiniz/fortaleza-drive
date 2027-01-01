@@ -9,7 +9,7 @@ export const PLACES = [
   ["Arena Castelão", "Boa Vista", -3.8035, -38.5228, "Avenida Alberto Craveiro", -1.4],
   ["Aeroporto", "Terminal de passageiros", -3.7793, -38.5396, "Desembarque"],
   ["Parque do Cocó", "Avenida Padre Antônio Tomás", -3.7455, -38.4850],
-  ["Centro de Eventos", "Avenida Washington Soares", -3.7655, -38.4830, "Avenida Washington Soares", -1.4],
+  ["Centro de Eventos", "Avenida Washington Soares", -3.76378, -38.4830, "Avenida Washington Soares", -1.4],
   ["Benfica", "Reitoria da UFC", -3.7418, -38.5385, "Avenida da Universidade"],
   ["Lagoa da Parangaba", "Parangaba", -3.7699, -38.5660, "Rua Caio Prado"],
   ["Lagoa de Messejana", "Messejana", -3.8297, -38.4985, "Avenida Jornalista Thomaz Coelho"],
