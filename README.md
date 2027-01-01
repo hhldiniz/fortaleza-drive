@@ -3,7 +3,7 @@
 Direção pelas ruas reais de Fortaleza, no navegador: a cidade inteira, com 5.300 km de
 ruas, 121 bairros e cerca de 990 mil volumes de prédios. O mapa chega em blocos de 500 m
 conforme o carro anda. O terreno tem relevo, e viadutos, túneis, trincheiras e passarelas ficam
-em seus níveis. As ruas têm placas, semáforos, canteiros e árvores. Há seis modelos de carro, em qualquer cor.
+em seus níveis. As ruas têm placas, semáforos, canteiros e árvores. O mini mapa abre um GPS que guia até qualquer rua, bairro ou lugar. Há seis modelos de carro, em qualquer cor.
 
 ![Carro na Avenida Beira Mar](docs/captura.png)
 
@@ -41,6 +41,11 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - `web/street.js` monta placas, semáforos, abrigos e mobiliário, e desenha os rostos das placas. Os semáforos seguem um ciclo de
   44 s, igual em toda a cidade, com atraso pela posição; são só cenário, e o jogo não multa quem avança.
 - `web/trees.js` traz os quatro tipos de planta (folhosa, palmeira, arbusto e mangue), cada um com menos detalhe conforme a distância.
+- `web/rede.bin.gz`: a rede de ruas da cidade inteira (1 MB), com mãos, velocidades, conversões proibidas e cerca de 9.900 lugares com nome.
+  Quem faz é `tools/rede.py`. Carrega uma vez, depois que o jogo abre.
+- `web/guia.js` lê essa rede (`web/rede.js`) fora da página e calcula as rotas, com A* sobre os trechos: o carro respeita mãos e conversões proibidas; a pé, não.
+- `web/mapa.js` pinta o mini mapa e o mapa grande. `web/gps.js` cuida da busca, da escolha do destino e do guia: escreve as manobras,
+  acompanha a posição e recalcula quando se sai da rota, troca de lugar ou troca de transporte.
 - O carro tem altitude: só bate no que está no nível dele, e anda por cima ou por baixo.
 - `web/models.js` desenha os seis carros (hatch, sedã, SUV, picape, besouro e bugue) e traz as cores prontas.
   Para criar outro, escreva uma função que devolva as medidas dele e a acrescente a `MODELS`.
@@ -78,6 +83,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 | Semáforos, limites de velocidade, radares, lombadas, pontos de ônibus, bancos e hidrantes | De que lado da rua fica cada poste, o tempo dos semáforos, abrigo nos pontos das avenidas sem essa informação |
 | Parte das placas PARE e todas as "Dê a preferência" | PARE onde uma rua local chega a uma coletora ou avenida; "sentido proibido" no fim das ruas de mão única; placas de travessia e de lombada |
 | Nome das ruas nas placas de esquina | Em qual das esquinas a placa fica |
+| Mãos, conversões proibidas, rotatórias e nomes que o GPS usa | Tempo de viagem: velocidade pelo limite da via ou, sem ele, pelo tipo; rotatórias sem etiqueta, reconhecidas pela forma |
 | Piso das ruas: asfalto, calçamento, terra ou concreto | Remendos e tampas de bueiro |
 | Limites de parques, matas, mangues, campos e gramados | As árvores e arbustos dentro deles, pela densidade de cada tipo; onde o mapa traz as árvores, só elas aparecem |
 | As duas pistas de cada avenida | O canteiro entre elas, deduzido do vão, com uma árvore a cada 10 m e arbustos |
@@ -95,6 +101,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   (`web/landmarks.js`), feitos a partir de fotos do Wikimedia Commons.
 - Rios e lagoas seguram o carro; as pontes ficam livres.
 - Em vielas, paredes a menos de 1,1 m do eixo da rua não colidem.
+- O GPS conhece as conversões proibidas que estão no mapa; outras podem faltar. Ele não fala: as instruções só aparecem escritas.
 - Sem trânsito. Os semáforos funcionam, mas nada obriga a parar.
 
 ## Fachadas conferidas em foto
@@ -125,7 +132,7 @@ Mucuripe e nada da orla; KartaView não respondeu. Mapillary exige conta.
 Código: MIT (`LICENSE`). Ela não cobre os dados do mapa nem os arquivos de terceiros abaixo.
 
 Dados © colaboradores do OpenStreetMap (ODbL), incluindo edificações da Prefeitura
-de Fortaleza; `web/base.json.gz` e `web/tiles/` são uma base derivada,
+de Fortaleza; `web/base.json.gz`, `web/rede.bin.gz` e `web/tiles/` são uma base derivada,
 também sob a ODbL. Relevo (`web/relief.bin.gz` e alturas das vias): adaptado do
 [GEDTM30 v1.2](https://zenodo.org/records/18887460), OpenGeoHub, CC BY 4.0. Fotos de referência das fachadas: `CREDITOS.md`. Three.js (MIT) e
 fonte Overpass (OFL) em `web/vendor/`.

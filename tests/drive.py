@@ -214,7 +214,7 @@ def tap(code):
 
 pick(3)
 tap("KeyV"); check("V abre as configurações", state()["m"] == "config")
-check("a tela de dirigir só tem o botão das configurações", p.js("[...document.querySelectorAll('#hud > button')].map(b=>b.textContent).join()") == "Configurações")
+check("a tela de dirigir só tem as configurações e o mini mapa", p.js("[...document.querySelectorAll('#hud > button')].map(b=>b.id).join()") == "gear,mini")
 r = json.loads(p.js("""(()=>{const out={};for(const b of models.children){b.click();const m=game.model,s=m.size;m.root.updateMatrixWorld(true);
  let bad=0,lo=9,hi=-9;m.shell.traverse(o=>{if(!o.geometry)return;const a=o.geometry.attributes.position.array;for(const v of a)if(v!==v)bad++;for(let i=0;i<a.length;i+=3){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}});
  out[b.dataset.model]={bad,base:+s.base.toFixed(2),nariz:+hi.toFixed(2),cauda:+lo.toFixed(2),bate:+(s.reach+.92).toFixed(2),chao:Math.max(...m.wheels.map(w=>Math.abs(w.pivot.position.y-s.r)))}}return JSON.stringify(out)})()"""))
@@ -261,6 +261,54 @@ pick(3); p.js("game.car.x += 9; game.car.y += 9"); tap("KeyE"); settle(); time.s
 check("E volta ao carro, na rua", state()["m"] == "" and p.js("(h=>h && h.d < h.r.w / 2)(game.at())") and p.js("game.model.shell.visible && !game.person.root.visible"), state()["st"])
 p.js("localStorage.removeItem('carro')")
 
+# GPS: o mini mapa abre o mapa, a busca acha o destino, as rotas respeitam as mãos e o guia leva até lá.
+def search(text):
+    p.js(f"(()=>{{search.value={json.dumps(text)};search.dispatchEvent(new Event('input'))}})()")
+    return p.js("[...document.querySelectorAll('#results button')].map(b=>b.firstChild.textContent)")
+
+
+def choose(n=0):
+    p.js(f"document.querySelectorAll('#results button')[{n}].click()")
+    for _ in range(50):
+        time.sleep(.1)
+        if p.js("!!(game.gps.plan?.pts || game.gps.plan?.failed)"):
+            break
+
+
+pick(3); check("a rede de ruas carrega", p.js("game.gps.ready") is True and p.js("game.gps.net.E") > 50000, p.js("game.gps.net?.E"))
+time.sleep(1.2); INK = "(()=>{const c=document.getElementById('%s'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4)s.add(d[i]<<16|d[i+1]<<8|d[i+2]);return s.size})()"
+check("o mini mapa fica no canto de cima, à direita, e tem desenho", p.js("(b=>b.right > innerWidth - 30 && b.top < 30 && b.width > 100)(mini.getBoundingClientRect())") and p.js(INK % "minimap") > 20)
+p.js("mini.click()"); time.sleep(.4); check("o mini mapa abre a escolha de destino", state()["m"] == "map" and p.js("results.children.length") > 10 and p.js("document.activeElement.id") == "search")
+for c in ("KeyE", "KeyM", "KeyG", "KeyN"):
+    tap(c)
+check("letras na busca não são atalhos", state()["m"] == "map" and p.js("game.sound.on") is True)
+r = {q: search(q) for q in ("castelao", "shopping iguatemi", "av santos dumont", "messejana", "xyzxyz")}
+check("a busca acha lugar, rua e bairro, com ou sem acento", r["castelao"][:1] == ["Arena Castelão"] and "Iguatemi Bosque" in r["shopping iguatemi"] and "Avenida Santos Dumont" in r["av santos dumont"] and "Messejana" in r["messejana"] and not r["xyzxyz"], r)
+r = json.loads(p.js("""(async()=>{const R=await import('./rede.js'),g=game.gps,n=g.net,bad=[],ban=new Set();for(let i=0;i<n.bans.length;i+=2)ban.add(n.bans[i]+'_'+n.bans[i+1]);
+ const ok=[];for(let e=0;e<n.E;e++)if(!(n.flag[e]&R.ISLAND)&&R.prioOf(n,e))ok.push(e);let s=7,none=0,km=0,slow=0;const any=()=>ok[(s=s*48271%2147483647)%ok.length];
+ for(let i=0;i<60;i++){const a=any(),b=any(),t=performance.now(),o=await g.ask({starts:[[a*2,0,0]],ends:[[b*2,n.len[b]]],goal:[n.x[n.b[b]],n.y[n.b[b]]],foot:false});slow=Math.max(slow,performance.now()-t);if(!o){none++;continue}
+  o.arcs.forEach((k,j)=>{km+=n.len[k>>1]/1000;if(!R.open(n,k,false))bad.push('contramão');if(j&&R.head(n,o.arcs[j-1])!==R.tail(n,k))bad.push('salto');if(j&&ban.has(o.arcs[j-1]+'_'+k))bad.push('conversão proibida')})}
+ return JSON.stringify({none,bad,km:Math.round(km),slow:Math.round(slow)})})()"""))
+check("60 rotas pela cidade sem contramão, salto nem conversão proibida", r["none"] == 0 and not r["bad"] and r["km"] > 300 and r["slow"] < 1500, r)
+search("castelao"); choose(); p.shot(OUT / "gps-rota.png")
+check("o destino mostra distância e tempo", p.js("tname.textContent") == "Arena Castelão" and " km, cerca de " in p.js("tinfo.textContent"), p.js("tinfo.textContent"))
+p.js("gstart.click()"); time.sleep(.6); p.shot(OUT / "gps-guia.png")
+check("o guia diz a próxima manobra", state()["m"] == "" and p.js("!guide.hidden && gdist.textContent !== '' && gtext.textContent !== ''"), p.js("gdist.textContent + ': ' + gtext.textContent"))
+# Percorre a rota inteira em passos de 3 m e anota cada instrução.
+FOLLOW = """(()=>{const g=game.gps,c=game.car,r=g.active,said=[];let i=1,far=0;for(let s=0;s<r.length+5&&g.active;s+=3){while(i<r.cum.length-1&&r.cum[i]<s)i++;const t=Math.min(1,(s-r.cum[i-1])/(r.cum[i]-r.cum[i-1]||1)),x=r.pts[i*2-2],y=r.pts[i*2-1],dx=r.pts[i*2]-x,dy=r.pts[i*2+1]-y;
+ Object.assign(c,{x:x+dx*t,y:y+dy*t,a:Math.atan2(dy,dx),v:12});g.follow(r,.2);if(g.active)far=Math.max(far,Math.abs(r.done-s));if(said[said.length-1]!==gtext.textContent)said.push(gtext.textContent)}c.v=0;
+ return JSON.stringify({said,far,left:!!g.active,at:document.getElementById('alert').textContent,near:Math.hypot(c.x-r.stop.x,c.y-r.stop.y)})})()"""
+r = json.loads(p.js(FOLLOW)); check("o guia leva até o destino", not r["left"] and r["at"] == "Você chegou: Arena Castelão" and r["near"] < 25 and r["far"] < 6 and p.js("guide.hidden"), r)
+pick(0); tap("KeyG"); search("shopping iguatemi"); choose(); p.js("gstart.click()"); time.sleep(.5); r = json.loads(p.js(FOLLOW))
+check("as instruções trazem curvas, rotatória e nome das ruas", any(s.startswith("Vire à direita na Rua") for s in r["said"]) and any("rotatória" in s for s in r["said"]), r["said"])
+pick(0); tap("KeyG"); search("shopping iguatemi"); choose(); p.js("gstart.click()"); time.sleep(.4); p.js("window.old=game.gps.active;game.place(game.car.x-1200,game.car.y-900,0,true)"); settle(); time.sleep(1.5)
+check("recalcula ao sair da rota", p.js("game.gps.active && game.gps.active !== window.old && game.gps.off === 0"))
+p.js("game.car.a += Math.PI"); time.sleep(.5); check("manda dar meia-volta", p.js("gtext.textContent") == "Dê meia-volta", p.js("gtext.textContent")); p.js("game.car.a -= Math.PI")
+a = p.js("game.gps.active.time"); tap("KeyE"); time.sleep(1); check("a pé, a rota é outra", p.js("game.gps.active.foot") is True and p.js("game.gps.active.time") > a * 2); tap("KeyE"); time.sleep(.6)
+tap("KeyG"); check("G abre o mapa", state()["m"] == "map"); tap("Escape"); check("Esc fecha o mapa", state()["m"] == "")
+p.js("gstop.click()"); check("encerra a rota", p.js("guide.hidden && !game.gps.active && !minihint.hidden"))
+p.js("localStorage.clear()")
+
 # Som: cada motor toca na frequência das suas explosões, sem estourar nem ficar agudo, e o do jogo acompanha o carro.
 r = json.loads(p.js("""(async()=>{const {VOICES,Engine,Gearbox,recording}=await import('./sound.js'),{MODELS}=await import('./models.js'),out={};
 for(const id in MODELS){const v=VOICES[id],o=out[id]={},rate=24000;
@@ -305,6 +353,17 @@ p.js("document.querySelector('#rides [data-to=walk]').click()"); time.sleep(.5);
 b = json.loads(p.js("(()=>{const r=run.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"))
 p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": b[0], "y": b[1]}]); time.sleep(1.2)
 v = state()["v"]; p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); check("corre pelo toque", v > 5, v)
+# Nada se cobre na tela do celular, em pé ou deitado, com a rota ligada; e o toque no mapa escolhe o destino.
+p.js("document.querySelector('#rides [data-to=car]').click()"); over = []
+for w, h in ((390, 844), (844, 390)):
+    p.size(w, h, True, 2); pick(0); p.js("mini.click()"); time.sleep(.5); search("castelao"); choose(); p.js("gstart.click()"); time.sleep(.5); p.shot(OUT / f"cel-gps-{w}.png")
+    over += p.js("""(()=>{const b=[...document.querySelectorAll('#gear,#mini,#guide,#plate,#speed,#touch button')].filter(e=>e.offsetWidth).map(e=>[e.id||e.textContent,e.getBoundingClientRect()]),o=[];
+     b.forEach(([n,p],i)=>{if(p.left<0||p.top<0||p.right>innerWidth||p.bottom>innerHeight)o.push(n+' sai da tela');b.slice(i+1).forEach(([m,q])=>{if(p.left<q.right&&p.right>q.left&&p.top<q.bottom&&p.bottom>q.top)o.push(n+' sobre '+m)})});return o})()""")
+    p.js("gstop.click()")
+check("celular: nada se cobre com o guia ligado", not over, over)
+p.size(390, 844, True, 2); p.js("mini.click()"); time.sleep(.5); p.shot(OUT / "cel-mapa.png")
+p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": 200, "y": 700}]); p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); time.sleep(1); p.shot(OUT / "cel-destino.png")
+check("celular: tocar no mapa escolhe o destino", p.js("!!game.gps.plan?.pts && !trip.hidden"), p.js("tname.textContent"))
 check("celular: cruza a cidade à noite", q["miss"] == 0 and q["fps"] > 50, q)
 check("celular: cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 40, r)
 err = [x for x in p.log if "GL Driver Message" not in x and "404" not in x]

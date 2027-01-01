@@ -14,6 +14,7 @@ import { signFont } from "./signs.js";
 import { Sound } from "./sound.js";
 import { buildLandmarks } from "./landmarks.js";
 import { PLACES } from "./places.js";
+import { Gps } from "./gps.js";
 
 const $ = (id) => document.getElementById(id);
 const COARSE = matchMedia("(pointer: coarse)").matches;
@@ -59,7 +60,7 @@ addEventListener("resize", resize); resize();
 // Quem se move: o carro ou, a pé, a pessoa. body é o corpo em uso: model (carro) ou person.
 const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, rise: 0, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0, lat: 0, hit: 0, pace: 0, feet: 0 };
 const keys = new Set(), sound = new Sound();
-let city, world, model, person, body, ride = "car", busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
+let city, world, gps, model, person, body, ride = "car", busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
 const cam = { a: 0, d: 7, slope: 0, ready: false };
 
 const onFoot = () => body === person;
@@ -327,7 +328,9 @@ function frame(now) {
     if (plateT > .15) { updatePlate(plateT); plateT = 0; }
     $("kmh").textContent = Math.round(Math.abs(car.pace) * 3.6);
     if (now > alertUntil) $("alert").classList.remove("on");
+    gps.update(dt, now);
   }
+  if (running) gps.mini(now);
   const braking = keys.has("ArrowDown"), gas = car.v < -.2 ? braking : keys.has("ArrowUp") || braking && car.v < .2; // em ré, quem acelera é a seta para baixo
   sound.update({ id: model.id, mode, view, v: loading ? 0 : car.v, gas: gas && !loading, hand: keys.has("Space"), lat: car.lat, hit: car.hit, foot: onFoot(), feet: car.feet, run: Math.abs(car.pace) > 3 }, dt);
   car.hit = car.feet = 0;
@@ -336,14 +339,15 @@ function frame(now) {
 
 // ------------------------------------------------------------------ interface
 
-let mode = "menu", back = "menu"; // menu (lugares), config (configurações) ou drive; back = para onde as configurações voltam
+let mode = "menu", back = "menu"; // menu (lugares), config (configurações), map (mapa do GPS) ou drive; back = para onde as configurações voltam
 const room = { w: 1, h: 1 }; // espaço livre ao lado do painel de configurações
 function show(to) {
   if (to === "config") { back = mode; $("moves").hidden = back === "menu"; }
   if (to === "config" || mode === "config") cam.ready = false;
   mode = to; running = to === "drive"; keys.clear();
-  document.body.classList.toggle("menu", to === "menu"); document.body.classList.toggle("config", to === "config");
+  document.body.classList.toggle("menu", to === "menu"); document.body.classList.toggle("config", to === "config"); document.body.classList.toggle("map", to === "map");
   frameView();
+  if (to === "map") { gps.opened(); if (!COARSE) $("search").focus({ preventScroll: true }); else $("atlas").querySelector("[data-act]").focus({ preventScroll: true }); return; } // no celular, o teclado só sobe se a pessoa tocar na busca
   const first = to === "menu" ? $("places").querySelector("button") : to === "config" ? $("rides").querySelector("[aria-pressed=true]") : $("view");
   first?.focus({ preventScroll: true });
 }
@@ -359,7 +363,8 @@ const ACT = {
   reset() { if (!busy) place(car.x, car.y, car.a, true, car.z); if (mode === "config") show("drive"); },
   menu() { show(mode === "menu" ? "drive" : "menu"); },
   config() { show(mode === "config" ? back : "config"); },
-  esc() { show(mode === "config" ? back : mode === "menu" ? "drive" : "config"); },
+  map() { show(mode === "map" ? "drive" : "map"); },
+  esc() { show(mode === "config" ? back : mode === "menu" || mode === "map" ? "drive" : "config"); },
   ride() { choose({ ride: ride === "car" ? "walk" : "car" }); if (running) alertMsg(onFoot() ? "A pé" : "De carro"); },
   sound() { sound.toggle(); labels(); },
 };
@@ -392,6 +397,7 @@ function board(to) { // troca de transporte: a pessoa desce onde o carro está; 
   for (const w of model.wheels) w.pivot.visible = !foot;
   shadows(foot ? 60 : 130);
   if (moved && !foot && !busy) place(car.x, car.y, car.a, true, car.z);
+  gps?.again();
   document.body.classList.toggle("walk", foot);
   $("less").textContent = foot ? "Voltar" : "Freio"; $("more").textContent = foot ? "Andar" : "Acelerar";
   for (const row of document.querySelectorAll("[data-ride]")) row.hidden = row.dataset.ride !== to;
@@ -417,12 +423,13 @@ function fillConfig() {
   }
 }
 const ALIAS = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight", ShiftLeft: "Shift", ShiftRight: "Shift" };
-const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "esc", KeyV: "config", KeyE: "ride", KeyN: "sound" };
+const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "esc", KeyV: "config", KeyE: "ride", KeyN: "sound", KeyG: "map" };
 addEventListener("keydown", (e) => {
   if (!city || e.ctrlKey || e.metaKey || e.altKey) return;
   const act = ONCE[e.code];
-  if (act && e.target.id === "hoods" && e.code !== "Escape") return; // na lista de bairros, as letras procuram o nome
-  if (act) { if (!e.repeat && (running || act !== "cam" && act !== "reset" && !(act === "ride" && mode === "menu"))) ACT[act](); return; }
+  if (act && (e.target.id === "hoods" || e.target.id === "search") && e.code !== "Escape") return; // na lista de bairros e na busca, as letras são do nome
+  if (act && mode === "map" && act !== "map" && act !== "esc") return;
+  if (act) { if (!e.repeat && (running || act !== "cam" && act !== "reset" && !((act === "ride" || act === "map") && mode === "menu"))) ACT[act](); return; }
   const k = ALIAS[e.code] || e.code;
   if (running && (k.startsWith("Arrow") || k === "Space" || k === "Shift")) { keys.add(k); e.preventDefault(); }
 });
@@ -449,12 +456,11 @@ async function start() {
   await signFont();
   world = new World(base, relief, renderer, RADIUS);
   model = buildCar(renderer, sky, COARSE); person = buildPerson(); fillConfig(); choose({}); scene.add(world.group, buildLandmarks(base), model.root, person.root);
-  for (const k of ["areas", "roads", "coast", "red"]) delete base[k];
   city = base;
 
   const [la, lo] = base.origin, f = la * Math.PI / 180;
   const ky = 111132.95 - 559.85 * Math.cos(2 * f) + 1.18 * Math.cos(4 * f), kx = 111412.88 * Math.cos(f) - 93.5 * Math.cos(3 * f);
-  const go = (p) => place((p[3] - lo) * kx, (p[2] - la) * ky, p[5] || 0, p[4] || true);
+  const at = (p) => [(p[3] - lo) * kx, (p[2] - la) * ky], go = (p) => place((p[3] - lo) * kx, (p[2] - la) * ky, p[5] || 0, p[4] || true);
   for (const p of PLACES) {
     const b = document.createElement("button"), s = document.createElement("span");
     b.type = "button"; b.append(p[0], s); s.textContent = p[1];
@@ -464,10 +470,15 @@ async function start() {
   const pick = $("hoods"), sorted = [...base.hoods].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   for (const h of sorted) pick.add(new Option(h.name));
   $("gohood").onclick = () => { const h = sorted[pick.selectedIndex]; place(...heart(h), 0, true); show("drive"); };
+  gps = new Gps(base, car, {
+    scene, url: new URL(`./rede.bin.gz?v=${base.version}`, location.href).href, hoodAt, spots: PLACES.map((p) => ({ name: p[0], sub: p[1], x: at(p)[0], y: at(p)[1], road: p[4] })),
+    foot: onFoot, night: () => sky.night > .5, street: () => here?.r.name, say: (t) => { alertMsg(t); alertUntil += 2500; }, isOpen: () => mode === "map", close: () => show("drive"), focus: () => $("view").focus({ preventScroll: true }),
+  });
+  for (const k of ["areas", "roads", "coast", "red"]) delete base[k];
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
   $("places").hidden = $("byhood").hidden = $("tocar").hidden = false;
-  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, person, car, keys, sound, city, world, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: look, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
+  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, person, car, keys, sound, city, world, gps, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: look, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }
 

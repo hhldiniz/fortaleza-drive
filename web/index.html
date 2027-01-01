@@ -15,6 +15,12 @@
   <div id="alert" role="status"></div>
   <div id="load" role="status"></div>
   <button type="button" id="gear" data-act="config">Configurações</button>
+  <button type="button" id="mini" data-act="map" aria-label="Abrir o mapa e escolher um destino"><canvas id="minimap"></canvas><span id="minihint">Para onde?</span></button>
+  <div id="guide" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="gicon"/></svg>
+    <p aria-live="polite"><strong id="gdist"></strong><span id="gtext"></span><small id="gthen"></small></p>
+    <div><span id="gleft"></span><button type="button" id="gstop">Encerrar</button></div>
+  </div>
   <div id="touch">
     <div><button type="button" data-key="ArrowLeft" aria-label="Virar à esquerda">◀</button><button type="button" data-key="ArrowRight" aria-label="Virar à direita">▶</button></div>
     <div><button type="button" data-key="Run" id="run">Correr</button><button type="button" data-key="ArrowDown" id="less">Freio</button><button type="button" data-key="ArrowUp" id="more">Acelerar</button></div>
@@ -40,6 +46,7 @@
       <div><dt>E</dt><dd>sair do carro ou entrar</dd></div>
       <div><dt>C</dt><dd>trocar câmera</dd></div>
       <div><dt>R</dt><dd>voltar à rua</dd></div>
+      <div><dt>G</dt><dd>abrir o mapa e o GPS</dd></div>
       <div><dt>M</dt><dd>escolher lugar</dd></div>
       <div><dt>N</dt><dd>ligar ou desligar o som</dd></div>
       <div><dt>V ou Esc</dt><dd>configurações</dd></div>
@@ -57,6 +64,19 @@
   <div class="row"><h3 id="lview">Câmera</h3><div id="views" class="opts" role="group" aria-labelledby="lview"></div></div>
   <div class="row"><h3 id="lsound">Som</h3><div id="sounds" class="opts" role="group" aria-labelledby="lsound"></div></div>
   <div id="moves"><button type="button" data-act="reset">Voltar à rua</button><button type="button" data-act="menu">Trocar de lugar</button></div>
+</section>
+
+<section id="atlas" aria-label="Mapa e destino">
+  <canvas id="bigmap"></canvas>
+  <div id="finder">
+    <form id="lookup"><input id="search" type="search" placeholder="Rua, bairro ou lugar" aria-label="Buscar destino" autocomplete="off" enterkeyhint="search"><button type="button" data-act="map">Fechar</button></form>
+    <div id="results"></div>
+  </div>
+  <div id="zooms"><button type="button" id="closer" aria-label="Aproximar">+</button><button type="button" id="wider" aria-label="Afastar">−</button><button type="button" id="locate">Onde estou</button></div>
+  <div id="trip" hidden>
+    <div><h2 id="tname"></h2><p id="tsub"></p><p id="tinfo" role="status"></p></div>
+    <div><button type="button" id="gstart">Iniciar rota</button><button type="button" id="gquit">Encerrar rota</button></div>
+  </div>
 </section>
 
 <p id="credit">Dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a> e Prefeitura de Fortaleza. Relevo: <a href="https://zenodo.org/records/18887460" target="_blank" rel="noopener">GEDTM30</a>, OpenGeoHub (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>), adaptado. Fachadas conferidas em fotos do <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a> (Joelkaula, GLandovsky e outros). <a href="sons/creditos.html" target="_blank" rel="noopener">Sons</a></p>
