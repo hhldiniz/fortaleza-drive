@@ -113,6 +113,18 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - O GPS conhece as conversões proibidas que estão no mapa; outras podem faltar. Ele não fala: as instruções só aparecem escritas.
 - Sem trânsito. Os semáforos funcionam, mas nada obriga a parar.
 
+## Buildings and streets that overlap
+
+In OpenStreetMap, streets and footprints come from different sources and sometimes cross. `tools/recorte.py` cuts every
+building that reaches 0.5 m or more into the asphalt of a ground-level public street, leaving a 0.4 m gap. A building that
+would lose more than half of its area is dropped. This makes the street drivable; the real wall or the real street may be
+somewhere else. Three cases are treated differently:
+
+- **Service roads** (car parks, private accesses) do not cut anything, because many of them really run through a building.
+  Cars can pass through the walls of a building crossed by one.
+- **Open roofs** (petrol stations, canopies) are only cut when they cover more than 50 m² of asphalt.
+- **Gatehouses** mapped with `tunnel=building_passage` or `covered=yes` keep their shape and are drawn as a roof on pillars.
+
 ## Hand-modelled buildings
 
 `web/sites.js` holds ten buildings modelled by hand. Footprints come from OpenStreetMap; heights, proportions, colours

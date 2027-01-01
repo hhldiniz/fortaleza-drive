@@ -252,6 +252,26 @@ check("o Centro de Eventos segura o carro dos dois lados", all(d > 1 for _, d in
 base = json.loads(gzip.open(OUT.parents[1] / "web/base.json.gz").read())
 line = lambda r: list(zip(*[[v / 10 for v in itertools.accumulate(r[i::2])] for i in (0, 1)]))
 within = lambda x, y, r: sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(r, r[1:] + r[:1])) % 2
+# Nenhum prédio sobre o asfalto das vias públicas (tools/recorte.py), nos blocos onde havia mais deles.
+over, seen = [], 0
+for i, j in ((-12, -2), (-3, -20), (-4, -20), (-8, 1), (2, -21), (-5, -2)):
+    d = json.loads(gzip.open(OUT.parents[1] / f"web/tiles/{i}_{j}.json.gz").read())
+    rings = [line(b[5]) for b in d["bld"] if b[4] != 10]
+    for r in d["roads"]:
+        if r[1] < 1 or len(r) > 6:
+            continue
+        pts = line(r[5])
+        for a, b in zip(pts, pts[1:]):
+            n = max(1, round(math.dist(a, b) / 2))
+            for x, y in ((a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n) for k in range(n)):
+                seen += 1
+                over += [[i * 500 + round(x), j * 500 + round(y)] for q in rings if within(x, y, q)]
+check("nenhum prédio em cima da rua", seen > 1000 and not over, (seen, over[:5]))
+p.js("game.place(-5859, -805, 0, true)"); settle()
+r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},q=g.near(-5859,-805,0,30,false);if(!q)return 'null';
+ const a=Math.atan2(q.dy,q.dx),x=q.x-20*Math.cos(a),y=q.y-20*Math.sin(a);Object.assign(c,{x,y,z:g.H(x,y),vz:0,a,v:8,slide:0,steer:0});
+ for(let i=0;i<240;i++)g.step(1/60);const d=Math.hypot(c.x-x,c.y-y);Object.assign(c,s);return JSON.stringify(d)})()"""))
+check("a rua antes tapada por um prédio está livre", r and r > 20, r)
 SITES = {  # nome: (altura mínima e máxima, contornos que seguram o carro, contorno com rua por baixo)
     "aeroporto": (28, 62, [2], 0), "pv": (20, 50, [0], None), "rodoviaria": (9, 20, [1], 0), "estacao": (9, 20, [0], None), "mercado": (18, 40, [0], None),
     "abolicao": (9, 15, [0, 1, 3], None), "nautico": (18, 26, [0], None), "teatro": (16, 21, [0], None), "mis": (11, 16, [0, 1], None), "farol": (12, 15, [0], None)}
