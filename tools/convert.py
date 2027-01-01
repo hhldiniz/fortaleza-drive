@@ -22,6 +22,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import recorte
 import rede
 import relevo
 import ruas
@@ -242,6 +243,8 @@ def set_styles(outlines, roads, hoods, stats):
             # Embasamento de torre: garagem e lojas, não varandas.
             if s in (VARANDA, JANELA, VIDRO) and p["lv"] <= 3:
                 p["style"] = COMERCIO if avenue else PREDINHO
+            if p.get("gate"):  # pórtico: laje sobre pilares, com altura para o carro passar
+                p["style"], p["h"] = COBERTURA, max(p["h"], 4.2)
 
 
 def apply_photos(vols, table, stats):
@@ -383,7 +386,7 @@ def place_signs(items, roads, edges, stats):
                                round(math.degrees(math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]))), PAL.index(col)]))
             continue
         b = q["host"]
-        if not b or b["id"] in TROCADOS | {CATEDRAL} or b["tags"].get("building") == "roof":
+        if not b or b["id"] in TROCADOS | {CATEDRAL} or b["tags"].get("building") == "roof" or b.get("gate"):
             continue
         ring = b["o"] if area(b["o"]) > 0 else b["o"][::-1]
         best = None
@@ -1033,6 +1036,35 @@ def bld(b, t):
            [rel(pack(h), t) for h in b["holes"]]
 
 
+def clear_streets(outlines, vols, roads, H, stats):
+    """Recorta prédios e partes pelo asfalto das vias públicas; o que perde mais da metade sai. Devolve os que ficam.
+    Pórticos e guaritas (gate), sob os quais a rua passa de verdade, ficam inteiros."""
+    streets = recorte.Streets([(r["p"], r["w"], r.get("seg") if "z" in r else None) for r in roads if r["prio"] and not r["passage"]])
+    gone, edges = set(), Grid(12)
+    roof = lambda b: b["tags"].get("building", b["tags"].get("building:part")) in ("roof", "carport")
+    every = list({id(b): b for b in vols + outlines}.values())  # o contorno de prédio com partes não é volume, mas recebe placas
+    for b in every:
+        if b.get("gate") or b.get("host", b["id"]) in INTEIROS or b["id"] in SEM_VOLUME:
+            continue
+        left = recorte.trim([b["o"]] + b["holes"], streets, roof(b))
+        if left == []:
+            stats["prédios que saem por tapar a rua"] += 1
+            gone.add(id(b))
+        elif left:
+            stats["prédios recortados pela rua"] += 1
+            left.sort(key=lambda s: -area(s[0]))
+            b.update(o=left[0][0], holes=left[0][1:], more=left[1:])  # o maior pedaço fica com o nome; os outros viram volumes no fim
+            for ring in (r for s in left for r in s):
+                for p, q in zip(ring[-1:] + ring, ring):
+                    edges.add_seg(p, q, b)
+    # Recortado, o prédio volta a segurar o carro, se nenhuma via de serviço ainda o atravessa.
+    still = {id(b) for r in roads for k, (p, q) in enumerate(zip(r["p"], r["p"][1:])) if not ("z" in r and abs(r["z"][k] - H(*p)) > 3) for _, b in crossings_of(p, q, edges)}
+    for b in every:
+        if "more" in b:
+            b["open"] = roof(b) or id(b) in still
+    return [b for b in outlines if id(b) not in gone], [b for b in vols if id(b) not in gone]
+
+
 def convert_shard(job):
     """Converte uma região e grava os blocos dela. Devolve o que vai para a base."""
     src, tiles, out, ctx = job
@@ -1058,6 +1090,9 @@ def convert_shard(job):
                 continue  # passa por cima ou por baixo
             for _, b in crossings_of(p, q, edges):
                 b["open"] = True  # passagem: não vira parede invisível na rua
+                if r["passage"] and r["prio"] and b["area"] < 300 and b["lv"] <= 2:
+                    for v in [b] + b["parts"]:  # a cabine no meio do pórtico continua sendo cabine
+                        v["gate"] = v.get("gate") or any(hit(p, q, c, d) is not None for c, d in zip(v["o"][-1:] + v["o"], v["o"]))
                 if r["prio"] and r["name"] and b["tile"] in tiles:
                     stats["prédios atravessados por rua com nome"] += not b.get("cutby")
                     b["cutby"] = r["name"]
@@ -1066,6 +1101,13 @@ def convert_shard(job):
             p["open"] = p["open"] or b["open"]
     for r in roads:
         set_width(r, edges, stats if r["tile"] in tiles else collections.Counter())
+
+    outlines, vols = clear_streets(outlines, vols, roads, H, stats)
+    edges = Grid(12)
+    for b in outlines:
+        for ring in [b["o"]] + [s[0] for s in b.get("more", ())]:
+            for p, q in zip(ring[-1:] + ring, ring):
+                edges.add_seg(p, q, b)
 
     levels, count = Grid(30), collections.Counter()
     for r in roads + others:
@@ -1087,6 +1129,7 @@ def convert_shard(job):
     held = [miolo()] + [b["o"] for b in vols if b["id"] == SAGUAO]
     vols = [b for b in vols if b["id"] not in SEM_VOLUME and b.get("host") not in INTEIROS]
     used = apply_photos(vols, ctx["photos"], stats)
+    vols += [{**{k: v for k, v in b.items() if k != "cap"}, "o": o, "holes": holes} for b in vols for o, *holes in b.get("more", ())]
 
     road_grid, ground_grid = Grid(40), Grid(40)  # todas as vias; só as que tocam o chão
     for r in roads:
