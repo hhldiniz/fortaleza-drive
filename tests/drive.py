@@ -2,6 +2,7 @@
 
 Uso: python3 tests/drive.py URL   (capturas em tests/out/)
 """
+import gzip
 import json
 import math
 import pathlib
@@ -151,6 +152,32 @@ for i in range(p.js("document.querySelectorAll('#places button').length")):
 check("paredes seguram o carro", hits[0] > 500 and hits[1] == 0, f"{hits[0]} batidas, {hits[1]} atravessadas")
 check(f"{hits[2]:.0f} km de ruas ({hits[3]:.0f} km em viaduto, túnel ou rampa) sem bloqueio no eixo", not bad, bad[:20])
 
+# Ruas: placas e semáforos por perto, plantas nas áreas verdes e nos canteiros, nenhuma no asfalto.
+STREET = """(()=>{const w=game.world,o={placas:0,perto:0,plantas:0,mudas:0,asfalto:[],desenhos:game.renderer.info.render.triangles};
+for(const t of w.tiles.values()){o.placas+=t.street.length;o.perto+=t.street.filter(m=>m.visible).length;
+ for(const m of t.plants){const a=m.instanceMatrix.array;o[m.userData.kind===2?'mudas':'plantas']+=a.length/16;
+  for(let i=0;i<a.length;i+=16){const x=a[i+12]+t.ox,y=t.oy-a[i+14];w.streets(x,y,12,s=>{const r=s.t.roads[s.t.road.ref[s.k]];if(!r.prio||s.t.road.z0[s.k]===s.t.road.z0[s.k])return;
+   const dx=s.bx-s.ax,dy=s.by-s.ay,u=Math.max(0,Math.min(1,((x-s.ax)*dx+(y-s.ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-s.ax-dx*u,y-s.ay-dy*u)<r.w/2)o.asfalto.push([Math.round(x),Math.round(y),r.name])})}}}
+o.asfalto=[o.asfalto.length,...o.asfalto.slice(0,5)];return JSON.stringify(o)})()"""
+r = {}
+for i in (3, 8, 9):
+    pick(i); r[i] = json.loads(p.js(STREET))
+check("há placas e semáforos em volta", all(q["placas"] > 20 and 0 < q["perto"] < q["placas"] for q in r.values()), {i: (q["placas"], q["perto"]) for i, q in r.items()})
+check("parques e canteiros têm árvores e arbustos", all(q["plantas"] > 400 and q["mudas"] > 50 for q in r.values()) and r[8]["plantas"] > 2000, {i: (q["plantas"], q["mudas"]) for i, q in r.items()})
+check("nenhuma planta no asfalto", not any(q["asfalto"][0] for q in r.values()), {i: q["asfalto"] for i, q in r.items()})
+a = p.js("game.world.street.time.value"); time.sleep(.5); check("os semáforos andam", p.js("game.world.street.time.value") > a + .3)
+heads, clash = [], 0  # nos dados: quem se cruza nunca abre junto
+for f in (pathlib.Path(__file__).parent.parent / "web/tiles").glob("*.gz"):
+    i, j = map(int, f.name.split(".")[0].split("_"))
+    heads += [(i * 500 + x / 10, j * 500 + y / 10, g, e & 1) for k, x, y, g, e in json.loads(gzip.decompress(f.read_bytes())).get("posts", []) if k == 9]
+heads.sort()
+for n, (x, y, g, e) in enumerate(heads):
+    for u, v, h, d in heads[n + 1:]:
+        if u - x > 32:
+            break
+        clash += math.hypot(u - x, v - y) < 32 and abs((g - h + 90) % 180 - 90) > 60 and d == e
+check("semáforos de ruas que se cruzam não abrem juntos", len(heads) > 2000 and not clash, (len(heads), clash))
+
 # Relevo: altitudes conhecidas, na grade que a página usa.
 r = json.loads(p.js("JSON.stringify([[-1510,-900],[2510,-60]].map(([x,y])=>game.H(x,y)))"))
 check("o terreno tem altitude", all(v == v and v > 5 for v in r), r)
@@ -212,7 +239,7 @@ for m in ("picape", "bugue"):
 p.js("localStorage.removeItem('carro')")
 
 # A pé: anda, corre, vira no lugar, não atravessa parede, e as pernas acompanham o chão.
-load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyE")
+load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyE"); time.sleep(.2)
 check("E desce do carro", state()["m"] == "walk" and p.js("game.person.root.visible && !game.model.shell.visible"))
 FEET = """(()=>{const P=game.person,c=game.car;P.root.updateMatrixWorld(true);let lo=1e9,hi=-1e9,bad=0;const v=P.root.position.clone();P.root.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(v.y!==v.y)bad++;lo=Math.min(lo,v.y);hi=Math.max(hi,v.y)}});return JSON.stringify([+(lo-c.z).toFixed(3),+(hi-lo).toFixed(2),bad])})()"""
 r = {}

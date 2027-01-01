@@ -1,10 +1,12 @@
 // O mundo em blocos de 500 m: baixa os que estão perto do carro, solta os que ficaram para trás.
 import * as THREE from "./vendor/three.module.min.js";
-import { attr, eachSeg, merge, onSeg } from "./util.js";
+import { attr, eachSeg, onSeg } from "./util.js";
 import { facadeMaterial } from "./facades.js";
 import { buildSigns } from "./signs.js";
+import { streetMaterials } from "./street.js";
+import { treeGeometries } from "./trees.js";
 import { Lamps, lit } from "./lamps.js";
-import { C, LAYERS, RAIL } from "./tile.js";
+import { C, LAYERS, RAIL, SHRUB } from "./tile.js";
 import { H } from "./relief.js";
 
 const FAR = 4200; // até onde aparecem os prédios altos de blocos ainda não carregados
@@ -16,6 +18,8 @@ const MASK = { map: { value: null }, box: { value: new THREE.Vector4() } }; // b
 // fio na direção da câmera, para o teste de profundidade só esconder o que está atrás do morro.
 const PULL = "mvPosition.xyz *= .996; gl_Position = projectionMatrix * mvPosition;";
 
+const GREEN = [1, 3], ROAD = 8; // camadas com gramado e a do asfalto
+
 function groundMaterial(layer, far) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: !layer });
   m.onBeforeCompile = (sh) => { // granulado leve, só para dar noção de velocidade
@@ -24,10 +28,23 @@ function groundMaterial(layer, far) {
       .replace("#include <project_vertex>", "#include <project_vertex>\n" + (layer ? PULL : ""));
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
       varying vec2 vPos;
-      float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`)
+      float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f);
+        return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
       float fine = 1. - smoothstep(.05, .25, max(fwidth(vPos.x), fwidth(vPos.y)));
-      diffuseColor.rgb *= 1. + (hash(floor(vPos * 7.)) - .5) * .12 * fine;`);
+      diffuseColor.rgb *= 1. + (hash(floor(vPos * 7.)) - .5) * .12 * fine;
+      ${GREEN.includes(layer) ? `{ // grama: manchas de tom e folhas
+        float leaf = smoothstep(.99, 1.12, diffuseColor.g / max(diffuseColor.r, .01));
+        float tone = soft(vPos * .09) * .6 + soft(vPos * .43) * .4, blade = hash(floor(vPos * vec2(23., 9.))) - .5;
+        diffuseColor.rgb *= mix(vec3(1.), mix(vec3(1.12, 1., .86), vec3(.78, .86, .82), tone) * (1. + blade * .28 * fine), leaf);
+      }` : layer === ROAD ? `{ // pista: manchas claras e escuras
+        diffuseColor.rgb *= .9 + .2 * (soft(vPos * .16) * .6 + soft(vPos * .7) * .4);
+        vec2 b = vPos / vec2(.44, .24); b.x += .5 * mod(floor(b.y), 2.); // calçamento, mais pardo que o asfalto: pedras com junta escura
+        vec2 j = smoothstep(vec2(0.), vec2(.09, .16), .5 - abs(fract(b) - .5));
+        float stone = step(diffuseColor.b * 1.12, diffuseColor.r) * step(diffuseColor.r, .3) * fine;
+        diffuseColor.rgb *= mix(1., (.62 + .38 * j.x * j.y) * (.9 + .2 * hash(floor(b))), stone);
+      }` : ""}`);
   };
   const base = m.onBeforeCompile;
   m.onBeforeCompile = (sh) => {
@@ -37,30 +54,8 @@ function groundMaterial(layer, far) {
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D mask; uniform vec4 mbox;")
       .replace("#include <color_fragment>", "if (texture2D(mask, (vec2(vPos.x, -vPos.y) - mbox.xy) / mbox.zw).r > .5) discard;\n#include <color_fragment>");
   };
-  m.customProgramCacheKey = () => `chao${+!!layer}${+!!far}`;
+  m.customProgramCacheKey = () => `chao${+!!layer}${+!!far}${GREEN.includes(layer) ? "g" : layer === ROAD ? "r" : ""}`;
   return lit(m);
-}
-
-function treeGeometries() {
-  const palm = [[new THREE.CylinderGeometry(.11, .2, 7, 5).translate(0, 3.5, 0), 0x8f7a60]];
-  for (let i = 0; i < 9; i++) {
-    const rise = i % 2 ? .75 : .2, P = [[0, 7, 0], [1.3, 7 + rise, 0], [2.7, 6.5 + rise, 0], [3.3, 5.5 + rise, 0]], W = [.1, .42, .34, .03];
-    const v = [];
-    for (let k = 0; k < 3; k++) {
-      const a = P[k], b = P[k + 1], wa = W[k], wb = W[k + 1];
-      v.push(a[0], a[1], wa, b[0], b[1], wb, b[0], b[1], -wb, a[0], a[1], wa, b[0], b[1], -wb, a[0], a[1], -wa);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-    g.computeVertexNormals(); g.rotateY(i / 9 * Math.PI * 2);
-    palm.push([g, i % 2 ? 0x6f9a3f : 0x5b8736]);
-  }
-  const leafy = [
-    [new THREE.CylinderGeometry(.14, .22, 3, 5).translate(0, 1.5, 0), 0x73604b],
-    [new THREE.IcosahedronGeometry(2.3, 1).scale(1, .78, 1).translate(0, 4.2, 0), 0x4f8240],
-    [new THREE.IcosahedronGeometry(1.5, 1).scale(1, .8, 1).translate(1.1, 5.2, .5), 0x5c9048],
-  ];
-  return [merge(leafy), merge(palm)];
 }
 
 const ball = (g, [x, y, z, r]) => { g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), r); return g; };
@@ -115,6 +110,7 @@ export class World {
       deck: lit(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide })), mark: holeMark(), clear: holeClear(),
       pit: lit(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }), { glow: "1.", own: "lampOn" }),
     };
+    this.street = streetMaterials();
     this.treeGeo = treeGeometries(); this.lamps = new Lamps();
     this.jobs = new Map(); this.id = 0;
     this.workers = [0, 1].map(() => {
@@ -155,7 +151,7 @@ export class World {
 
   // Chamado a cada quadro com a posição do carro.
   update(x, y, now, hurry) {
-    this.x = x; this.y = y;
+    this.x = x; this.y = y; this.street.time.value = now / 1000 % 44000;
     for (let n = hurry ? 3 : 1; n && this.ready.length; n--) this.mount(this.ready.shift());
     if (this.waiters.length) this.waiters = this.waiters.filter((w) => !this.covers(w.x, w.y, w.r) || w.ok());
     if (now < (this.next || 0) && !hurry) return;
@@ -175,8 +171,22 @@ export class World {
       });
     }
     if (!list.length && !this.wait.size) this.raise();
-    for (const t of this.tiles.values()) if (t.posts) { t.posts.visible = this.gap(t.i, t.j) < 420; t.halos.visible = this.lit; }
+    for (const t of this.tiles.values()) this.detail(t);
     for (const [k, m] of this.towers) m.visible = !this.tiles.has(k) && this.gap(m.userData.i, m.userData.j) < FAR;
+  }
+
+  detail(t) { // o que se vê de cada bloco conforme a distância
+    const gap = this.gap(t.i, t.j);
+    if (t.posts) { t.posts.visible = gap < 420; t.halos.visible = this.lit; }
+    for (const m of t.street) m.visible = gap < 300;
+    for (const m of t.plants) {
+      const { kind, wild, box, full } = m.userData, x = this.x - t.ox, y = this.y - t.oy, d = Math.hypot(Math.max(box[0] - x, 0, x - box[2]), Math.max(box[1] - y, 0, y - box[3]));
+      const geo = this.treeGeo[kind], level = d > 420 ? 2 : d > 90 || wild && full > 300 ? 1 : 0;
+      m.geometry = geo[Math.min(level, geo.length - 1)];
+      m.visible = kind !== SHRUB || d < 260;
+      m.count = wild && d > 420 ? Math.ceil(full * .6) : full;
+      m.castShadow = d < 150;
+    }
   }
 
   raise() { // depois do que está perto, os prédios altos do resto da cidade
@@ -194,7 +204,7 @@ export class World {
   mount({ i, j, k, out }) {
     this.wait.delete(k);
     if (this.gap(i, j) > this.radius + 400) return; // o carro já foi embora
-    const g = new THREE.Group(), t = { i, j, ox: i * this.size, oy: j * this.size, group: g, solid: out.solid, road: out.road, roads: out.roads };
+    const g = new THREE.Group(), t = { i, j, ox: i * this.size, oy: j * this.size, group: g, solid: out.solid, road: out.road, roads: out.roads, street: [], plants: [] };
     g.position.set(t.ox, 0, -t.oy);
     if (out.ground) {
       const geo = ball(flat(out.ground), out.ground.ball);
@@ -210,16 +220,26 @@ export class World {
     if (out.extra) {
       const m = new THREE.Mesh(ball(flat(out.extra), out.extra.ball), this.mat.extra); m.castShadow = m.receiveShadow = true; g.add(m);
     }
-    out.trees.forEach((list, kind) => {
-      if (!list.length) return;
-      const m = new THREE.InstancedMesh(this.treeGeo[kind], this.mat.tree, 0);
-      m.count = list.length / 16; m.instanceMatrix = new THREE.InstancedBufferAttribute(list, 16);
-      m.castShadow = true; m.computeBoundingSphere(); g.add(m);
-    });
+    for (const { kind, wild, box, m: list, c } of out.trees) {
+      const m = new THREE.InstancedMesh(this.treeGeo[kind][0], this.mat.tree, 0), full = list.length / 16;
+      m.count = full; m.instanceMatrix = new THREE.InstancedBufferAttribute(list, 16); m.instanceColor = new THREE.InstancedBufferAttribute(c, 3, true);
+      m.userData = { kind, wild, box, full }; m.computeBoundingSphere(); t.plants.push(m); g.add(m);
+    }
+    if (out.street) {
+      const { body, lens } = out.street, add = (d, mat) => {
+        const q = ball(new THREE.BufferGeometry(), d.ball);
+        q.setAttribute("position", attr(d.p, 3));
+        if (d.t) { q.setAttribute("normal", attr(d.n, 3, true)); q.setAttribute("color", attr(d.c, 3, true)); q.setAttribute("uv", attr(d.t, 2)); }
+        else { q.setAttribute("sig", attr(d.g, 3)); q.setAttribute("quad", attr(d.q, 2)); }
+        const m = new THREE.Mesh(q, mat); t.street.push(m); g.add(m); return m;
+      };
+      if (body) { const m = add(body, this.street.body); m.castShadow = m.receiveShadow = true; }
+      if (lens) add(lens, this.street.lens).renderOrder = 4;
+    }
     if (out.lamps) { Object.assign(t, this.lamps.build(out.lamps)); g.add(t.posts, t.halos); this.lamps.dirty = true; }
     if (out.signs) g.add(buildSigns(out.signs, this.base.pal, this.mat.extra, t.ox, t.oy));
     g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });
-    this.tiles.set(k, t); this.group.add(g); this.cover(t, 255);
+    this.tiles.set(k, t); this.group.add(g); this.cover(t, 255); this.detail(t);
     const far = this.towers.get(k); if (far) far.visible = false;
   }
 
