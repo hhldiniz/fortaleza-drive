@@ -2,7 +2,7 @@
 
 As cores e os tipos de fachada destes prédios foram conferidos, a olho, em fotos do Wikimedia Commons. As fotos não são distribuídas com o jogo.
 
-Autores: Joelkaula (78), GLandovsky (27), Fronteira (2), Ivan Stesso (2), Esquilo (2), Lyssuel Calvet from São Luis, Brasil (1), Amancio do Compromisso (1), handerson1755 (1), Paul R. Burley (1), W26 (1).
+Autores: Joelkaula (78), GLandovsky (27), copagov (2), Fronteira (2), Governo Federal Brasileiro (2), Ivan Stesso (2), Esquilo (2), Lyssuel Calvet from São Luis, Brasil (1), Amancio do Compromisso (1), handerson1755 (1), Fábio Lima/Portal da Copa/Março de 2013 (1), Paul R. Burley (1), W26 (1).
 
 | Prédio | Foto | Autor | Licença |
 |---|---|---|---|
@@ -10,6 +10,8 @@ Autores: Joelkaula (78), GLandovsky (27), Fronteira (2), Ivan Stesso (2), Esquil
 | Antiga Escola Normal | [Antiga Escola Normal 02.jpg](https://commons.wikimedia.org/wiki/File:Antiga_Escola_Normal_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Antiga Alfândega (Caixa Cultural) | [Antiga alfândega de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Antiga_alf%C3%A2ndega_de_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Antigo Colégio das Doroteias | [Antigo Colégio Doroteias 01.jpg](https://commons.wikimedia.org/wiki/File:Antigo_Col%C3%A9gio_Doroteias_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Arena Castelão (modelo próprio) | [Arena Castelão 12.jpg](https://commons.wikimedia.org/wiki/File:Arena_Castel%C3%A3o_12.jpg) | copagov | CC BY 2.0 |
+| Arena Castelão (modelo próprio) | [Arena Castelão 14.jpg](https://commons.wikimedia.org/wiki/File:Arena_Castel%C3%A3o_14.jpg) | copagov | CC BY 2.0 |
 | Arquivo Público do Ceará | [Arquivo Público CE 02.jpg](https://commons.wikimedia.org/wiki/File:Arquivo_P%C3%BAblico_CE_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Torre areia da Volta da Jurema | [Avenida Beira Mar (Fortaleza) 19.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_19.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Blue Tree Towers | [Avenida Beira Mar (Fortaleza) 34.jpg](https://commons.wikimedia.org/wiki/File:Avenida_Beira_Mar_%28Fortaleza%29_34.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -36,6 +38,8 @@ Autores: Joelkaula (78), GLandovsky (27), Fronteira (2), Ivan Stesso (2), Esquil
 | Muros da antiga Casa de Detenção | [Casa de Detenção 01.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Deten%C3%A7%C3%A3o_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Muros da antiga Casa de Detenção | [Casa de Detenção 02.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Deten%C3%A7%C3%A3o_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Casa de Juvenal Galeno | [Casa de Juvenal Galeno 01.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Juvenal_Galeno_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Arena Castelão (modelo próprio) | [Castelão Arena (6).jpg](https://commons.wikimedia.org/wiki/File:Castel%C3%A3o_Arena_%286%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
+| Arena Castelão (modelo próprio) | [Castelão Arena (7).jpg](https://commons.wikimedia.org/wiki/File:Castel%C3%A3o_Arena_%287%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
 | Center Um | [Center Um Shopping 03.jpg](https://commons.wikimedia.org/wiki/File:Center_Um_Shopping_03.jpg) | Amancio do Compromisso | CC BY 4.0 |
 | Centro Cultural Banco do Nordeste | [Centro Cultural Banco do Nordeste 02.jpg](https://commons.wikimedia.org/wiki/File:Centro_Cultural_Banco_do_Nordeste_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Centro Cultural Belchior | [Centro Cultural Belchior 01.jpg](https://commons.wikimedia.org/wiki/File:Centro_Cultural_Belchior_01.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -55,6 +59,7 @@ Autores: Joelkaula (78), GLandovsky (27), Fronteira (2), Ivan Stesso (2), Esquil
 | Escola de Gastronomia e Hotelaria do Ceará | [Escola de Gastronomia e Hotelaria do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_de_Gastronomia_e_Hotelaria_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Estação João Felipe | [Estação ferroviária João Felipe 01.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_ferrovi%C3%A1ria_Jo%C3%A3o_Felipe_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Estoril | [Estoril em Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Estoril_em_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Arena Castelão (modelo próprio) | [Fortaleza Arena.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_Arena.jpg) | Fábio Lima/Portal da Copa/Março de 2013 | CC BY 3.0 br |
 | Fortaleza de Nossa Senhora da Assunção | [Fortaleza Nossa Senhora da Assunção 02.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_Nossa_Senhora_da_Assun%C3%A7%C3%A3o_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Quartel da 10ª Região Militar | [Fortaleza de Nossa Senhora da Assunção 01.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_de_Nossa_Senhora_da_Assun%C3%A7%C3%A3o_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Estação das Artes (galpões) | [Galpões RFFSA - Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Galp%C3%B5es_RFFSA_-_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
