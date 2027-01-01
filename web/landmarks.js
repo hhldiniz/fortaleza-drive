@@ -219,7 +219,32 @@ export function caps(city, P) {
   }
 }
 
+// Casa da Rua Medelim, 3185: muro liso com a porta à esquerda, o número inclinado e o telhado atrás.
+// Origem no canto leste da fachada; x = para a direita de quem olha da rua, z = para a rua.
+function medelim() {
+  const a = { x: -13624.61, y: -7207.65 }, b = { x: -13634.14, y: -7206.47 }, L = Math.hypot(b.x - a.x, b.y - a.y), P = [], g = new THREE.Group();
+  const wall = 0xa3a29d, band = 0x77767a, dark = 0x37363a, door = 1.93;
+  P.push([box(-.02, L, -.8, 3.36, -.2, .06), wall], [box(-.06, L + .04, 3.3, 3.46, -.22, .13), 0x8f8e8a]); // muro e pingadeira
+  P.push([box(door - .82, door + .82, 0, 2.52, .05, .09), band]); // moldura pintada em volta da porta
+  for (const x of [door - .5, door + .42]) P.push([box(x, x + .08, 0, 2.34, .05, .13), dark]);
+  P.push([box(door - .5, door + .5, 2.26, 2.36, .05, .13), dark], [box(door - .6, door + .6, -.5, .06, 0, .4), 0x8a8880]); // verga e batente
+  P.push([new THREE.CylinderGeometry(.055, .055, .5, 10).rotateX(Math.PI / 2 + .25).translate(.2, 3.02, .24), 0xd9d6cc]); // cano da calha
+  P.push([ridgeZ(-11, -3.2, 2.6, 3.3, 4.5, 3.4), 0x7d4a36]); // telhado de duas águas, recuado
+  g.add(solid(P));
+  const room = canvas(168, 440, (c, w, h) => { // porta aberta: sala clara ao fundo e a folha encostada à direita
+    c.fillStyle = "#b9b4aa"; c.fillRect(0, 0, w, h); c.fillStyle = "#8f8a80"; c.fillRect(0, h * .84, w, h * .16);
+    c.fillStyle = "#4a3b33"; c.fillRect(w * .06, h * .25, w * .38, h * .22); c.fillStyle = "#8d7460"; c.fillRect(w * .1, h * .27, w * .3, h * .18);
+    c.fillStyle = "#3b3a3e"; c.fillRect(w * .56, 0, w * .44, h); c.fillStyle = "#2c2b2f"; c.fillRect(w * .62, h * .06, w * .32, h * .88);
+  });
+  const open = plate(room, .88, 2.28, door, .02, .095, 0); open.material.emissive.set(0xffffff); open.material.emissiveMap = room; open.material.emissiveIntensity = .22;
+  const digits = canvas(256, 128, (c, w, h) => { c.font = "800 112px Overpass, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#4b4a48"; c.fillText("3185", w / 2 + 4, h * .56 + 4); c.fillStyle = "#f4ecca"; c.fillText("3185", w / 2, h * .56); });
+  const number = plate(digits, .76, .38, 0, 0, .075, 0); number.position.set(door + 1.14, 2.42, .075); number.rotation.z = .95;
+  g.add(open, number);
+  g.position.set(a.x, H((a.x + b.x) / 2, (a.y + b.y) / 2), -a.y); g.rotation.y = Math.atan2(b.y - a.y, b.x - a.x);
+  return g;
+}
+
 export function buildLandmarks(city) {
-  const g = new THREE.Group(); g.add(cathedral(), dragao(city), pier());
+  const g = new THREE.Group(); g.add(cathedral(), dragao(city), pier(), medelim());
   return g;
 }

@@ -99,6 +99,8 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   existe, senão porte, bairro e avenida próxima.
 - Catedral, Dragão do Mar e Ponte dos Ingleses são modelos aproximados
   (`web/landmarks.js`), feitos a partir de fotos do Wikimedia Commons.
+- A casa da Rua Medelim, 3185, também tem modelo próprio, feito de uma foto noturna: a cor é aproximada, e o que a foto não mostra
+  ficou liso. O lugar foi deduzido dos números vizinhos. O calçamento vale para o trecho da rua em frente, que o mapa não informa.
 - Rios e lagoas seguram o carro; as pontes ficam livres.
 - Em vielas, paredes a menos de 1,1 m do eixo da rua não colidem.
 - O GPS conhece as conversões proibidas que estão no mapa; outras podem faltar. Ele não fala: as instruções só aparecem escritas.

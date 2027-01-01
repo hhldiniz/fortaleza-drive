@@ -59,6 +59,8 @@ def read_buildings(els, stats):
         for outer, holes in rings(e):
             if abs(area(outer)) < 3:
                 continue
+            if e["id"] == MEDELIM:
+                outer = [q for p in outer for q in [MEDELIM_CANTOS.get((round(p[0]), round(p[1])), p)] if q]
             h, lv = num(t.get("height")), num(t.get("building:levels"))
             if not h and lv:
                 h = lv * 3.0
@@ -133,6 +135,10 @@ CATEDRAL = 1170435911
 DRAGAO = proj(-3.7218, -38.5205)
 DRAGAO_IDS = {1170435797, 1170436038}
 PONTE = ((-1330, 858), (-1266, 1131))  # eixo da Ponte dos Ingleses
+# Rua Medelim, 3185, vista em foto: muro reto na calçada, sem o recuo do contorno do mapa, e calçamento na rua.
+# A posição do número é deduzida dos vizinhos (3087 e 3205). A fachada está em web/landmarks.js.
+MEDELIM, MEDELIM_RUA, MEDELIM_PORTA = 1169880160, 234559827, (-13626.5, -7207.4)
+MEDELIM_CANTOS = {(-13628, -7211): None, (-13635, -7210): (-13634.14, -7206.47)}  # contorno em metros -> canto novo
 
 
 def set_styles(outlines, roads, hoods, stats):
@@ -447,6 +453,8 @@ def read_road(t, nodes, g, wid):
         if last or s + math.dist(pts[j], pts[j + 1]) > PIECE:
             p = pts[i:j + 1]
             m = cut(p, s / 2 - 0.1, s / 2 + 0.1)
+            if wid == MEDELIM_RUA:
+                road["surf"] = int(any(seg_dist(MEDELIM_PORTA, a, b) < 20 for a, b in zip(p, p[1:])))
             yield {**road, "p": p, "n": ns[i:j + 1], "tile": tile_of(m[0] if m else p[0])}
             i, s = j, 0
 
@@ -1286,6 +1294,7 @@ def main(src, web, ids=None):
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
     photos = json.loads((pathlib.Path(__file__).resolve().parent / "fachadas.json").read_text())["predios"]
+    photos[str(MEDELIM)] = {"cor": "#a3a29d", "estilo": "liso", "andares": 1}
     centro = [(m, o) for m, o in hoods if m == "Centro"]
     jobs = []
     for c, ts in sorted(shards.items(), key=lambda kv: -(tmp / f"{kv[0][0]}_{kv[0][1]}.pickle").stat().st_size):

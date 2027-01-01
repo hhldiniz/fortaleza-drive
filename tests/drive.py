@@ -178,6 +178,12 @@ for n, (x, y, g, e) in enumerate(heads):
         clash += math.hypot(u - x, v - y) < 32 and abs((g - h + 90) % 180 - 90) > 60 and d == e
 check("semáforos de ruas que se cruzam não abrem juntos", len(heads) > 2000 and not clash, (len(heads), clash))
 
+# Casa da Rua Medelim: o modelo fica rente à calçada, na rua de calçamento, e o muro segura o carro em toda a frente.
+p.js("game.place(-13629.5, -7201.5, Math.PI, true)"); settle(); time.sleep(.3); p.shot(OUT / "medelim.png")
+r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},out=[];for(const x of [-13625.5,-13628,-13631,-13633.5]){Object.assign(c,{x,y:-7202,a:-Math.PI/2+.124,v:6,slide:0,steer:0});for(let i=0;i<90;i++)g.step(1/60);out.push(+c.y.toFixed(1))}Object.assign(c,s);
+ return JSON.stringify({rua:g.at()?.r.name,y:out})})()"""))
+check("a casa da Rua Medelim segura o carro em toda a frente", r["rua"] == "Rua Medelim" and all(y > -7208 for y in r["y"]), r)
+
 # Relevo: altitudes conhecidas, na grade que a página usa.
 r = json.loads(p.js("JSON.stringify([[-1510,-900],[2510,-60]].map(([x,y])=>game.H(x,y)))"))
 check("o terreno tem altitude", all(v == v and v > 5 for v in r), r)
