@@ -178,6 +178,17 @@ for n, (x, y, g, e) in enumerate(heads):
         clash += math.hypot(u - x, v - y) < 32 and abs((g - h + 90) % 180 - 90) > 60 and d == e
 check("semáforos de ruas que se cruzam não abrem juntos", len(heads) > 2000 and not clash, (len(heads), clash))
 
+# Cruzamento de ruas de blocos diferentes: o asfalto segue liso de uma à outra, de onde quer que se olhe.
+# Só com o chão à vista e sem a pintura, mede a cor ao longo de cada rua; o meio-fio é bem mais claro que o asfalto.
+p.js("game.place(2004.4, -1284.9, .5, true)"); settle(); time.sleep(.3)
+r = json.loads(p.js("""(()=>{const {renderer:R,camera:C,scene:S,model}=game,gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,b=new Uint8Array(4),v=C.position.clone(),out=[],X=2004.4,Y=-1284.9,Z=game.H(X,Y),arms=[],hid=[],off=(o)=>{if(o.visible){o.visible=false;hid.push(o)}};
+ off(model.root);off(game.world.mat.ground.at(-1));for(const t of game.world.tiles.values())for(const o of t.group.children)if(o.renderOrder!==-5)off(o);
+ game.world.streets(X,Y,1,s=>{for(const [x,y] of [[s.ax,s.ay],[s.bx,s.by]]){const d=Math.hypot(x-X,y-Y);if(d>4&&Math.min(Math.hypot(s.ax-X,s.ay-Y),Math.hypot(s.bx-X,s.by-Y))<.2)arms.push([(x-X)/d,(y-Y)/d])}});
+ for(let k=0;k<8;k++){const t=k*Math.PI/4+.2;C.position.set(X-Math.cos(t)*9,Z+6,-(Y-Math.sin(t)*9));C.lookAt(X,Z,-Y);C.updateMatrixWorld();R.render(S,C);let top=0;
+  for(const [c,n] of arms)for(let r=0;r<=4;r+=.08)for(let o=-2;o<=2;o+=.5){const x=X+c*r-n*o,y=Y+n*r+c*o;v.set(x,game.H(x,y),-y).project(C);gl.readPixels((v.x+1)/2*w|0,(v.y+1)/2*h|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);top=Math.max(top,b[0])}out.push(top)}
+ for(const o of hid)o.visible=true;return JSON.stringify([arms.length,...out])})()"""))
+check("nenhuma linha corta o cruzamento, de nenhum lado", r[0] == 4 and max(r[1:]) < 110, r)
+
 # Casa da Rua Medelim: o modelo fica rente à calçada, na rua de calçamento, e o muro segura o carro em toda a frente.
 p.js("game.place(-13629.5, -7201.5, Math.PI, true)"); settle(); time.sleep(.3); p.shot(OUT / "medelim.png")
 r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},out=[];for(const x of [-13625.5,-13628,-13631,-13633.5]){Object.assign(c,{x,y:-7202,a:-Math.PI/2+.124,v:6,slide:0,steer:0});for(let i=0;i<90;i++)g.step(1/60);out.push(+c.y.toFixed(1))}Object.assign(c,s);

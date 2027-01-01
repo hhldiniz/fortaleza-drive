@@ -9,7 +9,7 @@ import { CUT, Solid, buildDeck, onDeck, unpackDeck } from "./decks.js";
 import { buildStreet } from "./street.js";
 
 export const WALL = 0, SOFT = 1, TREE = 2, SEA = 3, LIMIT = 4, LAKE = 5, RAIL = 6, PILLAR = 7; // tipos de obstáculo
-export const LAYERS = 10; // camadas do chão, de baixo para cima
+export const LAYERS = 11; // camadas do chão, de baixo para cima
 
 const ringArea = (r) => THREE.ShapeUtils.area(r);
 
@@ -26,7 +26,8 @@ function pack(b) { // Buf -> vetores do tamanho certo, com a esfera que envolve 
 // ------------------------------------------------------------------ chão
 // Tudo o que fica no chão é recortado pelos triângulos do terreno, então assenta exato
 // nele. O terreno grava profundidade; as camadas de cima só testam, e a ordem entre elas é
-// a ordem de desenho. Isso elimina o z-fighting.
+// a ordem de desenho. Isso elimina o z-fighting. Cada camada é desenhada em todos os blocos antes
+// da seguinte; o que uma rua deve cobrir na esquina, mesmo vindo do bloco vizinho, fica numa camada abaixo dela.
 
 const STEP = 25, unit = (v) => Math.max(-127, Math.min(127, v * 127));
 
@@ -178,9 +179,9 @@ function ground(city, roads, ox, oy, size) {
     () => strip(0, C.path),
     () => strip(1, C.cycle),
     () => { for (const [k, rings] of areas) if (k === PIER) f.poly(rings.map(unpack), AREA[k]); strip(2, AREA[PIER]); strip(4, C.rail); },
+    () => { for (const r of flat) if (r.prio && r.walk > .3 && r.surf !== DIRT) f.ribbon(r.p, r.w + .34, C.kerb, true); }, // meio-fio: as pistas o cobrem nas esquinas
     () => { strip(3, C.service); for (const r of flat) if (!r.prio) f.ribbon(r.p, r.w, C.service, true); },
     () => {
-      for (const r of flat) if (r.prio && r.walk > .3 && r.surf !== DIRT) f.ribbon(r.p, r.w + .34, C.kerb, true); // meio-fio
       for (const r of flat) if (r.prio) f.ribbon(r.p, r.w, SURFACE[r.surf], true);
       wear(f, flat);
     },
