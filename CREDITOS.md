@@ -2,7 +2,7 @@
 
 As cores e os tipos de fachada destes prédios foram conferidos, a olho, em fotos do Wikimedia Commons. As fotos não são distribuídas com o jogo.
 
-Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto Neto (5), Paul R. Burley (4), Claudio Oliveira Lim… (3), ME/Portal da Copa (2), copagov (2), Fronteira (2), Amancio do Compromisso (2), Alexandro Dias (2), David Moraes de Andrade (2), Esquilo (2), W26 (2), Falcão Jr. (When a Brazilian website uses photos that wasn't made by their staff, they use the word "Divulgação") (1), Lyssuel Calvet from São Luis, Brasil (1), Ivan Stesso (1), Demetrio Jereissati (1), handerson1755 (1), pt:Usuário:Mansueto77 (1), Ruan Moreira Peixoto (1), Thais S Monteiro (1), Dominique Greusard (1), Fábio Lima/Portal da Copa/Março de 2013 (1), Patricialaraia (1), Tiago Stille (1), Ruan moreira (1), Joalpe (1).
+Autores: Joelkaula (134), GLandovsky (34), Governo Federal Brasileiro (6), Porto Neto (5), Paul R. Burley (4), Claudio Oliveira Lim… (3), ME/Portal da Copa (2), copagov (2), Fronteira (2), Amancio do Compromisso (2), Alexandro Dias (2), David Moraes de Andrade (2), Esquilo (2), W26 (2), Falcão Jr. (When a Brazilian website uses photos that wasn't made by their staff, they use the word "Divulgação") (1), Lyssuel Calvet from São Luis, Brasil (1), Ivan Stesso (1), Demetrio Jereissati (1), handerson1755 (1), pt:Usuário:Mansueto77 (1), Ruan Moreira Peixoto (1), Thais S Monteiro (1), Dominique Greusard (1), Fábio Lima/Portal da Copa/Março de 2013 (1), Patricialaraia (1), Tiago Stille (1), Ruan moreira (1), Joalpe (1).
 
 | Prédio | Foto | Autor | Licença |
 |---|---|---|---|
@@ -47,6 +47,7 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Biblioteca Estadual do Ceará | [Biblioteca Estadual do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Biblioteca_Estadual_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | CAEN da UFC | [CAEN UFC 01.jpg](https://commons.wikimedia.org/wiki/File:CAEN_UFC_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Casa Amarela Eusélio Oliveira | [Casa Amarela Eusélio Oliveira 01.jpg](https://commons.wikimedia.org/wiki/File:Casa_Amarela_Eus%C3%A9lio_Oliveira_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Casa Publicadora Brasileira | [Casa Publicadora Brasileira em Fortaleza 20.jpg](https://commons.wikimedia.org/wiki/File:Casa_Publicadora_Brasileira_em_Fortaleza_20.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Casa de Cultura Alemã da UFC, Casa de Cultura Alemã da UFC (bloco alto) | [Casa de Cultura Alemã 01.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Cultura_Alem%C3%A3_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Muros da antiga Casa de Detenção | [Casa de Detenção 01.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Deten%C3%A7%C3%A3o_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Muros da antiga Casa de Detenção | [Casa de Detenção 02.jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Deten%C3%A7%C3%A3o_02.jpg) | GLandovsky | CC BY-SA 4.0 |
@@ -77,7 +78,8 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Náutico Atlético Cearense (modelo próprio) | [Clube Náutico Atlético Cearense.jpg](https://commons.wikimedia.org/wiki/File:Clube_N%C3%A1utico_Atl%C3%A9tico_Cearense.jpg) | Demetrio Jereissati | CC BY-SA 4.0 |
 | Colégio Justiniano de Serpa | [Colégio Estadual Justiniano de Serpa 01.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Estadual_Justiniano_de_Serpa_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Colégio Justiniano de Serpa | [Colégio Estadual Justiniano de Serpa 02.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Estadual_Justiniano_de_Serpa_02.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Capela do Colégio Juvenal de Carvalho | [Colégio Juvenal de Carvalho 01.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Juvenal_de_Carvalho_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Capela do Colégio Juvenal de Carvalho, Capela do Colégio Juvenal de Carvalho (torre) | [Colégio Juvenal de Carvalho 01.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Juvenal_de_Carvalho_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Colégio Marista | [Colégio Marista 05.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Marista_05.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Colégio da Imaculada Conceição | [Colégio da Imaculada Conceição 02.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_da_Imaculada_Concei%C3%A7%C3%A3o_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Centro de Design do Ceará | [Complexo Cultural Estação das Artes 01.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Cultural_Esta%C3%A7%C3%A3o_das_Artes_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Palácio da Abolição (modelo próprio) | [Complexo Palácio da Abolição CE 01.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
@@ -102,23 +104,26 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Quartel da 10ª Região Militar | [Fortaleza de Nossa Senhora da Assunção 01.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_de_Nossa_Senhora_da_Assun%C3%A7%C3%A3o_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Fórum Autran Nunes | [Fórum Autran Nunes 01.jpg](https://commons.wikimedia.org/wiki/File:F%C3%B3rum_Autran_Nunes_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Estação das Artes (galpões) | [Galpões RFFSA - Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Galp%C3%B5es_RFFSA_-_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Ginásio Poliesportivo da Parangaba | [Ginásio Poliesportivo da Parangaba 01.jpg](https://commons.wikimedia.org/wiki/File:Gin%C3%A1sio_Poliesportivo_da_Parangaba_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hemoce | [HEMOCE 01.jpg](https://commons.wikimedia.org/wiki/File:HEMOCE_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Haroldo Juaçaba | [HHJ-ICC 01.jpg](https://commons.wikimedia.org/wiki/File:HHJ-ICC_01.jpg) | Porto Neto | CC BY-SA 4.0 |
 | Hospital Central de Fortaleza | [Hospital Central de Fortaleza 05.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Central_de_Fortaleza_05.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Geral César Cals | [Hospital Cesar Cals 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Cesar_Cals_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Cura d'Ars | [Hospital Cura d'Ars 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Cura_d%27Ars_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Geral de Fortaleza | [Hospital Geral de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Geral_de_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hospital Luís França | [Hospital Luis de França.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Luis_de_Fran%C3%A7a.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Nosso Lar | [Hospital Nosso Lar 04.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Nosso_Lar_04.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hospital Pronto Socorro de Acidentados | [Hospital Pronto Socorro de Acidentados 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Pronto_Socorro_de_Acidentados_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Sarah | [Hospital SARAH Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_SARAH_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Sarah (torre) | [Hospital SARAH Fortaleza 03.jpg](https://commons.wikimedia.org/wiki/File:Hospital_SARAH_Fortaleza_03.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Torre laranja e preta, Hotel Bourbon, Torre estreita cor de tijolo, Torre escura com frisos creme, Torre branca atrás do Bourbon, Torre tijolo e branca | [Hotels in Fortaleza.jpg](https://commons.wikimedia.org/wiki/File:Hotels_in_Fortaleza.jpg) | Esquilo | CC BY-SA 3.0 |
 | Hub Cultural Porto Dragão | [Hub Cultural Porto Dragão 01.jpg](https://commons.wikimedia.org/wiki/File:Hub_Cultural_Porto_Drag%C3%A3o_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Ideal Clube (torre) | [Ideal Clube 01.jpg](https://commons.wikimedia.org/wiki/File:Ideal_Clube_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Ideal Clube | [Ideal Clube 05.jpg](https://commons.wikimedia.org/wiki/File:Ideal_Clube_05.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Igreja Matriz de São José, Vila Peri | [Igreja Matriz de São José - Vila Peri 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_Matriz_de_S%C3%A3o_Jos%C3%A9_-_Vila_Peri_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja Matriz de São José, Vila Peri, Igreja Matriz de São José, Vila Peri (torre) | [Igreja Matriz de São José - Vila Peri 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_Matriz_de_S%C3%A3o_Jos%C3%A9_-_Vila_Peri_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de Cristo Rei (conjunto) | [Igreja de Cristo Rei 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Cristo_Rei_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de Cristo Rei, Igreja de Cristo Rei (torre) | [Igreja de Cristo Rei 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Cristo_Rei_02.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Igreja de Nossa Senhora da Conceição, Messejana, Igreja de Nossa Senhora da Conceição, Messejana (nave) | [Igreja de Nossa Senhora da Conceição (Messejana) 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_%28Messejana%29_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de Nossa Senhora da Conceição, Messejana, Igreja de Nossa Senhora da Conceição, Messejana (nave), Igreja de Nossa Senhora da Conceição, Messejana (torre) | [Igreja de Nossa Senhora da Conceição (Messejana) 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_%28Messejana%29_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de Nossa Senhora das Dores, Igreja de Nossa Senhora das Dores (torre) | [Igreja de Nossa Senhora das Dores 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_das_Dores_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja do Patrocínio, Igreja do Patrocínio (torre) | [Igreja de Nossa Senhora do Patrocínio 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_do_Patroc%C3%ADnio_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Prédio de brises na Praça José de Alencar | [Igreja de Nossa Senhora do Patrocínio 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_do_Patroc%C3%ADnio_02.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -126,8 +131,8 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Igreja de São Pedro Apóstolo | [Igreja de São Pedro Apóstolo 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_Ap%C3%B3stolo_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de São Pedro Apóstolo (torre) | [Igreja de São Pedro Apóstolo 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_Ap%C3%B3stolo_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de São Pedro dos Pescadores | [Igreja de São Pedro dos Pescadores 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_dos_Pescadores_01.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Igreja de São Vicente de Paulo | [Igreja de São Vicente de Paulo 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Vicente_de_Paulo_01.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Igreja do Carmo | [Igreja do Carmo (Fortaleza) 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Carmo_%28Fortaleza%29_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de São Vicente de Paulo, Igreja de São Vicente de Paulo (torre norte), Igreja de São Vicente de Paulo (torre sul) | [Igreja de São Vicente de Paulo 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Vicente_de_Paulo_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja do Carmo, Igreja do Carmo (torre) | [Igreja do Carmo (Fortaleza) 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Carmo_%28Fortaleza%29_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja do Pequeno Grande | [Igreja do Pequeno Grande 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Pequeno_Grande_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja do Rosário | [Igreja do Rosário - Fortaleza CE.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Ros%C3%A1rio_-_Fortaleza_CE.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Igreja do Rosário (torre) | [Igreja do Rosário de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Ros%C3%A1rio_de_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
@@ -135,6 +140,7 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Instituto Doutor José Frota | [Instituto Doutor José Frota - IJF 01.jpg](https://commons.wikimedia.org/wiki/File:Instituto_Doutor_Jos%C3%A9_Frota_-_IJF_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Instituto do Ceará | [Instituto do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Instituto_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Theatro José de Alencar (modelo próprio) | [José de Alencar Theatre (2).jpg](https://commons.wikimedia.org/wiki/File:Jos%C3%A9_de_Alencar_Theatre_%282%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
+| Liceu do Ceará | [Liceu do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Liceu_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Lord Hotel | [Lord Hotel em Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Lord_Hotel_em_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Museu da Imagem e do Som (modelo próprio) | [MIS-CE - Casa de Fausto Cabral 01.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Museu da Imagem e do Som (modelo próprio) | [MIS-CE - Casa de Fausto Cabral 06.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_06.jpg) | GLandovsky | CC BY-SA 4.0 |
@@ -149,6 +155,7 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Mercado dos Pinhões, Mercado dos Pinhões (vão central) | [Mercado dos Pinhões 01.jpg](https://commons.wikimedia.org/wiki/File:Mercado_dos_Pinh%C3%B5es_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Museu da Fotografia | [Museu da Fotografia Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_da_Fotografia_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Museu da Indústria | [Museu da Indústria 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_da_Ind%C3%BAstria_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Museu Maçônico do Ceará | [Museu da Maçonaria do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_da_Ma%C3%A7onaria_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Museu de Arte da UFC, Museu de Arte da UFC (parede curva) | [Museu de Arte da UFC 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_de_Arte_da_UFC_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Museu do Ceará | [Museu do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_do_Cear%C3%A1_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Nordeste Palace Hotel | [Nordeste Palace Hotel 02.jpg](https://commons.wikimedia.org/wiki/File:Nordeste_Palace_Hotel_02.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -190,6 +197,7 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Pirata Bar, casarão amarelo | [Rua dos Tabajaras 32.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_32.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Pirata Bar, casarão azul | [Rua dos Tabajaras 35.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_35.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Santa Casa de Misericórdia | [Santa Casa de Misericórdia Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Santa_Casa_de_Miseric%C3%B3rdia_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Santuário de São Benedito, Santuário de São Benedito (torre) | [Santuário Arquidiocesano - Igreja de São Benedito 08.jpg](https://commons.wikimedia.org/wiki/File:Santu%C3%A1rio_Arquidiocesano_-_Igreja_de_S%C3%A3o_Benedito_08.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Secretaria de Finanças | [Secretaria de Finanças de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Secretaria_de_Finan%C3%A7as_de_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Antiga sede do Sport Club Maguari | [Sede Sport Club Maguari 01.jpg](https://commons.wikimedia.org/wiki/File:Sede_Sport_Club_Maguari_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Tribunal Regional Eleitoral do Ceará, Tribunal Regional Eleitoral do Ceará (rampa) | [Sede TRE CE 01.jpg](https://commons.wikimedia.org/wiki/File:Sede_TRE_CE_01.jpg) | Ruan moreira | CC0 |
@@ -208,6 +216,8 @@ Autores: Joelkaula (124), GLandovsky (34), Governo Federal Brasileiro (6), Porto
 | Rodoviária Engenheiro João Thomé (modelo próprio) | [Terminal Rodoviário Eng. João Thomé 02.jpg](https://commons.wikimedia.org/wiki/File:Terminal_Rodovi%C3%A1rio_Eng._Jo%C3%A3o_Thom%C3%A9_02.jpg) | Porto Neto | CC BY-SA 4.0 |
 | Rodoviária Engenheiro João Thomé (modelo próprio) | [Terminal Rodoviário Eng. João Thomé 03.jpg](https://commons.wikimedia.org/wiki/File:Terminal_Rodovi%C3%A1rio_Eng._Jo%C3%A3o_Thom%C3%A9_03.jpg) | Porto Neto | CC BY-SA 4.0 |
 | Theatro José de Alencar (modelo próprio) | [Theatro José de Alencar em Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Theatro_Jos%C3%A9_de_Alencar_em_Fortaleza_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Torre do Cristo Redentor (base), Torre do Cristo Redentor | [Torre do Cristo Redentor 01.jpg](https://commons.wikimedia.org/wiki/File:Torre_do_Cristo_Redentor_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Vila das Artes | [Vila das Artes 01.jpg](https://commons.wikimedia.org/wiki/File:Vila_das_Artes_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Aeroporto Pinto Martins – terminal (modelo próprio) | [Visao externa do aeroporto de Fortaleza.jpg](https://commons.wikimedia.org/wiki/File:Visao_externa_do_aeroporto_de_Fortaleza.jpg) | David Moraes de Andrade | CC BY-SA 3.0 |
 | Aeroporto Pinto Martins – terminal (modelo próprio) | [Vista do Aeroporto Internacional de Fortaleza Pinto Martins.jpg](https://commons.wikimedia.org/wiki/File:Vista_do_Aeroporto_Internacional_de_Fortaleza_Pinto_Martins.jpg) | Alexandro Dias | CC BY-SA 4.0 |
 | Washington Soares Trade Center (torre leste), Washington Soares Trade Center (torre oeste) | [Washington Soares Trade Center 05.jpg](https://commons.wikimedia.org/wiki/File:Washington_Soares_Trade_Center_05.jpg) | Joelkaula | CC BY-SA 4.0 |

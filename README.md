@@ -162,6 +162,9 @@ in `tools/fachadas.json`; and give it a row in `SITES` in `tests/drive.py`. Shar
 - `foto`: arquivo do Wikimedia Commons usado como referência; página, autor e licença
   dele ficam em `tools/fotos.json`.
 
+`torres` in the same file lists volumes missing from OSM, mostly bell towers: `em` `[lat, lon]`, `lado` `[width, depth]`
+in metres, `giro` in degrees, `altura`, `andares` and the fields above. `lados` makes a round one with that many sides.
+
 Depois de editar: `convert.py` e `python3 -I tools/creditos.py` (refaz `CREDITOS.md`).
 Um terceiro argumento em `convert.py` (`data/ids.json`) grava o id de cada
 volume, para achar prédios. As fotos não vão para o jogo.

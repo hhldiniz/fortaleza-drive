@@ -281,6 +281,26 @@ def apply_photos(vols, table, stats):
     return used
 
 
+def photo_towers(specs):
+    """Torres que o OSM não tem (sineiras, sobretudo), medidas a olho em foto: retângulo girado em volta de um ponto,
+    ou polígono regular de tantos `lados` (torre redonda)."""
+    rgb = lambda c: int(c[1:], 16) if c else -1
+    out = []
+    for n, s in enumerate(specs):
+        (x, y), (a, b), g = proj(*s["em"]), s["lado"], math.radians(s["giro"])
+        o = [(x + u * a / 2 * math.cos(g) - v * b / 2 * math.sin(g), y + u * a / 2 * math.sin(g) + v * b / 2 * math.cos(g))
+             for u, v in ([(math.cos(math.tau * k / s["lados"]), math.sin(math.tau * k / s["lados"])) for k in range(s["lados"])]
+                          if "lados" in s else ((-1, -1), (1, -1), (1, 1), (-1, 1)))]
+        t = {"id": -1 - n, "o": o, "holes": [], "h": s["altura"], "known": True, "lv": s["andares"], "open": False, "area": a * b,
+             "name": s["nome"], "parts": [], "tags": {}, "shop": False, "tile": tile_of((x, y)), "look": 0, "style": NOMES.index(s["estilo"]),
+             "paint": [rgb(s["cor"]), -1, rgb(s.get("telhado"))]}
+        if "ponta" in s:
+            kind, h, col = s["ponta"]
+            t["cap"] = [PONTAS.index(kind), round(h * 10), rgb(col)]
+        out.append(t)
+    return out
+
+
 # ---------------------------------------------------------------- letreiros
 
 BRANDS = {  # cores conhecidas das marcas: fundo, texto
@@ -1138,6 +1158,7 @@ def convert_shard(job):
     held = [miolo()] + [b["o"] for b in vols if b["id"] == SAGUAO]
     vols = [b for b in vols if b["id"] not in SEM_VOLUME and b.get("host") not in INTEIROS]
     used = apply_photos(vols, ctx["photos"], stats)
+    vols += photo_towers(ctx["torres"])
     vols += [{**{k: v for k, v in b.items() if k != "cap"}, "o": o, "holes": holes} for b in vols for o, *holes in b.get("more", ())]
 
     road_grid, ground_grid = Grid(40), Grid(40)  # todas as vias; só as que tocam o chão
@@ -1420,7 +1441,8 @@ def main(src, web, ids=None):
     out = web / "tiles"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
-    photos = json.loads((pathlib.Path(__file__).resolve().parent / "fachadas.json").read_text())["predios"]
+    photos = json.loads((pathlib.Path(__file__).resolve().parent / "fachadas.json").read_text())
+    photos, torres = photos["predios"], photos["torres"]
     photos[str(MEDELIM)] = {"cor": "#a3a29d", "estilo": "liso", "andares": 1}
     centro = [(m, o) for m, o in hoods if m == "Centro"]
     jobs = []
@@ -1429,7 +1451,7 @@ def main(src, web, ids=None):
         close = lambda p: x0 <= p[0] <= x0 + SHARD + 600 and y0 <= p[1] <= y0 + SHARD + 600
         idx = [i for i, p in enumerate(coast) if close(p)]
         near_coast = coast[max(0, idx[0] - 1):idx[-1] + 2] if idx else []
-        ctx = {"hoods": centro, "photos": photos, "coast": near_coast, "limit": [w for w in limit if close(w[0])], "relief": tmp / "relevo.pickle"}
+        ctx = {"hoods": centro, "photos": photos, "torres": torres, "coast": near_coast, "limit": [w for w in limit if close(w[0])], "relief": tmp / "relevo.pickle"}
         jobs.append((tmp / f"{c[0]}_{c[1]}.pickle", ts, out, ctx))
     towers, sizes, used, all_ids = {}, {}, set(), []
     with multiprocessing.Pool() as pool:

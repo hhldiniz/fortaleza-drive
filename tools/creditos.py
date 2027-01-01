@@ -17,7 +17,7 @@ table = data["predios"]
 clean = lambda s: re.sub(r"[\[\]|`<>\s]+", " ", html.unescape(re.sub(r"<[^>]*>", "", s or ""))).strip()
 
 by_photo, authors = collections.defaultdict(list), collections.Counter()
-for spec in table.values():
+for spec in [*table.values(), *data["torres"]]:
     by_photo[spec["foto"]].append(spec["nome"])
 for spec in data["marcos"]:
     for title in spec["fotos"]:
