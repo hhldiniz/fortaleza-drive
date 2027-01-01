@@ -18,13 +18,18 @@ const MASK = { map: { value: null }, box: { value: new THREE.Vector4() } }; // b
 // fio na direção da câmera, para o teste de profundidade só esconder o que está atrás do morro.
 const PULL = "mvPosition.xyz *= .996; gl_Position = projectionMatrix * mvPosition;";
 
-const GREEN = [1, 3], ROAD = 8; // camadas com gramado e a do asfalto
+const GREEN = [1, 3], ROAD = 9; // camadas com gramado e a do asfalto
+
+// Ordem de desenho do que é opaco: a do Three.js, menos no chão. Ali as camadas não gravam profundidade,
+// então a ordem entre blocos vizinhos tem de ser fixa; pela distância, ela mudaria ao virar a câmera.
+const drawOrder = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id
+  || (a.object.userData.rank ?? a.z) - (b.object.userData.rank ?? b.z) || a.id - b.id;
 
 function groundMaterial(layer, far) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: !layer });
-  m.onBeforeCompile = (sh) => { // granulado leve, só para dar noção de velocidade
+  m.onBeforeCompile = (sh) => { // granulado leve, só para dar noção de velocidade; em coordenadas do mundo, para seguir de um bloco ao outro
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vPos;")
-            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPos = position.xz;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPos = (modelMatrix * vec4(position, 1.)).xz;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n" + (layer ? PULL : ""));
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
       varying vec2 vPos;
@@ -97,6 +102,7 @@ function sea() { // mar e, um pouco acima, terra lisa até o horizonte, para al�
 export class World {
   constructor(base, relief, renderer, radius) {
     this.base = base; this.radius = radius; this.size = base.tile;
+    renderer.setOpaqueSort(drawOrder);
     this.group = new THREE.Group(); this.known = new Set(base.tiles.map(([i, j]) => i + "_" + j));
     this.tiles = new Map(); this.wait = new Set(); this.ready = []; this.towers = new Map(); this.waiters = []; this.x = 0; this.y = 0; this.failed = 0;
     this.group.add(this.sea = sea());
@@ -210,7 +216,7 @@ export class World {
       const geo = ball(flat(out.ground), out.ground.ball);
       for (const [at, n, layer] of out.ground.groups) geo.addGroup(at, n, layer);
       const m = new THREE.Mesh(geo, this.mat.ground);
-      m.renderOrder = -5; m.receiveShadow = true; g.add(m);
+      m.renderOrder = -5; m.receiveShadow = true; m.userData.rank = i * 1000 + j; g.add(m);
     }
     const plain = (d, mat, order) => { const m = new THREE.Mesh(ball(flat(d), d.ball), mat); m.renderOrder = order; g.add(m); return m; };
     if (out.hole) { const m = plain(out.hole, this.mat.mark, -4), n = new THREE.Mesh(m.geometry, this.mat.clear); n.renderOrder = -3; g.add(n); }
