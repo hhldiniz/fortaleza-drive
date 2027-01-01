@@ -6,9 +6,10 @@ import { BLANK, CANOPY, PAVILION, RIBBON, layer, toLayer } from "./facades.js";
 import { caps, pavilion } from "./landmarks.js";
 import { H, drape, reliefBox } from "./relief.js";
 import { CUT, Solid, buildDeck, onDeck, unpackDeck } from "./decks.js";
+import { buildStreet } from "./street.js";
 
 export const WALL = 0, SOFT = 1, TREE = 2, SEA = 3, LIMIT = 4, LAKE = 5, RAIL = 6, PILLAR = 7; // tipos de obstáculo
-export const LAYERS = 9; // camadas do chão, de baixo para cima
+export const LAYERS = 10; // camadas do chão, de baixo para cima
 
 const ringArea = (r) => THREE.ShapeUtils.area(r);
 
@@ -102,8 +103,12 @@ export class Flat { // ox, oy: canto do bloco; coarse: usa um a cada tantos nós
 export const C = {
   sea: lin(0x2f9d94), foam: lin(0xd9efe6), land: lin(0xcfc7b4), walk: lin(0xb9b4a8), path: lin(0xd3cab8),
   rail: lin(0x8b8178), cycle: lin(0xb5523c), service: lin(0x77757a), road: lin(0x4b4c52), white: lin(0xf1f0ea), yellow: lin(0xf0b32a),
+  kerb: lin(0xd8d4c8), bed: lin(0x7d9e55), patch: lin(0x404147), iron: lin(0x34353a), brick: lin(0x9c5a44),
 };
-export const AREA = [0xe9d6a6, 0x86a660, 0xd5ccb9, 0x5f9a76, 0x3b8f94, 0x4cc3da, 0x8d8474, 0xa89a86].map(lin);
+const SURFACE = [C.road, lin(0x85796d), lin(0xa98c66), lin(0x8b8a86)]; // asfalto, calçamento, terra e concreto
+// Mesma ordem de ORDER, em tools/convert.py: areia, campo, verde, mata, mangue, piso, quadra, água, piscina, pedra, píer e canteiro.
+export const AREA = [0xe9d6a6, 0xa3a865, 0x86a660, 0x64854a, 0x6b7350, 0xd5ccb9, 0x5f9a76, 0x3b8f94, 0x4cc3da, 0x8d8474, 0xa89a86, 0x7d9e55].map(lin);
+const PIER = 10, LAWN = 11;
 
 let sheet = null; // costa e grandes áreas da cidade, já em triângulos
 
@@ -159,14 +164,26 @@ function ground(city, roads, ox, oy, size) {
         for (const c of coast) g.ribbon(c, 9, C.foam);
         for (const a of sheet.big) if (a.x1 > box[0] && a.x0 < box[2] && a.y1 > box[1] && a.y0 < box[3]) g.tri(...a.t, AREA[a.k]);
       });
-      for (const [k, rings] of areas) if (k < 7) f.poly(rings.map(unpack), AREA[k]);
+      for (const [k, rings] of areas) if (k < PIER) f.poly(rings.map(unpack), AREA[k]);
     },
     () => { for (const r of flat) if (r.walk > 0.3) f.ribbon(r.p, r.w + 2 * r.walk, C.walk, true); },
+    () => { // canteiros: gramados pequenos do mapa e o vão entre as pistas, com meio-fio
+      for (const [k, rings] of areas) if (k === LAWN) f.poly(rings.map(unpack), AREA[k]);
+      for (const [green, ring] of city.beds || []) {
+        const p = unpack(ring);
+        if (p.length < 3) continue;
+        f.poly([p], green ? C.bed : C.walk); f.ribbon([...p, p[0]], .28, C.kerb);
+      }
+    },
     () => strip(0, C.path),
     () => strip(1, C.cycle),
-    () => { for (const [k, rings] of areas) if (k === 7) f.poly(rings.map(unpack), AREA[7]); strip(2, AREA[7]); strip(4, C.rail); },
+    () => { for (const [k, rings] of areas) if (k === PIER) f.poly(rings.map(unpack), AREA[k]); strip(2, AREA[PIER]); strip(4, C.rail); },
     () => { strip(3, C.service); for (const r of flat) if (!r.prio) f.ribbon(r.p, r.w, C.service, true); },
-    () => { for (const r of flat) if (r.prio) f.ribbon(r.p, r.w, C.road, true); },
+    () => {
+      for (const r of flat) if (r.prio && r.walk > .3 && r.surf !== DIRT) f.ribbon(r.p, r.w + .34, C.kerb, true); // meio-fio
+      for (const r of flat) if (r.prio) f.ribbon(r.p, r.w, SURFACE[r.surf], true);
+      wear(f, flat);
+    },
     () => marks(f, city, false),
   ];
   DRAW.forEach((draw, k) => { const at = f.p.length / 3; draw(); if (f.p.length / 3 > at) groups.push([at, f.p.length / 3 - at, k]); });
@@ -174,12 +191,58 @@ function ground(city, roads, ox, oy, size) {
   return m && { ...m, groups };
 }
 
+const DIRT = 2;
+
+// Remendos e tampas de bueiro: o lugar sai da posição da rua, então é sempre o mesmo.
+function wear(f, roads) {
+  for (const r of roads) {
+    if (!r.prio || r.surf) continue;
+    let s = 0, next = 9 + (Math.abs(r.p[0].x * 7 + r.p[0].y * 13) % 30);
+    for (let i = 1; i < r.p.length; i++) {
+      const a = r.p[i - 1], b = r.p[i], d = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+      for (; next < s + d - 3; next += 17 + (next * 37.7) % 31) {
+        if (next < s + 3) continue;
+        const o = ((next * 5.3) % 1 - .5) * (r.w - 1.6), x = a.x + ux * (next - s) - uy * o, y = a.y + uy * (next - s) + ux * o, kind = Math.floor(next * 3.1) % 3;
+        if (kind) f.disc({ x, y }, .34, C.iron);
+        else { const l = 1 + (next * 1.7) % 1.6; f.ribbon([{ x: x - ux * l, y: y - uy * l }, { x: x + ux * l, y: y + uy * l }], .9, C.patch); }
+      }
+      s += d;
+    }
+  }
+}
+
+const P5 = [[0, 0, .22, 1], [.22, .86, 1, 1], [.22, .42, 1, .56], [.78, .56, 1, .86]], A5 = [[0, 0, .22, 1], [.78, 0, 1, 1], [.22, .86, .78, 1], [.22, .38, .78, .52]];
+const WORD = [P5, A5, [...P5, [.62, 0, .86, .42]], [[0, 0, .22, 1], [.22, .86, 1, 1], [.22, .43, .85, .57], [.22, 0, 1, .14]]]; // PARE: barras [x0, y0, x1, y1]
+
+function paints(f, list) { // linha de retenção, PARE, ondulação e travessia elevada
+  for (const [kind, x, y, deg, w10] of list) {
+    const t = deg * Math.PI / 180, c = Math.cos(t), n = Math.sin(t), w = w10 / 10;
+    const P = (a, b) => ({ x: x / 10 + a * c - b * n, y: y / 10 + a * n + b * c }); // a: para a frente; b: para a esquerda
+    const bar = (a0, a1, b0, b1, col) => f.quad(P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1), col);
+    if (kind === 0) bar(-.2, .2, -w / 2 + .15, w / 2 - .15, C.white);
+    else if (kind === 1) {
+      const W = Math.min(2.7, w - .7), L = W / 4;
+      WORD.forEach((letter, k) => { for (const [x0, y0, x1, y1] of letter) bar(y0 * 1.7 - 1.7, y1 * 1.7 - 1.7, W / 2 - (k + x0 * .76) * L, W / 2 - (k + x1 * .76) * L, C.white); });
+    } else {
+      const h = kind === 2 ? .8 : 2.4, m = w / 2 - .1;
+      if (kind === 3) bar(-h, h, -m, m, C.brick);
+      for (const a of kind === 2 ? [0] : [-h - .45, h + .45]) {
+        bar(a - (kind === 2 ? h : .45), a + (kind === 2 ? h : .45), -m, m, C.iron);
+        const u = kind === 2 ? h : .45;
+        for (let b = -m; b < m - .9; b += 1.1) f.quad(P(a - u, b), P(a + u, b + .45), P(a + u, b + .95), P(a - u, b + .5), C.yellow);
+      }
+    }
+  }
+}
+
 function marks(f, city, deck) { // deck: só as marcas de vias fora do chão
+  if (!deck) paints(f, city.paints || []);
   for (const [k, p, on] of city.lines || []) {
     const pts = unpack(p);
     if (pts.length < 2 || (on !== undefined) !== deck) continue;
     f.on = on;
     if (k === 0) f.ribbon(pts, 0.14, C.yellow);
+    else if (k === 3) f.ribbon(pts, 0.12, C.white);
     else f.dashes(pts, 0.13, k === 1 ? C.yellow : C.white, k === 1 ? 2 : 3, k === 1 ? 4 : 6);
   }
   if (!deck) for (const [x, y, deg, w] of city.zebras || []) {
@@ -286,6 +349,55 @@ function buildings(city, roadGrid, ox, oy) {
 
 export const towers = (far) => buildings(far, { n: 0 }, far.ox, far.oy).mesh; // prédios altos vistos de longe
 
+// ------------------------------------------------------------------ plantas
+
+const CELL = 6.25, SIDE = 80, CHUNK = 250; // malha das áreas verdes, a mesma de tools/ruas.py
+export const SHRUB = 2;
+
+function scatter(i, j) { // três sorteios por célula; a mesma conta de tools/ruas.py
+  let h = Math.imul(i, 73856093) ^ Math.imul(j, 19349663);
+  h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); h ^= h >>> 15;
+  return [(h & 1023) / 1024, (h >>> 10 & 1023) / 1024, (h >>> 20) / 4096];
+}
+
+// Árvores do mapa e dos canteiros uma a uma; as das áreas verdes, numa malha com uma letra por célula.
+// Tudo em grupos por tipo e por quarto de bloco: { kind, box, m: matrizes, c: tons }, em ordem sorteada,
+// para a página poder desenhar só uma parte quando o grupo está longe.
+function plants(city, around, ox, oy, wall) {
+  const groups = new Map(), dense = (city.woods || "").replace(/\./g, "").length > 500;
+  const add = (x, y, kind, wild) => {
+    if (kind !== SHRUB) wall(x, y, x, y, TREE);
+    const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, g = h * 97 % 1, key = wild && dense ? `${kind}_${Math.floor(x / CHUNK)}_${Math.floor(y / CHUNK)}` : kind;
+    if (!groups.has(key)) groups.set(key, { kind, wild, list: [] });
+    groups.get(key).list.push([x, y, (kind === SHRUB ? .7 : wild && dense ? 1 : .8) + h * .5, h * 6.28, g, h * 13 % 1]);
+  };
+  for (const [x10, y10, kind] of city.trees || []) {
+    let x = x10 / 10, y = y10 / 10;
+    for (let pass = 0; pass < 2; pass++) eachSeg(around, x, y, 14, (s) => { // tira a árvore de cima do asfalto
+      const q = onSeg(x, y, s), min = (around.w[s.k] || 3.6) / 2 + (kind === SHRUB ? .3 : .5);
+      if (q.d < min) { const k = q.d || 1; x = q.x + ((x - q.x) / k || 1) * min; y = q.y + (y - q.y) / k * min; }
+    });
+    let stuck = false; // vão estreito entre duas pistas: não cabe, e a árvore fica de fora
+    eachSeg(around, x, y, 14, (s) => { stuck ||= onSeg(x, y, s).d < around.w[s.k] / 2; });
+    if (!stuck) add(x, y, kind, false);
+  }
+  const woods = city.woods || "", I = Math.round(ox / CELL), J = Math.round(oy / CELL);
+  for (let n = 0; n < woods.length; n++) if (woods[n] !== ".") {
+    const i = n % SIDE, j = Math.floor(n / SIDE), [a, b] = scatter(I + i, J + j);
+    add((i + .1 + .8 * a) * CELL, (j + .1 + .8 * b) * CELL, +woods[n], true);
+  }
+  return [...groups.values()].map(({ kind, wild, list }) => {
+    list.sort((a, b) => a[4] - b[4]);
+    const m = new Float32Array(list.length * 16), c = new Uint8Array(list.length * 3), box = [Infinity, Infinity, -Infinity, -Infinity];
+    list.forEach(([x, y, s, turn, , tone], k) => {
+      const u = Math.cos(turn) * s, v = Math.sin(turn) * s, w = 185 + tone * 50, t = (tone * 7 % 1) * 40;
+      m.set([u, 0, -v, 0, 0, s, 0, 0, v, 0, u, 0, x, H(x + ox, y + oy), -y, 1], k * 16); c.set([w - 20 + t, w, w - 40], k * 3);
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+    });
+    return { kind, wild, m, c, box };
+  });
+}
+
 // ------------------------------------------------------------------ bloco
 
 export function buildTile(city, ox, oy, size) {
@@ -293,7 +405,7 @@ export function buildTile(city, ox, oy, size) {
   const wall = (ax, ay, bx, by, kind, a = -1e4, b = 1e4) => { walls.push(ax, ay, bx, by); kinds.push(kind); lo.push(a); hi.push(b); };
   const roads = (city.roads || []).map(([n, prio, w, walk, one, ...p]) => {
     const deck = p.length > 1 ? unpackDeck(p) : null;
-    return { name: names[n] || "", prio, w: w / 10, walk: walk / 10, one: !!one, deck, p: deck ? deck.p : unpack(p[0]) };
+    return { name: names[n] || "", prio, w: w / 10, walk: walk / 10, one: !!(one & 1), surf: one >> 1, deck, p: deck ? deck.p : unpack(p[0]) };
   });
   const segs = [], ref = [], width = [], z0 = [], z1 = []; // ruas do bloco, para placa, altura e volta à rua
   roads.forEach((r, i) => { for (let k = 1; k < r.p.length; k++) {
@@ -324,17 +436,7 @@ export function buildTile(city, ox, oy, size) {
   for (const [list, kind] of [[city.sea, SEA], [city.limit, LIMIT], [city.lake, LAKE]])
     for (const [x, y, dx, dy] of list || []) wall(x / 10, y / 10, (x + dx) / 10, (y + dy) / 10, kind);
 
-  const trees = [[], []];
-  for (const [x10, y10, kind] of city.trees || []) {
-    let x = x10 / 10, y = y10 / 10;
-    for (let pass = 0; pass < 2; pass++) eachSeg(around, x, y, 14, (s) => { // tira a árvore de cima do asfalto
-      const q = onSeg(x, y, s), min = (around.w[s.k] || 3.6) / 2 + .5;
-      if (q.d < min) { const k = q.d || 1; x = q.x + ((x - q.x) / k || 1) * min; y = q.y + (y - q.y) / k * min; }
-    });
-    wall(x, y, x, y, TREE);
-    const h = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, s = .8 + h * .5, c = Math.cos(h * 6.28) * s, n = Math.sin(h * 6.28) * s;
-    trees[kind].push(c, 0, -n, 0, 0, s, 0, 0, n, 0, c, 0, x, H(x + ox, y + oy), -y, 1);
-  }
+  const trees = plants(city, around, ox, oy, wall);
 
   const lamps = [];
   for (const [x10, y10, deg, z] of city.lamps || []) {
@@ -348,6 +450,7 @@ export function buildTile(city, ox, oy, size) {
   for (const c of city.caps || []) raise(floor[c[0]], () => caps({ ...city, caps: [c] }, extra));
   for (const [r, y] of pavilions) raise(y, () => pavilion(r, extra));
 
+  const street = city.posts || city.corners ? buildStreet(city, ox, oy, H, (a, b, c, d) => wall(a, b, c, d, TREE)) : null;
   const out = { deck: new Solid(), pit: new Solid(), hole: new Flat(ox, oy) }, rail = (ax, ay, bx, by, a, b) => wall(ax, ay, bx, by, RAIL, a, b);
   for (const r of roads) if (r.deck) buildDeck(r.deck, r.w, r.walk, r.prio ? C.road : C.service, C.walk, out, rail, ox, oy);
   for (const [foot, w, ...p] of city.decks || []) buildDeck(unpackDeck(p), w / 10, 0, foot ? C.path : C.rail, C.walk, out, rail, ox, oy);
@@ -369,8 +472,8 @@ export function buildTile(city, ox, oy, size) {
   return {
     ground: ground(city, roads, ox, oy, size), mesh, solid, road, roads: roads.map(({ name, prio, w, walk, one }) => ({ name, prio, w, walk, one })),
     deck: pack(out.deck), pit: pack(out.pit), hole: out.hole.p.length ? pack({ p: out.hole.p }) : null,
-    trees: trees.map((t) => new Float32Array(t)), lamps: lamps.length ? new Float32Array(lamps) : null, extra: extra.length ? plain(merge(extra)) : null,
-    signs: city.signs || city.totems ? { names, signs: city.signs || [], totems: city.totems || [] } : null,
+    trees, street: street && { body: pack(street.b), lens: pack(street.s) }, lamps: lamps.length ? new Float32Array(lamps) : null, extra: extra.length ? plain(merge(extra)) : null,
+    signs: city.signs || city.totems || city.corners ? { names, signs: city.signs || [], totems: city.totems || [], corners: city.corners || [] } : null,
   };
 }
 

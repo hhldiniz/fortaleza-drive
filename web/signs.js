@@ -9,8 +9,8 @@ const ROW = 48, FONT = '800 34px Overpass, system-ui, sans-serif';
 export const signFont = () => document.fonts.load(FONT, "Ação").catch(() => {});
 let paper = null; // tela reaproveitada por todos os blocos
 
-export function buildSigns({ names, signs, totems }, pal, poleMat, ox, oy) {
-  const ids = [...new Set([...signs, ...totems].map((s) => s[0]))], W = ids.length > 40 ? 2048 : 1024;
+export function buildSigns({ names, signs, totems, corners }, pal, poleMat, ox, oy) {
+  const ids = [...new Set([...[...signs, ...totems].map((s) => s[0]), ...corners.flatMap((c) => c.slice(0, 2))])], W = ids.length > 40 ? 2048 : 1024;
   paper ||= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const g = paper, spot = new Map();
   g.font = FONT;
@@ -50,6 +50,10 @@ export function buildSigns({ names, signs, totems }, pal, poleMat, ox, oy) {
     const a = deg * Math.PI / 180, px = sx / 10, py = sy / 10;
     for (const k of [0, Math.PI]) add(id, px + Math.cos(a + k) * .16, py + Math.sin(a + k) * .16, a + k, 5.1, 1.5, 3.2, col);
     poles.push([new THREE.BoxGeometry(.3, 6.5, 3.4).rotateY(a).translate(px, 2.75 + H(px + ox, py + oy), -py), pal[col][0] || "#ffffff"]);
+  }
+  for (const [a, b, sx, sy, da, db] of corners) for (const [id, deg, z] of [[a, da, 3.12], [b, db, 2.72]]) { // placa azul ao longo de cada rua, lida dos dois lados
+    const n = (deg + 90) * Math.PI / 180;
+    for (const k of [0, Math.PI]) add(id, sx / 10 + Math.cos(n + k) * .04, sy / 10 + Math.sin(n + k) * .04, n + k, z, .36, 1.7, pal.length - 1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));

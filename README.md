@@ -3,7 +3,7 @@
 Direção pelas ruas reais de Fortaleza, no navegador: a cidade inteira, com 5.300 km de
 ruas, 121 bairros e cerca de 990 mil volumes de prédios. O mapa chega em blocos de 500 m
 conforme o carro anda. O terreno tem relevo, e viadutos, túneis, trincheiras e passarelas ficam
-em seus níveis. Há seis modelos de carro, em qualquer cor.
+em seus níveis. As ruas têm placas, semáforos, canteiros e árvores. Há seis modelos de carro, em qualquer cor.
 
 ![Carro na Avenida Beira Mar](docs/captura.png)
 
@@ -35,6 +35,12 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   (`web/relief.js`), por isso ficam rentes a ele. O que sai do chão está em `web/decks.js`.
 - `tools/relevo.py` calcula a altura das vias em pontes e túneis: garante o vão nos
   cruzamentos em desnível e desce em rampa até a próxima esquina.
+- `tools/ruas.py` cuida dos detalhes das ruas: placas, semáforos, pintura no asfalto, canteiros e vegetação. As plantas das
+  áreas verdes vão numa malha de 6,25 m com uma letra por célula; o sorteio da posição (`scatter`) é repetido em `web/tile.js`.
+  As contas de geometria comuns aos conversores estão em `tools/geo.py`.
+- `web/street.js` monta placas, semáforos, abrigos e mobiliário, e desenha os rostos das placas. Os semáforos seguem um ciclo de
+  44 s, igual em toda a cidade, com atraso pela posição; são só cenário, e o jogo não multa quem avança.
+- `web/trees.js` traz os quatro tipos de planta (folhosa, palmeira, arbusto e mangue), cada um com menos detalhe conforme a distância.
 - O carro tem altitude: só bate no que está no nível dele, e anda por cima ou por baixo.
 - `web/models.js` desenha os seis carros (hatch, sedã, SUV, picape, besouro e bugue) e traz as cores prontas.
   Para criar outro, escreva uma função que devolva as medidas dele e a acrescente a `MODELS`.
@@ -69,7 +75,13 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 | Quais vias são ponte ou túnel, e qual passa por cima | Altura dos viadutos e fundura dos túneis (vão de 6 m), rampas, pilares e muretas |
 | Postes de luz e de rede que o mapa tem | Os demais postes (a grande maioria), a cada 30 a 35 m, e a cor da luz |
 | Hora e posição do sol | Cores do céu, janelas acesas e lua (posição e fase não são as reais) |
-| Posição das árvores | Espécie: sem informação e a menos de 170 m do mar, vira coqueiro |
+| Semáforos, limites de velocidade, radares, lombadas, pontos de ônibus, bancos e hidrantes | De que lado da rua fica cada poste, o tempo dos semáforos, abrigo nos pontos das avenidas sem essa informação |
+| Parte das placas PARE e todas as "Dê a preferência" | PARE onde uma rua local chega a uma coletora ou avenida; "sentido proibido" no fim das ruas de mão única; placas de travessia e de lombada |
+| Nome das ruas nas placas de esquina | Em qual das esquinas a placa fica |
+| Piso das ruas: asfalto, calçamento, terra ou concreto | Remendos e tampas de bueiro |
+| Limites de parques, matas, mangues, campos e gramados | As árvores e arbustos dentro deles, pela densidade de cada tipo; onde o mapa traz as árvores, só elas aparecem |
+| As duas pistas de cada avenida | O canteiro entre elas, deduzido do vão, com uma árvore a cada 10 m e arbustos |
+| Posição das demais árvores | Espécie: sem informação e a menos de 170 m do mar, vira coqueiro |
 
 ## Limitações
 
@@ -83,7 +95,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   (`web/landmarks.js`), feitos a partir de fotos do Wikimedia Commons.
 - Rios e lagoas seguram o carro; as pontes ficam livres.
 - Em vielas, paredes a menos de 1,1 m do eixo da rua não colidem.
-- Sem trânsito nem semáforos.
+- Sem trânsito. Os semáforos funcionam, mas nada obriga a parar.
 
 ## Fachadas conferidas em foto
 
