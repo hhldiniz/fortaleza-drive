@@ -2,10 +2,16 @@
 
 As cores e os tipos de fachada destes prédios foram conferidos, a olho, em fotos do Wikimedia Commons. As fotos não são distribuídas com o jogo.
 
-Autores: Joelkaula (81), GLandovsky (27), Paul R. Burley (4), copagov (2), Fronteira (2), Governo Federal Brasileiro (2), Ivan Stesso (2), Esquilo (2), Lyssuel Calvet from São Luis, Brasil (1), Amancio do Compromisso (1), ME/Portal da Copa (1), handerson1755 (1), Fábio Lima/Portal da Copa/Março de 2013 (1), W26 (1).
+Autores: Joelkaula (86), GLandovsky (31), Governo Federal Brasileiro (6), Paul R. Burley (4), Claudio Oliveira Lim… (3), Porto Neto (3), ME/Portal da Copa (2), copagov (2), Fronteira (2), Alexandro Dias (2), David Moraes de Andrade (2), Esquilo (2), W26 (2), Falcão Jr. (When a Brazilian website uses photos that wasn't made by their staff, they use the word "Divulgação") (1), Lyssuel Calvet from São Luis, Brasil (1), Amancio do Compromisso (1), Ivan Stesso (1), Demetrio Jereissati (1), handerson1755 (1), pt:Usuário:Mansueto77 (1), Ruan Moreira Peixoto (1), Thais S Monteiro (1), Dominique Greusard (1), Fábio Lima/Portal da Copa/Março de 2013 (1), Patricialaraia (1), Tiago Stille (1), Joalpe (1).
 
 | Prédio | Foto | Autor | Licença |
 |---|---|---|---|
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Aeroporto Internacional Pinto Martins (1).png](https://commons.wikimedia.org/wiki/File:Aeroporto_Internacional_Pinto_Martins_%281%29.png) | ME/Portal da Copa | CC BY 3.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Aeroporto Internacional Pinto Martins.jpg](https://commons.wikimedia.org/wiki/File:Aeroporto_Internacional_Pinto_Martins.jpg) | Falcão Jr. (When a Brazilian website uses photos that wasn't made by their staff, they use the word "Divulgação") | CC BY-SA 3.0 br |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Aeroporto Internacional de Fortaleza - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Aeroporto_Internacional_de_Fortaleza_-_panoramio.jpg) | Claudio Oliveira Lim… | CC BY-SA 3.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Aeroporto de Fortaleza Pinto Martins 19.jpg](https://commons.wikimedia.org/wiki/File:Aeroporto_de_Fortaleza_Pinto_Martins_19.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Aeroporto de Fortaleza Pinto Martins 22.jpg](https://commons.wikimedia.org/wiki/File:Aeroporto_de_Fortaleza_Pinto_Martins_22.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Aeroporto de Fortaleza Pinto Martins 23.jpg](https://commons.wikimedia.org/wiki/File:Aeroporto_de_Fortaleza_Pinto_Martins_23.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Correios | [Agência Central dos Correios em Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Ag%C3%AAncia_Central_dos_Correios_em_Fortaleza_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Antiga Escola Normal | [Antiga Escola Normal 02.jpg](https://commons.wikimedia.org/wiki/File:Antiga_Escola_Normal_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Antiga Alfândega (Caixa Cultural) | [Antiga alfândega de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Antiga_alf%C3%A2ndega_de_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
@@ -54,19 +60,30 @@ Autores: Joelkaula (81), GLandovsky (27), Paul R. Burley (4), copagov (2), Front
 | Chalé da RFFSA | [Chalé RFFSA 01.jpg](https://commons.wikimedia.org/wiki/File:Chal%C3%A9_RFFSA_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Galpão da Estação das Artes | [Chalé RFFSA 02.jpg](https://commons.wikimedia.org/wiki/File:Chal%C3%A9_RFFSA_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Edifício e Cineteatro São Luiz | [Cinema São Luiz. Ph Ivan Stesso.jpg](https://commons.wikimedia.org/wiki/File:Cinema_S%C3%A3o_Luiz._Ph_Ivan_Stesso.jpg) | Ivan Stesso | CC BY-SA 4.0 |
+| Náutico Atlético Cearense (modelo próprio) | [Clube Náutico Atlético Cearense 01.jpg](https://commons.wikimedia.org/wiki/File:Clube_N%C3%A1utico_Atl%C3%A9tico_Cearense_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Náutico Atlético Cearense (modelo próprio) | [Clube Náutico Atlético Cearense 06.jpg](https://commons.wikimedia.org/wiki/File:Clube_N%C3%A1utico_Atl%C3%A9tico_Cearense_06.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Náutico Atlético Cearense (modelo próprio) | [Clube Náutico Atlético Cearense.jpg](https://commons.wikimedia.org/wiki/File:Clube_N%C3%A1utico_Atl%C3%A9tico_Cearense.jpg) | Demetrio Jereissati | CC BY-SA 4.0 |
 | Colégio Justiniano de Serpa | [Colégio Estadual Justiniano de Serpa 01.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Estadual_Justiniano_de_Serpa_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Colégio Justiniano de Serpa | [Colégio Estadual Justiniano de Serpa 02.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_Estadual_Justiniano_de_Serpa_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Colégio da Imaculada Conceição | [Colégio da Imaculada Conceição 02.jpg](https://commons.wikimedia.org/wiki/File:Col%C3%A9gio_da_Imaculada_Concei%C3%A7%C3%A3o_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Centro de Design do Ceará | [Complexo Cultural Estação das Artes 01.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Cultural_Esta%C3%A7%C3%A3o_das_Artes_01.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Palácio da Abolição | [Complexo Palácio da Abolição CE 01.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
-| Mausoléu Castelo Branco | [Complexo Palácio da Abolição CE 02.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Palácio da Abolição (modelo próprio) | [Complexo Palácio da Abolição CE 01.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Palácio da Abolição (modelo próprio) | [Complexo Palácio da Abolição CE 04.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_04.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Antigo prédio da Contax | [Contax Site Nascente - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Contax_Site_Nascente_-_panoramio.jpg) | handerson1755 | CC BY-SA 3.0 |
 | Edifício Antônio Gomes Guimarães | [Edifício Antonio Gomes Guimarães 01.jpg](https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Antonio_Gomes_Guimar%C3%A3es_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Escola Jesus, Maria e José | [Escola Jesus, Maria e José - Fortaleza CE 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_Jesus,_Maria_e_Jos%C3%A9_-_Fortaleza_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Escola de Gastronomia e Hotelaria do Ceará | [Escola de Gastronomia e Hotelaria do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_de_Gastronomia_e_Hotelaria_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Estação João Felipe | [Estação ferroviária João Felipe 01.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_ferrovi%C3%A1ria_Jo%C3%A3o_Felipe_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Estádio Presidente Vargas (modelo próprio) | [EstadioPesidenteVargas.JPG](https://commons.wikimedia.org/wiki/File:EstadioPesidenteVargas.JPG) | pt:Usuário:Mansueto77 | Public domain |
+| Estação João Felipe (modelo próprio) | [Estação Ferroviária João Felipe 02.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_Ferrovi%C3%A1ria_Jo%C3%A3o_Felipe_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Estação João Felipe (modelo próprio) | [Estação das Artes Belchior 01.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_das_Artes_Belchior_01.jpg) | Ruan Moreira Peixoto | CC BY-SA 4.0 |
+| Estação João Felipe (modelo próprio) | [Estação ferroviária João Felipe 05.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_ferrovi%C3%A1ria_Jo%C3%A3o_Felipe_05.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Estoril | [Estoril em Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Estoril_em_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [FORTALEZA AIRPORT.jpg](https://commons.wikimedia.org/wiki/File:FORTALEZA_AIRPORT.jpg) | Thais S Monteiro | CC BY-SA 4.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Fachada do Terminal do Aeroporto Internacional de Fortaleza - Pinto Martins.jpg](https://commons.wikimedia.org/wiki/File:Fachada_do_Terminal_do_Aeroporto_Internacional_de_Fortaleza_-_Pinto_Martins.jpg) | Alexandro Dias | CC BY-SA 4.0 |
+| Farol do Mucuripe (modelo próprio) | [Farol antigo de Fortaleza.jpg](https://commons.wikimedia.org/wiki/File:Farol_antigo_de_Fortaleza.jpg) | David Moraes de Andrade | CC BY 3.0 |
+| Farol do Mucuripe (modelo próprio) | [Farol de Mucuripe.jpg](https://commons.wikimedia.org/wiki/File:Farol_de_Mucuripe.jpg) | Dominique Greusard | CC BY-SA 4.0 |
 | Arena Castelão (modelo próprio) | [Fortaleza Arena.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_Arena.jpg) | Fábio Lima/Portal da Copa/Março de 2013 | CC BY 3.0 br |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Fortaleza Bela - panoramio (1).jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_Bela_-_panoramio_%281%29.jpg) | Claudio Oliveira Lim… | CC BY-SA 3.0 |
 | Fortaleza de Nossa Senhora da Assunção | [Fortaleza Nossa Senhora da Assunção 02.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_Nossa_Senhora_da_Assun%C3%A7%C3%A3o_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Quartel da 10ª Região Militar | [Fortaleza de Nossa Senhora da Assunção 01.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_de_Nossa_Senhora_da_Assun%C3%A7%C3%A3o_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Estação das Artes (galpões) | [Galpões RFFSA - Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Galp%C3%B5es_RFFSA_-_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
@@ -86,11 +103,16 @@ Autores: Joelkaula (81), GLandovsky (27), Paul R. Burley (4), copagov (2), Front
 | Igreja do Rosário | [Igreja do Rosário - Fortaleza CE.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Ros%C3%A1rio_-_Fortaleza_CE.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Igreja do Rosário (torre) | [Igreja do Rosário de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Ros%C3%A1rio_de_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Instituto Doutor José Frota | [Instituto Doutor José Frota - IJF 01.jpg](https://commons.wikimedia.org/wiki/File:Instituto_Doutor_Jos%C3%A9_Frota_-_IJF_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Theatro José de Alencar (modelo próprio) | [José de Alencar Theatre (2).jpg](https://commons.wikimedia.org/wiki/File:Jos%C3%A9_de_Alencar_Theatre_%282%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
 | Lord Hotel | [Lord Hotel em Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Lord_Hotel_em_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
-| MIS – prédio anexo | [MIS-CE - Casa de Fausto Cabral 01.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_01.jpg) | GLandovsky | CC BY-SA 4.0 |
-| MIS – Casarão de Fausto Cabral | [MIS-CE - Casa de Fausto Cabral 02.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Museu da Imagem e do Som (modelo próprio) | [MIS-CE - Casa de Fausto Cabral 01.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Museu da Imagem e do Som (modelo próprio) | [MIS-CE - Casa de Fausto Cabral 06.jpg](https://commons.wikimedia.org/wiki/File:MIS-CE_-_Casa_de_Fausto_Cabral_06.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Mausoléu Castelo Branco (modelo próprio) | [Mausoléu Castelo Branco - Complexo Palácio da Abolição CE 01.jpg](https://commons.wikimedia.org/wiki/File:Mausol%C3%A9u_Castelo_Branco_-_Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Mausoléu Castelo Branco (modelo próprio) | [Mausoléu Castelo Branco - Complexo Palácio da Abolição CE 06.jpg](https://commons.wikimedia.org/wiki/File:Mausol%C3%A9u_Castelo_Branco_-_Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_06.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Casarão dos Fabricantes | [Mercado Central Fortaleza 7550 01.jpg](https://commons.wikimedia.org/wiki/File:Mercado_Central_Fortaleza_7550_01.jpg) | Paul R. Burley | CC BY-SA 4.0 |
-| Mercado Central | [Mercado Central de Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Mercado_Central_de_Fortaleza_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Mercado Central (modelo próprio) | [Mercado Central de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Mercado_Central_de_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Mercado Central (modelo próprio) | [Mercado Central de Fortaleza 14.jpg](https://commons.wikimedia.org/wiki/File:Mercado_Central_de_Fortaleza_14.jpg) | Patricialaraia | CC BY-SA 4.0 |
+| Mercado Central (modelo próprio) | [Mercado Central de Fortaleza 2025.jpg](https://commons.wikimedia.org/wiki/File:Mercado_Central_de_Fortaleza_2025.jpg) | W26 | CC BY 4.0 |
 | Mercado dos Pinhões, Mercado dos Pinhões (vão central) | [Mercado dos Pinhões 01.jpg](https://commons.wikimedia.org/wiki/File:Mercado_dos_Pinh%C3%B5es_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Museu da Indústria | [Museu da Indústria 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_da_Ind%C3%BAstria_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Museu do Ceará | [Museu do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Museu_do_Cear%C3%A1_01.jpg) | GLandovsky | CC BY-SA 4.0 |
@@ -99,6 +121,7 @@ Autores: Joelkaula (81), GLandovsky (27), Paul R. Burley (4), copagov (2), Front
 | Palacete Ceará | [Palacete Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Palacete_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Paço Municipal | [Palácio João Brígido em Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_Jo%C3%A3o_Br%C3%ADgido_em_Fortaleza_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Palácio Maçônico Luiz Moraes Correa | [Palácio Maçônico Luiz Moraes Correa 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_Ma%C3%A7%C3%B4nico_Luiz_Moraes_Correa_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Palácio da Abolição (modelo próprio) | [Palácio da Abolição.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o.jpg) | Tiago Stille | CC BY 2.5 |
 | Palácio da Fazenda | [Palácio da Fazenda 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Fazenda_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Palácio da Luz | [Palácio da Luz 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Luz_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Praia Mansa, Torre vermelho-escura de faixas brancas | [Praia do Meireles 02.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles_02.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -110,6 +133,10 @@ Autores: Joelkaula (81), GLandovsky (27), Paul R. Burley (4), copagov (2), Front
 | Casa cinza da Praça Almirante Saldanha, Casa azul da Praça Almirante Saldanha | [Praça Almirante Saldanha 01.jpg](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Almirante_Saldanha_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Justiça Federal | [Praça General Murilo Borges 02.jpg](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_General_Murilo_Borges_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Centurion Business Center, Palladium Business Center | [Praça Portugal 02.jpg](https://commons.wikimedia.org/wiki/File:Pra%C3%A7a_Portugal_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Estádio Presidente Vargas (modelo próprio) | [Presidente Vargas Stadium (3).jpg](https://commons.wikimedia.org/wiki/File:Presidente_Vargas_Stadium_%283%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
+| Estádio Presidente Vargas (modelo próprio) | [Presidente Vargas Stadium (4).jpg](https://commons.wikimedia.org/wiki/File:Presidente_Vargas_Stadium_%284%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
+| Estádio Presidente Vargas (modelo próprio) | [Presidente Vargas Stadium.jpg](https://commons.wikimedia.org/wiki/File:Presidente_Vargas_Stadium.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
+| Rodoviária Engenheiro João Thomé (modelo próprio) | [Rodoviária Central de Fortaleza - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Rodovi%C3%A1ria_Central_de_Fortaleza_-_panoramio.jpg) | Claudio Oliveira Lim… | CC BY-SA 3.0 |
 | Rua José Avelino, 515 | [Rua José Avelino, 515 - Fortaleza, Ceará, Brasil.jpg](https://commons.wikimedia.org/wiki/File:Rua_Jos%C3%A9_Avelino,_515_-_Fortaleza,_Cear%C3%A1,_Brasil.jpg) | W26 | CC BY 4.0 |
 | Torre branca de vidro verde | [Rua Pedro Natale Rossi, Meireles, Fortaleza, setembro de 2023 (1).jpg](https://commons.wikimedia.org/wiki/File:Rua_Pedro_Natale_Rossi,_Meireles,_Fortaleza,_setembro_de_2023_%281%29.jpg) | Fronteira | CC BY-SA 4.0 |
 | Sobrado redondo verde | [Rua dos Tabajaras 02.jpg](https://commons.wikimedia.org/wiki/File:Rua_dos_Tabajaras_02.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -132,5 +159,11 @@ Autores: Joelkaula (81), GLandovsky (27), Paul R. Burley (4), copagov (2), Front
 | Solar Carvalho Mota | [Solar Carvalho Mota 02.jpg](https://commons.wikimedia.org/wiki/File:Solar_Carvalho_Mota_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Teatro Antonieta Noronha | [Teatro Antonieta Noronha 01.jpg](https://commons.wikimedia.org/wiki/File:Teatro_Antonieta_Noronha_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Teatro Carlos Câmara | [Teatro Carlos Câmara 01.jpg](https://commons.wikimedia.org/wiki/File:Teatro_Carlos_C%C3%A2mara_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Theatro José de Alencar (modelo próprio) | [Teatro José de Alencar - Fortaleza - 20250112135706.jpg](https://commons.wikimedia.org/wiki/File:Teatro_Jos%C3%A9_de_Alencar_-_Fortaleza_-_20250112135706.jpg) | Joalpe | CC BY-SA 4.0 |
 | Teatro São José | [Teatro São José 01.jpg](https://commons.wikimedia.org/wiki/File:Teatro_S%C3%A3o_Jos%C3%A9_01.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Theatro José de Alencar | [Theatro José de Alencar. Ph Ivan Stesso.jpg](https://commons.wikimedia.org/wiki/File:Theatro_Jos%C3%A9_de_Alencar._Ph_Ivan_Stesso.jpg) | Ivan Stesso | CC BY-SA 4.0 |
+| Rodoviária Engenheiro João Thomé (modelo próprio) | [Terminal Rodoviário Eng. João Thomé 01.jpg](https://commons.wikimedia.org/wiki/File:Terminal_Rodovi%C3%A1rio_Eng._Jo%C3%A3o_Thom%C3%A9_01.jpg) | Porto Neto | CC BY-SA 4.0 |
+| Rodoviária Engenheiro João Thomé (modelo próprio) | [Terminal Rodoviário Eng. João Thomé 02.jpg](https://commons.wikimedia.org/wiki/File:Terminal_Rodovi%C3%A1rio_Eng._Jo%C3%A3o_Thom%C3%A9_02.jpg) | Porto Neto | CC BY-SA 4.0 |
+| Rodoviária Engenheiro João Thomé (modelo próprio) | [Terminal Rodoviário Eng. João Thomé 03.jpg](https://commons.wikimedia.org/wiki/File:Terminal_Rodovi%C3%A1rio_Eng._Jo%C3%A3o_Thom%C3%A9_03.jpg) | Porto Neto | CC BY-SA 4.0 |
+| Theatro José de Alencar (modelo próprio) | [Theatro José de Alencar em Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Theatro_Jos%C3%A9_de_Alencar_em_Fortaleza_02.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Visao externa do aeroporto de Fortaleza.jpg](https://commons.wikimedia.org/wiki/File:Visao_externa_do_aeroporto_de_Fortaleza.jpg) | David Moraes de Andrade | CC BY-SA 3.0 |
+| Aeroporto Pinto Martins – terminal (modelo próprio) | [Vista do Aeroporto Internacional de Fortaleza Pinto Martins.jpg](https://commons.wikimedia.org/wiki/File:Vista_do_Aeroporto_Internacional_de_Fortaleza_Pinto_Martins.jpg) | Alexandro Dias | CC BY-SA 4.0 |

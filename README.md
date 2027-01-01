@@ -94,7 +94,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 
 - O terreno vem de satélite, com malha de 30 m: barrancos, degraus e taludes estreitos somem.
   As alturas dos viadutos são calculadas, não medidas.
-- 162 prédios (orla, Rua dos Tabajaras, Dragão do Mar, Centro, igrejas) têm cor e tipo
+- 155 prédios (orla, Rua dos Tabajaras, Dragão do Mar, Centro, igrejas) têm cor e tipo
   de fachada conferidos em foto; as cores são aproximadas, a olho. Os demais, o que inclui
   quase toda a cidade fora do Centro e da orla, são genéricos, escolhidos pelo tipo do prédio (`set_styles` em `convert.py`): etiqueta do OSM quando
   existe, senão porte, bairro e avenida próxima.
@@ -104,12 +104,37 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   fachada e arquibancada foram estimados em fotos. A esplanada é só cenário: o carro não sobe nela.
 - O Centro de Eventos do Ceará também parte dos contornos do mapa, com alturas, dobras da fachada e cores estimadas em fotos. Elas só
   mostram o lado oeste: o leste é cópia dele, porque o contorno é igual a si mesmo virado meia-volta.
+- Outros dez prédios têm modelo próprio em `web/sites.js`; o que é medido e o que é estimado está em
+  [Hand-modelled buildings](#hand-modelled-buildings) (em inglês).
 - A casa da Rua Medelim, 3185, também tem modelo próprio, feito de uma foto noturna: a cor é aproximada, e o que a foto não mostra
   ficou liso. O lugar foi deduzido dos números vizinhos. O calçamento vale para o trecho da rua em frente, que o mapa não informa.
 - Rios e lagoas seguram o carro; as pontes ficam livres.
 - Em vielas, paredes a menos de 1,1 m do eixo da rua não colidem.
 - O GPS conhece as conversões proibidas que estão no mapa; outras podem faltar. Ele não fala: as instruções só aparecem escritas.
 - Sem trânsito. Os semáforos funcionam, mas nada obriga a parar.
+
+## Hand-modelled buildings
+
+`web/sites.js` holds ten buildings modelled by hand. Footprints come from OpenStreetMap; heights, proportions, colours
+and ornaments were judged by eye from Wikimedia Commons photos (listed in `CREDITOS.md`, not shipped with the game).
+Parts that no photo shows are plain or repeat the visible side.
+
+| Building | Group name | Photos from | Worth knowing |
+|---|---|---|---|
+| Pinto Martins Airport, terminal | `aeroporto` | 2006–2025 | The departures hall sits about 6 m higher than in the photos, because the game's terrain and ramp are higher there. Service roads run underneath, so only the core of the terminal blocks the car |
+| Presidente Vargas Stadium | `pv` | 2007–2014 | Shown as in 2013–14; later changes are missing |
+| João Thomé Bus Terminal | `rodoviaria` | 2023 and older | Cars can drive under the concrete shells; only the hall is solid |
+| João Felipe Station | `estacao` | 2022–2023 | |
+| Mercado Central | `mercado` | 2018–2025 | The mural is an abstraction of the 2018 one, not a copy |
+| Abolição Palace and Castelo Branco Mausoleum | `abolicao` | 2020–2024 | The state coat of arms is simplified |
+| Náutico Atlético Cearense | `nautico` | 2022–2025 | The courtyard side is guesswork |
+| José de Alencar Theatre | `teatro` | 2015–2025 | Includes the iron-and-glass inner façade; the annex next door stays generic |
+| Museum of Image and Sound (MIS) | `mis` | 2023 | New annex and the Fausto Cabral house |
+| Old Mucuripe Lighthouse | `farol` | 2006, 2016 | Painted as in 2006, before it fell into disrepair |
+
+To add one: list its OSM ids in `MODELOS` (`tools/convert.py`), which drops the generic volume and sends the outline to
+`base.json.gz` under `sites`; write a function in `web/sites.js` that returns a named group; add its photos to `marcos`
+in `tools/fachadas.json`; and give it a row in `SITES` in `tests/drive.py`. Shared shapes live in `web/pieces.js`.
 
 ## Fachadas conferidas em foto
 

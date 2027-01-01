@@ -47,6 +47,14 @@ LANE = 3.2
 
 # ---------------------------------------------------------------- prédios
 
+def miolo():
+    """Paredes do térreo do aeroporto: 4 m para dentro na rua e 16 m no pátio."""
+    sides = []
+    for path, other, d in ((AEROPORTO[0], AEROPORTO[1], 4), (AEROPORTO[1], AEROPORTO[0], 16)):
+        sides.append([(a[0] + (b[0] - a[0]) * d / math.dist(a, b), a[1] + (b[1] - a[1]) * d / math.dist(a, b)) for a, b in zip(path, other)])
+    return sides[0] + sides[1][::-1]
+
+
 def read_buildings(els, stats):
     outlines, parts = [], []
     for e in els:
@@ -130,16 +138,41 @@ NOMES = ["casa", "comercio", "predinho", "varanda", "janela", "vidro", "galpao",
          "pavilhao", "classico", "grade", "faixa", "brise", "armazem", "pedra", "ferro", "deco", "pele", "liso"]
 PONTAS = ["agulha", "domo", "duas_aguas", "cruz"]
 
-# Marcos com modelo próprio em web/landmarks.js: o volume do OSM não é desenhado.
+# Marcos com modelo próprio em web/landmarks.js ou web/sites.js: o volume do OSM não é desenhado.
 CATEDRAL = 1170435911
 # Arena Castelão: o estádio, a esplanada em volta (prédio e parte) e o gramado. No mapa, a parte da esplanada
 # cai dentro do estádio e herdaria a altura dele; os contornos vão para a base e o modelo sai deles.
 ARENA, ESPLANADA, ESPLANADA_PISO, GRAMADO = 7211708, 15339550, 15339549, 491374499
 # Centro de Eventos do Ceará: pavilhões oeste e leste, bloco do meio e ligação ao norte.
 EVENTOS, EVENTOS_PARTES = 15800219, (1168115616, 1168115880, 1168115951, 1168115788)
-INTEIROS = {CATEDRAL, EVENTOS}  # somem com todas as partes
+# Prédios de web/sites.js: nome -> contornos que seguem para a base, na ordem em que o modelo os lê.
+MODELOS = {
+    "aeroporto": [1093286804, 1093286805],  # hall suspenso e torre; o terminal sai de AEROPORTO
+    "pv": [8722925, 621505274],
+    "rodoviaria": [1093711036, 1161528773, 1161528782, 1161528775],
+    "estacao": [1144194658, 1170436280, 1170435693],
+    "mercado": [24395456, 15829021, 1170435382, 1170435595],
+    "abolicao": [1218912081, 16606582, 1218912790, 1218913666],
+    "nautico": [15870504],
+    "teatro": [15829061],
+    "mis": [1235309783, 15470154],
+    "farol": [709260459],
+}
+# Terminal do aeroporto, de oeste para leste: o lado da rua e o do pátio, sem as pontes de embarque. Tirado do contorno
+# 19955515. Ruas de serviço passam sob a beira do pátio: só o miolo, recuado, segura o carro.
+AEROPORTO = [
+    [(-4072.7, -5765.6), (-4037, -5770.7), (-4023, -5772.6), (-3997.5, -5781.2), (-3976.5, -5787.4), (-3948.7, -5795), (-3919.1, -5797), (-3879.1, -5816.5), (-3853.2, -5832.5),
+     (-3823.3, -5852.9), (-3778.7, -5889.4), (-3730.3, -5912.7), (-3712.2, -5879.5), (-3683.7, -5893.8), (-3638.2, -5909.8), (-3570.1, -5927.7)],
+    [(-4072, -5694.6), (-4034.8, -5696), (-4020, -5698), (-4003, -5699.9), (-3984.9, -5705.3), (-3954.8, -5713.3), (-3920.3, -5722.6), (-3876.8, -5736.6), (-3846.5, -5752),
+     (-3820.1, -5760.9), (-3767.9, -5795.3), (-3730.7, -5825.5), (-3715, -5837.4), (-3673.4, -5861.7), (-3647.5, -5871.6), (-3565.6, -5893.6)],
+]
+TROCADOS = {19955515, 1093286804, 1093286805, 8722925, 621505274, 1093711036, 1144194658, 24395456, 1218913605, 1218913666, 15870504, 15829061, 1235309783, 15470154, 709260459}
+INTEIROS = {CATEDRAL, EVENTOS} | TROCADOS  # somem com todas as partes
 SEM_VOLUME = INTEIROS | {ARENA, ESPLANADA, ESPLANADA_PISO}
-SOLIDOS = INTEIROS | {ESPLANADA}  # sem volume, mas o contorno segura o carro
+# Sem volume, mas o contorno segura o carro. Ruas passam por baixo do hall do aeroporto e da cobertura da rodoviária.
+# No lugar deles seguram o miolo do terminal (ver miolo) e o saguão da rodoviária, que é uma parte do prédio.
+SOLIDOS = INTEIROS - {19955515, 1093286804, 1093711036} | {ESPLANADA}
+SAGUAO = 1161528773
 DRAGAO = proj(-3.7218, -38.5205)
 DRAGAO_IDS = {1170435797, 1170436038}
 PONTE = ((-1330, 858), (-1266, 1131))  # eixo da Ponte dos Ingleses
@@ -350,7 +383,7 @@ def place_signs(items, roads, edges, stats):
                                round(math.degrees(math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]))), PAL.index(col)]))
             continue
         b = q["host"]
-        if not b or b["id"] == CATEDRAL or b["tags"].get("building") == "roof":
+        if not b or b["id"] in TROCADOS | {CATEDRAL} or b["tags"].get("building") == "roof":
             continue
         ring = b["o"] if area(b["o"]) > 0 else b["o"][::-1]
         best = None
@@ -1051,6 +1084,7 @@ def convert_shard(job):
     set_styles(outlines, roads, ctx["hoods"], stats)
     lines, arrows = markings(roads)
     signs, totems = place_signs(items, roads, edges, stats)
+    held = [miolo()] + [b["o"] for b in vols if b["id"] == SAGUAO]
     vols = [b for b in vols if b["id"] not in SEM_VOLUME and b.get("host") not in INTEIROS]
     used = apply_photos(vols, ctx["photos"], stats)
 
@@ -1207,6 +1241,8 @@ def convert_shard(job):
     for b in outlines:
         if b["id"] in SOLIDOS:
             put(b["tile"], "solids", rel(pack(b["o"]), b["tile"]))
+    for o in held:
+        put(tile_of(centroid(o)), "solids", rel(pack(o), tile_of(centroid(o))))
 
     for t, d in T.items():
         if not d:
@@ -1256,6 +1292,8 @@ def main(src, web, ids=None):
         if e["type"] == "way" and t.get("name") == "Passarela Vermelha":
             red.append([int(num(t.get("layer")) or 1), pack(e["p"])])
         if (e["type"], e["id"]) in (("relation", ARENA), ("relation", ESPLANADA), ("way", GRAMADO)) or e["type"] == "way" and e["id"] in EVENTOS_PARTES:
+            marks[e["id"]] = [[o] + hs for o, hs in rings(e)][0]
+        if any(e["id"] in v for v in MODELOS.values()) and ("building" in t or "building:part" in t):
             marks[e["id"]] = [[o] + hs for o, hs in rings(e)][0]
         if e["type"] == "node" and not (t.get("natural") == "tree" or t.get("highway") in ("crossing", "street_lamp") or t.get("power") == "pole" or ruas.wanted(t) or "name" in t and any(k in t for k in POI)):
             continue
@@ -1373,6 +1411,7 @@ def main(src, web, ids=None):
         "relief": [ground.x0, ground.y0, ground.nx, ground.ny, relevo.G, relevo.UNIT / 100], "tiles": sorted(sizes), "pal": PAL, "coast": pack(coast), "red": red,
         "arena": [[pack(r) for r in rs] for rs in (bowl, square, pitch)],
         "eventos": [pack(marks[i][0]) for i in EVENTOS_PARTES],
+        "sites": {**{k: [[pack(r) for r in marks[i]] for i in v] for k, v in MODELOS.items()}, "terminal": [pack(r) for r in [*AEROPORTO, miolo()]]},
         "hoods": [[m, pack(thin(o + o[:1], 2)[:-1])] for m, o in sorted(hoods)],
         "areas": [[k, [pack(thin(r + r[:1], 1.5)[:-1]) for r in [o] + hs]] for k, _, o, hs in big],
         "roads": [[round(r["w"] * 10 if "w" in r else r["dl"] * LANE * 10), pack(thin(r["p"], 1))] for r in far_roads],
