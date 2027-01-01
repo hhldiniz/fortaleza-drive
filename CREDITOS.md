@@ -2,7 +2,7 @@
 
 As cores e os tipos de fachada destes prédios foram conferidos, a olho, em fotos do Wikimedia Commons. As fotos não são distribuídas com o jogo.
 
-Autores: Joelkaula (78), GLandovsky (27), copagov (2), Fronteira (2), Governo Federal Brasileiro (2), Ivan Stesso (2), Esquilo (2), Lyssuel Calvet from São Luis, Brasil (1), Amancio do Compromisso (1), handerson1755 (1), Fábio Lima/Portal da Copa/Março de 2013 (1), Paul R. Burley (1), W26 (1).
+Autores: Joelkaula (81), GLandovsky (27), Paul R. Burley (4), copagov (2), Fronteira (2), Governo Federal Brasileiro (2), Ivan Stesso (2), Esquilo (2), Lyssuel Calvet from São Luis, Brasil (1), Amancio do Compromisso (1), ME/Portal da Copa (1), handerson1755 (1), Fábio Lima/Portal da Copa/Março de 2013 (1), W26 (1).
 
 | Prédio | Foto | Autor | Licença |
 |---|---|---|---|
@@ -43,6 +43,13 @@ Autores: Joelkaula (78), GLandovsky (27), copagov (2), Fronteira (2), Governo Fe
 | Center Um | [Center Um Shopping 03.jpg](https://commons.wikimedia.org/wiki/File:Center_Um_Shopping_03.jpg) | Amancio do Compromisso | CC BY 4.0 |
 | Centro Cultural Banco do Nordeste | [Centro Cultural Banco do Nordeste 02.jpg](https://commons.wikimedia.org/wiki/File:Centro_Cultural_Banco_do_Nordeste_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Centro Cultural Belchior | [Centro Cultural Belchior 01.jpg](https://commons.wikimedia.org/wiki/File:Centro_Cultural_Belchior_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centro de Eventos do Ceará (modelo próprio) | [Centro de Eventos do Ceará 06.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Eventos_do_Cear%C3%A1_06.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centro de Eventos do Ceará (modelo próprio) | [Centro de Eventos do Ceará 07.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Eventos_do_Cear%C3%A1_07.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centro de Eventos do Ceará (modelo próprio) | [Centro de Eventos do Ceará 14.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Eventos_do_Cear%C3%A1_14.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Centro de Eventos do Ceará (modelo próprio) | [Centro de Eventos do Ceará 2017-7447.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Eventos_do_Cear%C3%A1_2017-7447.jpg) | Paul R. Burley | CC BY-SA 4.0 |
+| Centro de Eventos do Ceará (modelo próprio) | [Centro de Eventos do Ceará 7449.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Eventos_do_Cear%C3%A1_7449.jpg) | Paul R. Burley | CC BY-SA 4.0 |
+| Centro de Eventos do Ceará (modelo próprio) | [Centro de Eventos do Ceará 7450.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Eventos_do_Cear%C3%A1_7450.jpg) | Paul R. Burley | CC BY-SA 4.0 |
+| Centro de Eventos do Ceará (modelo próprio) | [Centro de Eventos do Ceará.png](https://commons.wikimedia.org/wiki/File:Centro_de_Eventos_do_Cear%C3%A1.png) | ME/Portal da Copa | CC BY 3.0 |
 | Centro de Turismo (Antiga Cadeia Pública) | [Centro de Turismo do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Centro_de_Turismo_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Chalé da RFFSA | [Chalé RFFSA 01.jpg](https://commons.wikimedia.org/wiki/File:Chal%C3%A9_RFFSA_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Galpão da Estação das Artes | [Chalé RFFSA 02.jpg](https://commons.wikimedia.org/wiki/File:Chal%C3%A9_RFFSA_02.jpg) | GLandovsky | CC BY-SA 4.0 |

@@ -24,6 +24,28 @@ function plate(tex, w, h, x, y, z, ry) { // y = base
   return m;
 }
 
+function textured(g, geo, map, more = {}) { // malha com textura repetida, vista dos dois lados
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(geo, lit(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, ...more }))); m.castShadow = m.receiveShadow = true; g.add(m);
+  return m;
+}
+function join(list) { // geometrias com a mesma textura numa só
+  const geo = new THREE.BufferGeometry(), all = list.map((x) => x.index ? x.toNonIndexed() : x);
+  for (const [k, n] of [["position", 3], ["normal", 3], ["uv", 2]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(all.flatMap((x) => [...x.attributes[k].array]), n));
+  return geo;
+}
+const noise = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+function tubes() { // junta tubos de três lados numa geometria
+  const pos = [], nor = [], turn = Math.PI * 2 / 3;
+  const bar = (a, b, r) => {
+    const d = b.clone().sub(a).normalize(), u = new THREE.Vector3(Math.abs(d.y) > .9 ? 1 : 0, Math.abs(d.y) > .9 ? 0 : 1, 0).cross(d).normalize(), v = d.clone().cross(u);
+    const e = [0, 1, 2].map((k) => u.clone().multiplyScalar(Math.cos(k * turn) * r).addScaledVector(v, Math.sin(k * turn) * r));
+    for (let k = 0; k < 3; k++) { const p = e[k], q = e[(k + 1) % 3], n = p.clone().add(q).normalize(); for (const [m, w] of [[a, p], [a, q], [b, q], [a, p], [b, q], [b, p]]) { pos.push(m.x + w.x, m.y + w.y, m.z + w.z); nor.push(n.x, n.y, n.z); } }
+  };
+  const geometry = () => { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); return geo; };
+  return { bar, geometry };
+}
+
 const STONE = "#c4beb0", LIGHT = "#ddd6c5", DARK = "#6b665c", HOLE = "#2d2c2b";
 
 function arch(g, x, y, w, h, col) {
@@ -291,13 +313,7 @@ function castelao(city) {
     return geo;
   };
   const at = (o, y) => (i) => V(off(i, o), y);
-  const skin = (geo, map) => { map.wrapS = map.wrapT = THREE.RepeatWrapping; const m = new THREE.Mesh(geo, lit(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }))); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  const join = (list) => { // geometrias com a mesma textura numa só
-    const geo = new THREE.BufferGeometry(), all = list.map((x) => x.index ? x.toNonIndexed() : x);
-    for (const [k, n] of [["position", 3], ["normal", 3], ["uv", 2]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(all.flatMap((x) => [...x.attributes[k].array]), n));
-    return geo;
-  };
-  const noise = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const skin = (geo, map) => textured(g, geo, map);
 
   // Cobertura branca que sobe até a boca, com anel translúcido na ponta.
   const roof = (f) => (i) => V(off(i, -7).lerp(inner(i), f), 27.4 + 8 * (1 - (1 - f) ** 1.5));
@@ -327,11 +343,7 @@ function castelao(city) {
   skin(band(at(-15, 0), at(-15, 7.4)), canvas(256, 128, (k, w, h) => { k.fillStyle = "#54585a"; k.fillRect(0, 0, w, h); k.fillStyle = "#25282b"; k.fillRect(w * .2, h * .34, w * .6, h * .66); k.fillStyle = "#9da2a3"; k.fillRect(0, 0, w * .05, h); k.fillRect(w * .48, h * .34, w * .04, h * .66); }));
 
   // Mastros treliçados de três tubos: barriga para fora, ponta inclinada sobre a cobertura.
-  const pos = [], nor = [], bar = (a, b, r) => { // tubo de três lados
-    const d = b.clone().sub(a).normalize(), u = new THREE.Vector3(Math.abs(d.y) > .9 ? 1 : 0, Math.abs(d.y) > .9 ? 0 : 1, 0).cross(d).normalize(), v = d.clone().cross(u);
-    const e = [0, 1, 2].map((k) => u.clone().multiplyScalar(Math.cos(k * TURN / 3) * r).addScaledVector(v, Math.sin(k * TURN / 3) * r));
-    for (let k = 0; k < 3; k++) { const p = e[k], q = e[(k + 1) % 3], n = p.clone().add(q).normalize(); for (const [m, w] of [[a, p], [a, q], [b, q], [a, p], [b, q], [b, p]]) { pos.push(m.x + w.x, m.y + w.y, m.z + w.z); nor.push(n.x, n.y, n.z); } }
-  };
+  const { bar, geometry } = tubes();
   const OUT = [[-3.4, 0], [-.6, 8], [0, 17], [-2.2, 27], [-7.4, 37], [-11.5, 45]], IN = [[-3.6, 0], [-4.6, 8], [-4.5, 17], [-6, 27], [-9.4, 37], [-11.7, 45]], HALF = [.15, 1.1, 1.3, 1.2, .8, .1];
   for (let b = 0; b < BAYS; b++) {
     const i = b * SUB, t = new THREE.Vector2(-out[i].y, out[i].x), cut = west.includes(b) && west.includes(b - 1) ? 3 : 0; // no vidro, só uma nervura até a cobertura
@@ -354,7 +366,7 @@ function castelao(city) {
     for (let x = 0; x < d; x += 3) { const m = p.clone().lerp(q, x / d); bar(V(m, 0), V(m, 1.1), .05); }
     if (n && !k) { const m = p.clone().addScaledVector(p.clone().sub(ring[2 % ring.length]).normalize(), 2); bar(V(m, 0), V(m, 26), .28); P.push([box(-1.4, 1.4, 25.4, 26.6, -.3, .3).translate(m.x, 0, -m.y), 0x8b9093]); }
   }));
-  const steel = new THREE.BufferGeometry(); steel.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); steel.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); P.push([steel, 0xdfe3e5]);
+  P.push([geometry(), 0xdfe3e5]);
 
   // Esplanada de concreto: laje com vãos e, onde o terreno desce, o estacionamento embaixo.
   skin(join(side), canvas(256, 512, (k, w, h) => { k.fillStyle = "#474b4d"; k.fillRect(0, 0, w, h); k.fillStyle = "#2b2f31"; k.fillRect(0, h * .12, w, h * .2); k.fillStyle = "#b3aea3"; k.fillRect(0, 0, w, h * .11); k.fillStyle = "#98948a"; k.fillRect(0, h * .11, w * .09, h); }));
@@ -386,7 +398,87 @@ function castelao(city) {
   return g;
 }
 
+// Centro de Eventos do Ceará: dois pavilhões de concreto com uma pele plissada de chapa perfurada do lado de fora e um
+// bloco mais baixo no meio. O contorno é igual a ele mesmo virado meia-volta; as fotos só mostram o lado oeste, e o
+// leste repete as dobras dele. Altura 0 = chão em frente à fachada oeste.
+function eventos(city) {
+  const C = new THREE.Vector2(2730.35, -4205.8), rings = city.eventos.map((r) => unpack(r).map((p) => p.sub(C))), [west, east, middle, north] = rings;
+  const ground = (p) => H(p.x + C.x, p.y + C.y), base = ground(new THREE.Vector2(-140, 0)), V = (p, y) => new THREE.Vector3(p.x, y, -p.y);
+  const g = new THREE.Group(), P = [], { bar, geometry } = tubes(); g.name = "eventos"; g.position.set(C.x, base, -C.y);
+
+  // Parede entre p e q, de low a high (alturas em cada ponta); u em metros / wide, v = 1 no alto.
+  const sheet = (p, q, lowP, lowQ, highP, highQ, wide, tall, u0 = 0) => {
+    const geo = new THREE.BufferGeometry().setFromPoints([V(p, lowP), V(q, lowQ), V(q, highQ), V(p, lowP), V(q, highQ), V(p, highP)]), a = u0 / wide, b = (u0 + p.distanceTo(q)) / wide, v = (low, high) => 1 - (high - low) / tall;
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute([a, v(lowP, highP), b, v(lowQ, highQ), b, 1, a, v(lowP, highP), b, 1, a, 1], 2)); geo.computeVertexNormals();
+    return geo;
+  };
+  const walls = [], eb = 13.8 - base; // eb = chão do lado leste
+  const block = (ring, top, roof, col) => {
+    ring.forEach((p, k) => { const q = ring[(k + 1) % ring.length], low = Math.min(ground(p), ground(q)) - base - 1; walls.push(sheet(p, q, low, low, top, top, 12, 24)); bar(V(p, top), V(q, top), .22); });
+    P.push([new THREE.ShapeGeometry(new THREE.Shape(ring)).rotateX(-Math.PI / 2).translate(0, roof, 0), col]);
+  };
+  const TOP = [19, eb + 22.3]; // platibandas: oeste e leste
+  block(west, TOP[0], TOP[0] - 1.3, 0xe9ebeb); block(east, TOP[1], TOP[1] - 1.3, 0xe9ebeb); block(middle, 13, 12, 0xdfe1e1); block(north, .2, 0, 0xcfcbc4);
+  textured(g, join(walls), canvas(512, 512, (k, w, h) => { // placas de concreto rosado, mais escuras embaixo
+    const q = k.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "#a98f83"); q.addColorStop(.55, "#a0867a"); q.addColorStop(.56, "#8c7368"); q.addColorStop(1, "#8a7267"); k.fillStyle = q; k.fillRect(0, 0, w, h);
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 3; y++) { k.fillStyle = `rgba(${noise(x, y, 4) > .5 ? "255,240,230" : "60,40,34"},${noise(x, y, 5) * .09})`; k.fillRect(x * w / 5, y * h / 3, w / 5, h / 3); }
+    k.fillStyle = "rgba(70,52,46,.55)"; for (let x = 0; x < 5; x++) k.fillRect(x * w / 5, 0, 2, h); for (let y = 1; y < 3; y++) k.fillRect(0, y * h / 3, w, 2);
+  }));
+
+  // Pele: dobras da fachada oeste, de norte a sul [x, y, altura do alto]. As que saltam são as mais altas.
+  const FOLDS = [[2595.8, -4099.5, 20], [2590.5, -4126, 23], [2592.3, -4152, 21], [2588.8, -4178, 23.2], [2602.5, -4201, 20], [2595.5, -4223, 23.2], [2600.8, -4243, 21], [2600.2, -4266, 23.4], [2607.8, -4288, 21], [2610.3, -4309, 23], [2626.5, -4333, 20]];
+  const skin = [], dark = [], glass = [], FOOT = 5.2;
+  for (const s of [1, -1]) {
+    const lift = s > 0 ? 0 : eb, more = TOP[s > 0 ? 0 : 1] - lift - TOP[0], spot = (x, y) => new THREE.Vector2(x, y).sub(C).multiplyScalar(s); // leste = oeste virado
+    const at = FOLDS.map(([x, y, h]) => [spot(x, y), lift + more + h]); let run = 0;
+    for (let i = 1; i < at.length; i++) {
+      const [p, a] = at[i - 1], [q, b] = at[i], foot = lift + FOOT; skin.push(sheet(p, q, foot, foot, a, b, 12, 18, run)); run += p.distanceTo(q);
+      for (const [y0, y1, r] of [[foot, foot, .2], [a, b, .14]]) bar(V(p, y0), V(q, y1), r); bar(V(q, foot), V(q, b), .16);
+    }
+    bar(V(at[0][0], lift + FOOT), V(at[0][0], at[0][1]), .16);
+    // Na parede, atrás da pele: nichos altos e escuros, janelas no térreo e, nos recuos, as entradas.
+    const ring = s > 0 ? west : east;
+    ring.forEach((p, k) => {
+      const q = ring[(k + 1) % ring.length], d = p.distanceTo(q), mid = p.clone().add(q).multiplyScalar(.5), out = new THREE.Vector2(p.y - q.y, q.x - p.x).normalize();
+      if (mid.x * s > -98 || mid.y * s > 105 || Math.abs(q.y - p.y) < 9) return; // só a frente, onde há pele
+      if (out.x * s > 0) out.negate();
+      const a = p.clone().addScaledVector(out, .12), b = q.clone().addScaledVector(out, .12), cut = (u, v, lo, hi, list) => { const m = a.clone().lerp(b, u), n = a.clone().lerp(b, v); list.push(sheet(m, n, lift + lo, lift + lo, lift + hi, lift + hi, m.distanceTo(n), hi - lo)); };
+      const w = Math.min(.36, 4.2 / d); cut(.5 - w, .5 + w, 7, 16.5, dark); cut(.5 - w * .8, .5 + w * .8, .6, 4.6, glass);
+    });
+    for (const [x, y, name] of [[2590.8, -4172, "A"], [2597.5, -4229, "B"], [2606.6, -4295, "C"]]) { // totens dos portões
+      const o = spot(x, y).addScaledVector(new THREE.Vector2(-s, 0), 5), y0 = ground(o) - base, T = new THREE.Group();
+      const card = plate(canvas(128, 320, (k, w, h) => {
+        k.fillStyle = "#8d9194"; k.beginPath(); k.moveTo(0, h * .08); k.lineTo(w, 0); k.lineTo(w, h); k.lineTo(w * .1, h); k.fill(); k.fillStyle = "#f1f3f3"; k.textAlign = "center"; k.textBaseline = "middle";
+        k.font = "700 118px Overpass, system-ui, sans-serif"; k.fillText(name, w * .6, h * .3); k.save(); k.translate(w * .2, h * .34); k.rotate(-Math.PI / 2); k.font = "700 26px Overpass, system-ui, sans-serif"; k.fillText("PORTÃO", 0, 0); k.restore();
+      }), 1.7, 4.2, 0, 0, .02, 0);
+      const back = new THREE.Mesh(card.geometry, lit(new THREE.MeshLambertMaterial({ color: 0x83878a, map: card.material.map, alphaTest: .4, side: THREE.BackSide }))); back.position.set(0, 2.1, 0); card.castShadow = true;
+      T.add(card, back); T.position.copy(V(o, y0 - .1)); T.rotation.y = -s * Math.PI / 2; g.add(T);
+    }
+    for (const [x, y] of [[2604.8, -4201], [2593.6, -4152], [2611.2, -4291]]) { const o = spot(x, y), y0 = lift; P.push([box(-3.4, 3.4, y0 + 3.9, y0 + 4.5, -5, 5).translate(o.x, 0, -o.y), 0xd9d3c6], [box(-3.2, 3.2, y0 - 3, y0 + .35, -6, 6).translate(o.x - s * 1.5, 0, -o.y), 0xbfb8ad]); } // marquise e patamar
+    for (let i = 0; i < 10; i++) { // casas de máquinas em arco sobre a frente
+      const y = -4112 - i * 21.5, x = 2611 + .00128 * (y + 4165) ** 2, o = spot(x, y), top = lift + more + TOP[0] - 1.3; P.push([box(-2.6, 2.6, 0, 3, -4, 4).rotateY(Math.atan(.00256 * (y + 4165)) * -1).translate(o.x, top, -o.y), 0xa9968c], [box(-2.9, 2.9, 3, 3.25, -4.3, 4.3).rotateY(Math.atan(.00256 * (y + 4165)) * -1).translate(o.x, top, -o.y), 0xe3e4e3]);
+    }
+  }
+  const plain = canvas(64, 128, (k, w, h) => { k.fillStyle = "#5d473c"; k.fillRect(0, 0, w, h); k.fillStyle = "#4b382f"; for (let i = 0; i < 8; i++) k.fillRect(0, i * h / 8, w, 3); });
+  textured(g, join(dark), plain);
+  textured(g, join(glass), canvas(256, 128, (k, w, h) => { const q = k.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "#2b4650"); q.addColorStop(1, "#4f7a80"); k.fillStyle = q; k.fillRect(0, 0, w, h); k.fillStyle = "#d5d6d2"; k.fillRect(0, 0, w, 4); k.fillRect(0, h - 4, w, 4); k.fillRect(0, 0, 4, h); k.fillRect(w - 4, 0, 4, h); k.fillStyle = "#26363c"; for (let i = 1; i < 6; i++) k.fillRect(i * w / 6, 4, 2, h - 8); k.fillRect(0, h * .5, w, 2); }));
+  textured(g, join(skin), canvas(512, 768, (k, w, h) => { // 12 x 18 m: chapa que deixa ver um pouco do que está atrás, com a armação
+    k.fillStyle = "rgba(142,103,72,.8)"; k.fillRect(0, 0, w, h);
+    k.fillStyle = "rgba(96,58,32,.35)"; for (let y = 0; y < h; y += 6) k.fillRect(0, y, w, 2);
+    for (let x = 0; x < 10; x++) { k.fillStyle = `rgba(${noise(x, 0, 6) > .5 ? "196,152,112" : "104,70,46"},.16)`; k.fillRect(x * w / 10, 0, w / 10, h); k.fillStyle = "rgba(92,56,32,.75)"; k.fillRect(x * w / 10, 0, x % 5 ? 2 : 6, h); }
+    k.fillStyle = "rgba(178,136,98,.9)"; for (let y = 1; y < 6; y++) k.fillRect(0, y * h / 6, w, 4);
+    k.strokeStyle = "rgba(84,50,28,.55)"; k.lineWidth = 4; for (const [a, b] of [[0, .5], [.5, 1]]) { k.beginPath(); k.moveTo(0, a * h); k.lineTo(w / 2, b * h); k.lineTo(w, a * h); k.stroke(); }
+  }), { transparent: true });
+  P.push([geometry(), 0x856246]);
+
+  // Bloco do meio: resfriadores em fila no telhado. Ao norte, a caixa-d'água.
+  for (let i = 0; i < 12; i++) for (const x of [-7, 2]) { const y = 34 - i * 5.2; P.push([box(-3.6, 3.6, 12, 15, -2, 2).translate(x, 0, -y), 0x9ba1a4], [box(-3.2, 3.2, 15, 15.3, -1.7, 1.7).translate(x, 0, -y), 0x5f6669]); }
+  P.push([new THREE.CylinderGeometry(4.2, 4.2, 25, 20).translate(-14, 9, -100), 0xb9bcbc], [new THREE.CylinderGeometry(4.4, 4.4, .5, 20).translate(-14, 21.6, -100), 0xd5d7d6]);
+  const frame = solid(P); frame.material.side = THREE.DoubleSide; g.add(frame);
+  return g;
+}
+
 export function buildLandmarks(city) {
-  const g = new THREE.Group(); g.add(cathedral(), dragao(city), pier(), medelim(), castelao(city));
+  const g = new THREE.Group(); g.add(cathedral(), dragao(city), pier(), medelim(), castelao(city), eventos(city));
   return g;
 }

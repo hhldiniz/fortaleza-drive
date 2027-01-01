@@ -164,5 +164,8 @@
 "1170435006": {"nome": "Casa cinza da Praça Almirante Saldanha", "cor": "#53565a", "estilo": "sobrado", "andares": 1, "foto": "Praça Almirante Saldanha 01.jpg"},
 "1170435141": {"nome": "Casa azul da Praça Almirante Saldanha", "cor": "#4fb3c6", "estilo": "sobrado", "andares": 1, "foto": "Praça Almirante Saldanha 01.jpg"}
 },
-"marcos": [{"nome": "Arena Castelão (modelo próprio)", "fotos": ["Fortaleza Arena.jpg", "Arena Castelão 12.jpg", "Arena Castelão 14.jpg", "Castelão Arena (6).jpg", "Castelão Arena (7).jpg"]}]
+"marcos": [
+{"nome": "Arena Castelão (modelo próprio)", "fotos": ["Fortaleza Arena.jpg", "Arena Castelão 12.jpg", "Arena Castelão 14.jpg", "Castelão Arena (6).jpg", "Castelão Arena (7).jpg"]},
+{"nome": "Centro de Eventos do Ceará (modelo próprio)", "fotos": ["Centro de Eventos do Ceará.png", "Centro de Eventos do Ceará 06.jpg", "Centro de Eventos do Ceará 07.jpg", "Centro de Eventos do Ceará 14.jpg", "Centro de Eventos do Ceará 2017-7447.jpg", "Centro de Eventos do Ceará 7449.jpg", "Centro de Eventos do Ceará 7450.jpg"]}
+]
 }

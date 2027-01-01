@@ -135,8 +135,11 @@ CATEDRAL = 1170435911
 # Arena Castelão: o estádio, a esplanada em volta (prédio e parte) e o gramado. No mapa, a parte da esplanada
 # cai dentro do estádio e herdaria a altura dele; os contornos vão para a base e o modelo sai deles.
 ARENA, ESPLANADA, ESPLANADA_PISO, GRAMADO = 7211708, 15339550, 15339549, 491374499
-SEM_VOLUME = {ARENA, ESPLANADA, ESPLANADA_PISO}
-SOLIDOS = {CATEDRAL, ESPLANADA}  # sem volume, mas o contorno segura o carro
+# Centro de Eventos do Ceará: pavilhões oeste e leste, bloco do meio e ligação ao norte.
+EVENTOS, EVENTOS_PARTES = 15800219, (1168115616, 1168115880, 1168115951, 1168115788)
+INTEIROS = {CATEDRAL, EVENTOS}  # somem com todas as partes
+SEM_VOLUME = INTEIROS | {ARENA, ESPLANADA, ESPLANADA_PISO}
+SOLIDOS = INTEIROS | {ESPLANADA}  # sem volume, mas o contorno segura o carro
 DRAGAO = proj(-3.7218, -38.5205)
 DRAGAO_IDS = {1170435797, 1170436038}
 PONTE = ((-1330, 858), (-1266, 1131))  # eixo da Ponte dos Ingleses
@@ -1048,7 +1051,7 @@ def convert_shard(job):
     set_styles(outlines, roads, ctx["hoods"], stats)
     lines, arrows = markings(roads)
     signs, totems = place_signs(items, roads, edges, stats)
-    vols = [b for b in vols if CATEDRAL not in (b["id"], b.get("host")) and b["id"] not in SEM_VOLUME]
+    vols = [b for b in vols if b["id"] not in SEM_VOLUME and b.get("host") not in INTEIROS]
     used = apply_photos(vols, ctx["photos"], stats)
 
     road_grid, ground_grid = Grid(40), Grid(40)  # todas as vias; só as que tocam o chão
@@ -1238,7 +1241,7 @@ def main(src, web, ids=None):
     web = pathlib.Path(web)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="fortaleza-"))
     keep, hoods, coast_ways, far_roads, areas, red, ways = [], [], [], [], [], [], []
-    city, arena = None, {}
+    city, marks = None, {}
     for e in read_all(pathlib.Path(src) / "loc.opl"):
         t = e["tags"]
         if e["type"] == "relation" and t.get("admin_level") == "8":
@@ -1252,8 +1255,8 @@ def main(src, web, ids=None):
             coast_ways.append(e)
         if e["type"] == "way" and t.get("name") == "Passarela Vermelha":
             red.append([int(num(t.get("layer")) or 1), pack(e["p"])])
-        if (e["type"], e["id"]) in (("relation", ARENA), ("relation", ESPLANADA), ("way", GRAMADO)):
-            arena[e["id"]] = [[o] + hs for o, hs in rings(e)][0]
+        if (e["type"], e["id"]) in (("relation", ARENA), ("relation", ESPLANADA), ("way", GRAMADO)) or e["type"] == "way" and e["id"] in EVENTOS_PARTES:
+            marks[e["id"]] = [[o] + hs for o, hs in rings(e)][0]
         if e["type"] == "node" and not (t.get("natural") == "tree" or t.get("highway") in ("crossing", "street_lamp") or t.get("power") == "pole" or ruas.wanted(t) or "name" in t and any(k in t for k in POI)):
             continue
         keep.append(e)
@@ -1362,13 +1365,14 @@ def main(src, web, ids=None):
     digest.update(network)
     xs, ys = [p[0] for p in city], [p[1] for p in city]
     hoods = [(m, o) for m, o in hoods if in_ring(centroid(o), city)]
-    bowl = arena[ARENA]
-    square = [r for i, r in enumerate(arena[ESPLANADA]) if not i or not in_ring(centroid(arena[GRAMADO][0]), r)]  # sem o vão do estádio
+    bowl, pitch = marks[ARENA], marks[GRAMADO]
+    square = [r for i, r in enumerate(marks[ESPLANADA]) if not i or not in_ring(centroid(pitch[0]), r)]  # sem o vão do estádio
     base = {
         "origin": ORIGIN, "tile": TILE, "version": digest.hexdigest()[:10],
         "box": [round(v) for v in (min(xs), min(ys), max(xs), max(ys))],
         "relief": [ground.x0, ground.y0, ground.nx, ground.ny, relevo.G, relevo.UNIT / 100], "tiles": sorted(sizes), "pal": PAL, "coast": pack(coast), "red": red,
-        "arena": [[pack(r) for r in rs] for rs in (bowl, square, arena[GRAMADO])],
+        "arena": [[pack(r) for r in rs] for rs in (bowl, square, pitch)],
+        "eventos": [pack(marks[i][0]) for i in EVENTOS_PARTES],
         "hoods": [[m, pack(thin(o + o[:1], 2)[:-1])] for m, o in sorted(hoods)],
         "areas": [[k, [pack(thin(r + r[:1], 1.5)[:-1]) for r in [o] + hs]] for k, _, o, hs in big],
         "roads": [[round(r["w"] * 10 if "w" in r else r["dl"] * LANE * 10), pack(thin(r["p"], 1))] for r in far_roads],
