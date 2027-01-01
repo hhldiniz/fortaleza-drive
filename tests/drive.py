@@ -246,6 +246,46 @@ old = [b[0] for b in json.loads(gzip.open(OUT.parents[1] / "web/tiles/5_-9.json.
 check("o Centro de Eventos tem modelo próprio, sem os blocos genéricos", not old and 20 < r["top"] < 30 and 2575 < r["lo"][0] < 2593 and 2868 < r["hi"][0] < 2886, [old, r["lo"], r["hi"], r["top"]])
 check("o Centro de Eventos segura o carro dos dois lados", all(d > 1 for _, d in r["out"]) and all(x < 2602 for x, _ in r["out"][:2]) and all(x > 2858 for x, _ in r["out"][2:]), r["out"])
 
+# Os dez prédios de web/sites.js: o modelo está sobre o contorno do mapa, na altura esperada (do chão ao ponto mais alto), e
+# os volumes genéricos saíram. Quem bate de frente em qualquer lado maior fica fora do contorno; já a rua que passa por
+# baixo do hall do aeroporto e da cobertura da rodoviária continua livre.
+base = json.loads(gzip.open(OUT.parents[1] / "web/base.json.gz").read())
+line = lambda r: list(zip(*[[v / 10 for v in itertools.accumulate(r[i::2])] for i in (0, 1)]))
+within = lambda x, y, r: sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(r, r[1:] + r[:1])) % 2
+SITES = {  # nome: (altura mínima e máxima, contornos que seguram o carro, contorno com rua por baixo)
+    "aeroporto": (28, 62, [2], 0), "pv": (20, 50, [0], None), "rodoviaria": (9, 20, [1], 0), "estacao": (9, 20, [0], None), "mercado": (18, 40, [0], None),
+    "abolicao": (9, 15, [0, 1, 3], None), "nautico": (18, 26, [0], None), "teatro": (16, 21, [0], None), "mis": (11, 16, [0, 1], None), "farol": (12, 15, [0], None)}
+for name, (least, most, held, under) in SITES.items():
+    rings = [line(part[0]) for part in base["sites"][name]] + ([line(base["sites"]["terminal"][2])] if name == "aeroporto" else [])  # o miolo do terminal
+    xs, ys = zip(*itertools.chain(*rings))
+    spots = []
+    for ring in (rings[i] for i in held):
+        sides = [(a, b) for a, b in zip(ring, ring[1:] + ring[:1]) if math.dist(a, b) > 3]
+        for a, b in sorted(sides, key=lambda s: -math.dist(*s))[:8]:
+            turn = math.atan2(b[1] - a[1], b[0] - a[0]) + math.pi / 2
+            mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+            if not within(mid[0] + math.cos(turn), mid[1] + math.sin(turn), ring):
+                turn += math.pi
+            x, y = mid[0] - 6 * math.cos(turn), mid[1] - 6 * math.sin(turn)
+            if not any(within(x, y, q) for q in rings):
+                spots.append([x, y, turn])
+    p.js(f"game.place({sum(xs) / len(xs)}, {sum(ys) / len(ys)}, 0, true)"); settle()
+    r = json.loads(p.js("""((name,spots,ring)=>{const g=game,c=g.car,s={...c},m=g.scene.getObjectByName(name),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],out=[],free=[];if(!m)return 'null';
+     m.updateWorldMatrix(true,true);m.traverse(o=>{if(!o.isMesh)return;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);['x','y','z'].forEach((k,i)=>{lo[i]=Math.min(lo[i],b.min[k]);hi[i]=Math.max(hi[i],b.max[k])})});
+     const run=(x,y,a,n,z=g.H(x,y))=>{Object.assign(c,{x,y,z,vz:0,a,v:8,slide:0,steer:0});for(let i=0;i<n;i++)g.step(1/60);return [c.x,c.y,Math.hypot(c.x-x,c.y-y)]};
+     for(const [x,y,a] of spots)out.push(run(x,y,a,150));
+     if(ring){const has=(x,y)=>{let v=false;ring.forEach((a,i)=>{const b=ring[(i+1)%%ring.length];if(a[1]>y!==b[1]>y&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])v=!v});return v},X=ring.map(q=>q[0]),Y=ring.map(q=>q[1]);
+      for(let x=Math.min(...X);x<Math.max(...X);x+=5)for(let y=Math.min(...Y);y<Math.max(...Y);y+=5){if(!has(x,y))continue;const q=g.near(x,y,0,4,false);if(q&&q.d<1.5)free.push([q.x,q.y,run(q.x,q.y,Math.atan2(q.dy,q.dx),60,q.z)[2]])}}
+     const floor=g.H((lo[0]+hi[0])/2,-(lo[2]+hi[2])/2);Object.assign(c,s);return JSON.stringify({box:[lo[0],-hi[2],hi[0],-lo[2]],top:hi[1]-floor,out,free})})(%s,%s,%s)""" % tuple(json.dumps(v) for v in (name, spots, rings[under] if under is not None else None))))
+    left = []
+    for i, j in {(math.floor(x / 500), math.floor(y / 500)) for x, y in zip(xs, ys)}:
+        tile = OUT.parents[1] / f"web/tiles/{i}_{j}.json.gz"
+        left += [b[0] for b in json.loads(gzip.open(tile).read())["bld"] if any(within(i * 500 + b[5][0] / 10 + .3, j * 500 + b[5][1] / 10 + .3, q) for q in rings)] if tile.exists() else []
+    check(f"{name}: modelo próprio no lugar, sem bloco genérico", r and not left and least < r["top"] < most and all(abs(a - b) < 60 for a, b in zip(r["box"], (min(xs), min(ys), max(xs), max(ys)))), r and [round(r["top"], 1), [round(a - b) for a, b in zip(r["box"], (min(xs), min(ys), max(xs), max(ys)))], left])
+    check(f"{name}: segura o carro em volta", r and spots and not any(within(x, y, rings[i]) for x, y, _ in r["out"] for i in held) and max(d for *_, d in r["out"]) > 1, r and [[round(v, 1) for v in o] for o in r["out"]])
+    if under is not None:
+        check(f"{name}: a rua por baixo fica livre", r and len(r["free"]) > 3 and all(d > 5 for *_, d in r["free"]), r and [[round(v, 1) for v in o] for o in r["free"]])
+
 # Relevo: altitudes conhecidas, na grade que a página usa.
 r = json.loads(p.js("JSON.stringify([[-1510,-900],[2510,-60]].map(([x,y])=>game.H(x,y)))"))
 check("o terreno tem altitude", all(v == v and v > 5 for v in r), r)
