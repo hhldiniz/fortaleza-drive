@@ -2,7 +2,9 @@
 
 Uso: python3 tests/drive.py URL   (capturas em tests/out/)
 """
+import collections
 import gzip
+import itertools
 import json
 import math
 import pathlib
@@ -188,6 +190,31 @@ r = json.loads(p.js("""(()=>{const {renderer:R,camera:C,scene:S,model}=game,gl=R
   for(const [c,n] of arms)for(let r=0;r<=4;r+=.08)for(let o=-2;o<=2;o+=.5){const x=X+c*r-n*o,y=Y+n*r+c*o;v.set(x,game.H(x,y),-y).project(C);gl.readPixels((v.x+1)/2*w|0,(v.y+1)/2*h|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);top=Math.max(top,b[0])}out.push(top)}
  for(const o of hid)o.visible=true;return JSON.stringify([arms.length,...out])})()"""))
 check("nenhuma linha corta o cruzamento, de nenhum lado", r[0] == 4 and max(r[1:]) < 110, r)
+
+# Emendas de viadutos e rampas: com o fundo em magenta e só as vias elevadas à vista, nada pode aparecer por entre dois trechos.
+seams = collections.defaultdict(list)
+for f in sorted((pathlib.Path(__file__).parent.parent / "web/tiles").glob("*.gz")):
+    i, j = map(int, f.name.split(".")[0].split("_"))
+    for _, prio, w, _, _, q, *z in json.loads(gzip.decompress(f.read_bytes())).get("roads", []):
+        if not z or len(q) < 4 or max(t & 3 for t in z[1]) > 1:
+            continue
+        xs, ys = list(itertools.accumulate(q[::2])), list(itertools.accumulate(q[1::2]))
+        for k, n in ((0, 1), (-1, -2)):
+            seams[i * 5000 + xs[k], j * 5000 + ys[k]].append((xs[n] - xs[k], ys[n] - ys[k], w / 20))
+seams = [(x / 10, y / 10, math.atan2(a[1], a[0]), min(a[2], b[2]) - .2) for (x, y), (a, b) in sorted((k, v) for k, v in seams.items() if len(v) == 2)
+         if (a[0] * b[0] + a[1] * b[1]) / math.hypot(*a[:2]) / math.hypot(*b[:2]) < -.9 and min(math.hypot(*a[:2]), math.hypot(*b[:2])) > 40]
+GAP = """(()=>{const {renderer:R,camera:C,scene:S,world:W}=game,gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,b=new Uint8Array(4*w*h),v=C.position.clone(),hid=[],off=(o)=>{if(o.visible){o.visible=false;hid.push(o)}},[X,Y,A,half]=SEAM;
+ for(const o of S.children)if(o!==W.group&&!o.isLight)off(o);for(const o of W.group.children)if(![...W.tiles.values()].some(t=>t.group===o))off(o);
+ for(const t of W.tiles.values())for(const o of t.group.children)if(o.material!==W.mat.deck)off(o);
+ let Z=null;W.streets(X,Y,1,s=>{const z=game.heightOf(s,X,Y);if(z===z&&Math.min(Math.hypot(s.ax-X,s.ay-Y),Math.hypot(s.bx-X,s.by-Y))<.1)Z=z});
+ const sky=S.background;S.background=sky.clone().set(0xff00ff);const c=Math.cos(A),n=Math.sin(A);let holes=0;
+ for(const side of [1,-1]){C.position.set(X+c*5*side,Z+2.5,-(Y+n*5*side));C.lookAt(X,Z,-Y);C.updateMatrixWorld();R.render(S,C);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);const seen=new Set();
+  for(let o=-half;o<=half;o+=.01)for(let r=-.5;r<=.5;r+=.02){v.set(X+c*r-n*o,Z,-(Y+n*r+c*o)).project(C);const px=(v.x+1)/2*w|0,py=(v.y+1)/2*h|0;if(px<0||py<0||px>=w||py>=h)continue;const i=4*(py*w+px);if(b[i]-b[i+1]>50&&b[i+2]-b[i+1]>50)seen.add(i)}holes+=seen.size}
+ S.background=sky;for(const o of hid)o.visible=true;return Z===null?-1:holes})()"""
+r = {}
+for x, y, a, half in [(2312.5, -1389, math.atan2(7.2, 4.8), 3.3)] + seams[::max(1, len(seams) // 12)]:
+    p.js(f"game.place({x},{y},{a},true)"); settle(); r[x, y] = p.js(GAP.replace("SEAM", json.dumps([x, y, a, half])))
+check(f"{len(r)} de {len(seams)} emendas de viadutos e rampas sem fresta", len(r) > 10 and not any(r.values()), r)
 
 # Casa da Rua Medelim: o modelo fica rente à calçada, na rua de calçamento, e o muro segura o carro em toda a frente.
 p.js("game.place(-13629.5, -7201.5, Math.PI, true)"); settle(); time.sleep(.3); p.shot(OUT / "medelim.png")
