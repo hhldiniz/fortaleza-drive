@@ -4,8 +4,8 @@
 Uso: python3 tools/convert.py data/cidade web [data/ids.json]
 
 Lê loc.opl (mapa) e terreno.asc (altitude) da primeira pasta. Grava web/base.json.gz (o que
-vale para a cidade toda), web/relief.bin.gz (grade de altitude) e web/tiles/I_J.json.gz (blocos
-de TILE metros). Só usa a biblioteca padrão. Coordenadas de saída: decímetros inteiros,
+vale para a cidade toda), web/relief.bin.gz (grade de altitude), web/rede.bin.gz (rede de ruas do
+GPS) e web/tiles/I_J.json.gz (blocos de TILE metros). Só usa a biblioteca padrão. Coordenadas de saída: decímetros inteiros,
 x = leste, y = norte; na base a partir de ORIGIN, nos blocos a partir do canto sudoeste.
 """
 import collections
@@ -22,6 +22,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import rede
 import relevo
 import ruas
 from geo import ORIGIN, TILE, Grid, area, centroid, crossings_of, cut, foot, hit, in_ring, num, offset, pack, proj, rings, seg_dist, tile_of, unproj
@@ -1244,6 +1245,9 @@ def main(src, web, ids=None):
     ways = relevo.solve(ways, ground, crossings_of, Grid, stats)
     print("relevo pronto;", len(ways), "vias;", ground.nx, "x", ground.ny, "nós, até", max(ground.cm) / 100, "m")
 
+    named = [(e["tags"], bounds(e)) for e in keep if "name" in e["tags"] and (any(k in e["tags"] for k in POI) or e["tags"].get("place") == "square")]
+    network = gzip.compress(rede.build(ways, play, Mask.S, named, rede.read_restrictions(pathlib.Path(src) / "loc.opl", opl), stats), 9, mtime=0)
+
     # Cada região recebe os elementos que a tocam, com folga.
     n = SHARD // TILE
     shards = collections.defaultdict(set)
@@ -1310,7 +1314,9 @@ def main(src, web, ids=None):
         digest.update((out / f"{t[0]}_{t[1]}.json.gz").read_bytes())
     relief = gzip.compress(ground.pack(), 9, mtime=0)
     (web / "relief.bin.gz").write_bytes(relief)
+    (web / "rede.bin.gz").write_bytes(network)
     digest.update(relief)
+    digest.update(network)
     xs, ys = [p[0] for p in city], [p[1] for p in city]
     hoods = [(m, o) for m, o in hoods if in_ring(centroid(o), city)]
     base = {
@@ -1326,12 +1332,12 @@ def main(src, web, ids=None):
     if ids:  # índice só para conferência: de qual prédio do OSM veio cada volume
         pathlib.Path(ids).write_text(json.dumps(sorted(all_ids, key=lambda a: a[:2]), ensure_ascii=False))
     for k, v in stats.items():  # os demais contam em dobro o que fica na folga entre regiões
-        if k.startswith(("saída", "km", "largura", "prédios", "níveis", "m de")):
+        if k.startswith(("saída", "km", "largura", "prédios", "níveis", "m de", "rede")):
             print(f"{round(v):8d}  {k}")
     if set(photos) - used:
         print("fachadas.json: ids que não existem no mapa:", sorted(set(photos) - used))
     print(f"{len(sizes)} blocos, {sum(sizes.values()) / 1e6:.1f} MB (maior {max(sizes.values()) / 1e3:.0f} kB); base "
-          f"{(web / 'base.json.gz').stat().st_size / 1e6:.2f} MB; relevo {len(relief) / 1e6:.2f} MB; {sum(len(d['bld']) for d in towers.values())} torres; {len(hoods)} bairros")
+          f"{(web / 'base.json.gz').stat().st_size / 1e6:.2f} MB; relevo {len(relief) / 1e6:.2f} MB; rede {len(network) / 1e6:.2f} MB; {sum(len(d['bld']) for d in towers.values())} torres; {len(hoods)} bairros")
 
 
 if __name__ == "__main__":
