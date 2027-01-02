@@ -477,7 +477,8 @@ const d=new Float32Array(8192);a.getFloatTimeDomainData(d);return Math.sqrt(d.re
 pick(3); tap("KeyC"); tap("KeyC"); tap("KeyC"); tap("KeyC"); wait(.5)
 check("o som liga na primeira tecla", p.js("game.sound.ctx?.state") == "running", p.js("game.sound.ctx?.state"))
 a, g = p.js(HEAR), p.js("game.sound.box.rpm")
-p.key("ArrowUp", True); wait(2); b, h = p.js(HEAR), p.js("game.sound.box.rpm"); p.key("ArrowUp", False)
+# Mede ainda na primeira marcha: a troca, perto de 1,7 s, baixa o volume de propósito.
+p.key("ArrowUp", True); wait(1); b, h = p.js(HEAR), p.js("game.sound.box.rpm"); p.key("ArrowUp", False)
 check("o motor sobe de giro e de volume ao acelerar", h > g * 1.6 and b > a * 1.2 > 0, (a, b, g, h))
 tap("KeyV"); p.js("document.querySelector('[data-model=picape]').click()"); wait(.5); h = p.js("game.sound.box.rpm"); wait(1)
 check("trocar de carro troca o motor", p.js("game.sound.engine?.id") == "picape" and h > 1200, h)
