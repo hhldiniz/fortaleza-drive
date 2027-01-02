@@ -155,6 +155,8 @@ in `tools/fachadas.json`; and give it a row in `SITES` in `tests/drive.py`. Shar
 - `cor`, `terreo`, `telhado`: cores em hexadecimal; só `cor` é necessária.
 - `estilo`: um nome de `NOMES` em `convert.py`. Os feitos para foto são `classico`, `grade`,
   `faixa`, `brise`, `armazem`, `pedra`, `ferro`, `deco`, `pele` (vidro na cor dada) e `liso`.
+- `altura`: height in metres of the tallest volume, judged from the photo; only where OSM has no height or an outdated one.
+  On a building part, `altura` and `andares` describe that part alone.
 - `andares`: contados na foto. `torre: true`: mantém garagem e lojas no embasamento.
 - `ponta`: `[tipo, altura em m, cor]`, com tipo `agulha`, `domo`, `duas_aguas` ou `cruz`.
 - `foto`: arquivo do Wikimedia Commons usado como referência; página, autor e licença

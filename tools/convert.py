@@ -63,6 +63,8 @@ def read_buildings(els, stats):
         is_part = t.get("building:part", "no") != "no" and "building" not in t
         if not is_part and t.get("building", "no") == "no":
             continue
+        if is_part and (t.get("place") == "square" or t.get("leisure") == "pitch"):
+            continue  # praça ou quadra marcada por engano como parte de prédio
         if num(t.get("layer")) is None and str(t.get("layer", "")).startswith("-"):
             continue  # subterrâneo
         for outer, holes in rings(e):
@@ -250,10 +252,14 @@ def set_styles(outlines, roads, hoods, stats):
 def apply_photos(vols, table, stats):
     """Cor, estilo e andares vistos em foto, por id do OSM (prédio inteiro ou só uma parte)."""
     rgb = lambda c: int(c[1:], 16) if c else -1
-    used = set()
+    used, tops = set(), collections.Counter()
     for b in vols:
         host = b.get("host", b["id"])
-        spec = {}
+        tops[host] = max(tops[host], b["h"])
+    for b in vols:
+        host = b.get("host", b["id"])
+        share, spec = b["h"] / tops[host], {}
+        own = table.get(str(b["id"]), {}) if b["id"] != host else {}  # a parte diz a própria altura; o prédio, a da mais alta
         for k in dict.fromkeys((str(host), str(b["id"]))):  # a parte vence o prédio
             if k in table:
                 spec.update(table[k])
@@ -263,8 +269,11 @@ def apply_photos(vols, table, stats):
         # Embasamento de torre continua com garagem e lojas, só muda a cor.
         if "estilo" in spec and not (b["lv"] <= 3 and b.get("style") in (COMERCIO, PREDINHO) and spec.get("torre")):
             b["style"] = NOMES.index(spec["estilo"])
+        if "altura" in spec:
+            b["h"] = spec["altura"] * (share if "altura" not in own else 1)
+            b["lv"] = max(1, round(b["h"] / 3.1))
         if "andares" in spec:
-            b["lv"] = max(1, round(spec["andares"] * b["h"] / max(p["h"] for p in vols if p.get("host", p["id"]) == host)))
+            b["lv"] = max(1, round(spec["andares"] * (share if "andares" not in own else 1)))
         b["paint"] = [rgb(spec.get("cor")), rgb(spec.get("terreo")), rgb(spec.get("telhado"))]
         if "ponta" in table.get(str(b["id"]), {}):
             kind, h, col = spec["ponta"]
