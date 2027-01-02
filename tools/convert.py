@@ -34,6 +34,8 @@ SHARD = 2500         # lado da região convertida por processo; múltiplo de TIL
 MARGIN = 470         # vizinhança que cada região enxerga
 PIECE = 350          # ruas mais longas que isto são divididas
 PLAY, VIEW = 150, 600  # quanto se dirige e quanto se desenha além do limite do município
+VAO = 1500           # m²: daqui para cima, sem altura no OSM, o prédio é alto como um galpão
+VAOS = ("yes", "industrial", "warehouse", "hangar", "retail", "commercial", "supermarket", "transportation")
 TOWER = 25           # a partir desta altura o prédio aparece de longe
 BIG_AREA = 40000     # áreas maiores que isto (m²) ficam na base
 
@@ -139,7 +141,7 @@ CASA, COMERCIO, PREDINHO, VARANDA, JANELA, VIDRO, GALPAO, IGREJA, SOBRADO, COLUN
 # Os demais só entram pela tabela tools/fachadas.json, feita olhando fotos.
 NOMES = ["casa", "comercio", "predinho", "varanda", "janela", "vidro", "galpao", "igreja", "sobrado", "colunata", "cobertura",
          "pavilhao", "classico", "grade", "faixa", "brise", "armazem", "pedra", "ferro", "deco", "pele", "liso"]
-PONTAS = ["agulha", "domo", "duas_aguas", "cruz"]
+PONTAS = ["agulha", "domo", "duas_aguas", "cruz", "quatro_aguas"]
 
 # Marcos com modelo próprio em web/landmarks.js ou web/sites.js: o volume do OSM não é desenhado.
 CATEDRAL = 1170435911
@@ -247,6 +249,19 @@ def set_styles(outlines, roads, hoods, stats):
                 p["style"] = COMERCIO if avenue else PREDINHO
             if p.get("gate"):  # pórtico: laje sobre pilares, com altura para o carro passar
                 p["style"], p["h"] = COBERTURA, max(p["h"], 4.2)
+
+
+def lift_large(vols, stats):
+    """Galpão, atacadista ou shopping sem altura no OSM: 3,5 m é pé-direito de casa, não de um vão de 50 m."""
+    for b in vols:
+        t = b.get("tags", {})
+        if b.get("known", True) or b.get("parts") or "host" in b or b["area"] < VAO or b.get("style") not in (GALPAO, COMERCIO):
+            continue
+        if t.get("building") not in VAOS or t.get("amenity") in ("school", "college", "university", "kindergarten"):
+            continue  # escola térrea, ruína e obra ficam como estão
+        b["h"], b["lv"] = (10, 3) if b["area"] >= 5000 else (7.5, 2)
+        b["style"] = GALPAO  # atacadista e shopping também: sem telha de barro em cima
+        stats["vãos grandes sem altura (7,5 ou 10 m)"] += 1
 
 
 def apply_photos(vols, table, stats):
@@ -1157,6 +1172,7 @@ def convert_shard(job):
     signs, totems = place_signs(items, roads, edges, stats)
     held = [miolo()] + [b["o"] for b in vols if b["id"] == SAGUAO]
     vols = [b for b in vols if b["id"] not in SEM_VOLUME and b.get("host") not in INTEIROS]
+    lift_large(vols, stats)
     used = apply_photos(vols, ctx["photos"], stats)
     vols += photo_towers(ctx["torres"])
     vols += [{**{k: v for k, v in b.items() if k != "cap"}, "o": o, "holes": holes} for b in vols for o, *holes in b.get("more", ())]
