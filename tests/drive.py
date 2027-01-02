@@ -276,18 +276,23 @@ line = lambda r: list(zip(*[[v / 10 for v in itertools.accumulate(r[i::2])] for 
 within = lambda x, y, r: sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for a, b in zip(r, r[1:] + r[:1])) % 2
 # Nenhum prédio sobre o asfalto das vias públicas (tools/recorte.py), nos blocos onde havia mais deles.
 over, seen = [], 0
-for i, j in ((-12, -2), (-3, -20), (-4, -20), (-8, 1), (2, -21), (-5, -2)):
+for i, j in ((-12, -2), (-3, -20), (-4, -20), (-8, 1), (2, -21), (-5, -2), (-18, 6)):
     d = json.loads(gzip.open(OUT.parents[1] / f"web/tiles/{i}_{j}.json.gz").read())
-    rings = [line(b[5]) for b in d["bld"] if b[4] != 10]
+    cells = collections.defaultdict(list)  # prédios por quadrado de 20 m
+    for q in (line(b[5]) for b in d["bld"] if b[4] != 10):
+        (x0, x1), (y0, y1) = ((int(min(v) // 20), int(max(v) // 20)) for v in zip(*q))
+        for c in itertools.product(range(x0, x1 + 1), range(y0, y1 + 1)):
+            cells[c].append(q)
     for r in d["roads"]:
         if r[1] < 1 or len(r) > 6:
             continue
         pts = line(r[5])
         for a, b in zip(pts, pts[1:]):
-            n = max(1, round(math.dist(a, b) / 2))
-            for x, y in ((a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n) for k in range(n)):
+            d = math.dist(a, b) or 1
+            n, e = max(1, round(d / 2)), (r[2] / 20 - .15) / d  # no eixo e nas duas bordas do asfalto
+            for x, y in ((a[0] + (b[0] - a[0]) * (k + .5) / n - (b[1] - a[1]) * s, a[1] + (b[1] - a[1]) * (k + .5) / n + (b[0] - a[0]) * s) for k in range(n) for s in (-e, 0, e)):
                 seen += 1
-                over += [[i * 500 + round(x), j * 500 + round(y)] for q in rings if within(x, y, q)]
+                over += [[i * 500 + round(x), j * 500 + round(y)] for q in cells.get((x // 20, y // 20), ()) if within(x, y, q)]
 check("nenhum prédio em cima da rua", seen > 1000 and not over, (seen, over[:5]))
 p.js("game.place(-5859, -805, 0, true)"); settle()
 r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},q=g.near(-5859,-805,0,30,false);if(!q)return 'null';

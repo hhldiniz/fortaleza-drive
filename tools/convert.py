@@ -1083,7 +1083,8 @@ def bld(b, t):
 def clear_streets(outlines, vols, roads, H, stats):
     """Recorta prédios e partes pelo asfalto das vias públicas; o que perde mais da metade sai. Devolve os que ficam.
     Pórticos e guaritas (gate), sob os quais a rua passa de verdade, ficam inteiros."""
-    streets = recorte.Streets([(r["p"], r["w"], r.get("seg") if "z" in r else None) for r in roads if r["prio"] and not r["passage"]])
+    public = [r for r in roads if r["prio"] and not r["passage"]]
+    streets = recorte.Streets([(r["p"], r["w"], r.get("seg") if "z" in r else None) for r in public])
     gone, edges = set(), Grid(12)
     roof = lambda b: b["tags"].get("building", b["tags"].get("building:part")) in ("roof", "carport")
     every = list({id(b): b for b in vols + outlines}.values())  # o contorno de prédio com partes não é volume, mas recebe placas
@@ -1106,7 +1107,11 @@ def clear_streets(outlines, vols, roads, H, stats):
     for b in every:
         if "more" in b:
             b["open"] = roof(b) or id(b) in still
-    return [b for b in outlines if id(b) not in gone], [b for b in vols if id(b) not in gone]
+    vols = [b for b in vols if id(b) not in gone]
+    for n, ends in recorte.blocked(streets, [s[0] for b in vols if not roof(b) and not b.get("gate") for s in [[b["o"]], *b.get("more", [])]]).items():
+        public[n]["flat"] = ends
+        stats["ruas sem saída que terminam rente a um prédio"] += 1
+    return [b for b in outlines if id(b) not in gone], vols
 
 
 def convert_shard(job):
@@ -1191,7 +1196,7 @@ def convert_shard(job):
     put = lambda t, k, v: T[t][k].append(v) if t in T else None
     for r in roads:
         if r["tile"] in T:
-            put(r["tile"], "roads", [r["name"], r["prio"], round(r["w"] * 10), round(r["walk"] * 10), int(r["one"]) + 2 * r["surf"]] + (packz(r, r["tile"]) if "z" in r else [rel(pack(r["p"]), r["tile"])]))
+            put(r["tile"], "roads", [r["name"], r["prio"], round(r["w"] * 10), round(r["walk"] * 10), int(r["one"]) + 2 * r["surf"] + 8 * r.get("flat", 0)] + (packz(r, r["tile"]) if "z" in r else [rel(pack(r["p"]), r["tile"])]))
     for r in others:
         t = r["tile"]
         if "z" in r and t in T:

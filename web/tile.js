@@ -84,7 +84,8 @@ export class Flat { // ox, oy: canto do bloco; coarse: usa um a cada tantos nós
       L.push({ x: p.x + nx * k, y: p.y + ny * k }); R.push({ x: p.x - nx * k, y: p.y - ny * k });
     }
     for (let i = 1; i < pts.length; i++) this.quad(L[i - 1], R[i - 1], R[i], L[i], col);
-    if (caps) { this.disc(pts[0], h, col); this.disc(pts[pts.length - 1], h, col); }
+    if (caps & 1) this.disc(pts[0], h, col);
+    if (caps & 2) this.disc(pts[pts.length - 1], h, col); // caps: pontas redondas, 1 no começo e 2 no fim
   }
   dashes(pts, w, col, on, off) {
     let left = on, draw = true;
@@ -167,7 +168,7 @@ function ground(city, roads, ox, oy, size) {
       });
       for (const [k, rings] of areas) if (k < PIER) f.poly(rings.map(unpack), AREA[k]);
     },
-    () => { for (const r of flat) if (r.walk > 0.3) f.ribbon(r.p, r.w + 2 * r.walk, C.walk, true); },
+    () => { for (const r of flat) if (r.walk > 0.3) f.ribbon(r.p, r.w + 2 * r.walk, C.walk, r.caps); },
     () => { // canteiros: gramados pequenos do mapa e o vão entre as pistas, com meio-fio
       for (const [k, rings] of areas) if (k === LAWN) f.poly(rings.map(unpack), AREA[k]);
       for (const [green, ring] of city.beds || []) {
@@ -179,10 +180,10 @@ function ground(city, roads, ox, oy, size) {
     () => strip(0, C.path),
     () => strip(1, C.cycle),
     () => { for (const [k, rings] of areas) if (k === PIER) f.poly(rings.map(unpack), AREA[k]); strip(2, AREA[PIER]); strip(4, C.rail); },
-    () => { for (const r of flat) if (r.prio && r.walk > .3 && r.surf !== DIRT) f.ribbon(r.p, r.w + .34, C.kerb, true); }, // meio-fio: as pistas o cobrem nas esquinas
-    () => { strip(3, C.service); for (const r of flat) if (!r.prio) f.ribbon(r.p, r.w, C.service, true); },
+    () => { for (const r of flat) if (r.prio && r.walk > .3 && r.surf !== DIRT) f.ribbon(r.p, r.w + .34, C.kerb, r.caps); }, // meio-fio: as pistas o cobrem nas esquinas
+    () => { strip(3, C.service); for (const r of flat) if (!r.prio) f.ribbon(r.p, r.w, C.service, r.caps); },
     () => {
-      for (const r of flat) if (r.prio) f.ribbon(r.p, r.w, SURFACE[r.surf], true);
+      for (const r of flat) if (r.prio) f.ribbon(r.p, r.w, SURFACE[r.surf], r.caps);
       wear(f, flat);
     },
     () => marks(f, city, false),
@@ -406,7 +407,7 @@ export function buildTile(city, ox, oy, size) {
   const wall = (ax, ay, bx, by, kind, a = -1e4, b = 1e4) => { walls.push(ax, ay, bx, by); kinds.push(kind); lo.push(a); hi.push(b); };
   const roads = (city.roads || []).map(([n, prio, w, walk, one, ...p]) => {
     const deck = p.length > 1 ? unpackDeck(p) : null;
-    return { name: names[n] || "", prio, w: w / 10, walk: walk / 10, one: !!(one & 1), surf: one >> 1, deck, p: deck ? deck.p : unpack(p[0]) };
+    return { name: names[n] || "", prio, w: w / 10, walk: walk / 10, one: !!(one & 1), surf: one >> 1 & 3, caps: 3 & ~(one >> 3), deck, p: deck ? deck.p : unpack(p[0]) };
   });
   const segs = [], ref = [], width = [], z0 = [], z1 = []; // ruas do bloco, para placa, altura e volta à rua
   roads.forEach((r, i) => { for (let k = 1; k < r.p.length; k++) {

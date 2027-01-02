@@ -116,9 +116,12 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 ## Buildings and streets that overlap
 
 In OpenStreetMap, streets and footprints come from different sources and sometimes cross. `tools/recorte.py` cuts every
-building that reaches 0.5 m or more into the asphalt of a ground-level public street, leaving a 0.4 m gap. A building that
-would lose more than half of its area is dropped. This makes the street drivable; the real wall or the real street may be
-somewhere else. Three cases are treated differently:
+building that reaches the asphalt of a ground-level public street, leaving a 0.4 m gap. Overlaps under 5 cm are ignored,
+because published coordinates are rounded to 10 cm. The asphalt is measured as the game draws it, with mitred bends and
+round ends. A building that would lose more than half of its area is dropped. This makes the street drivable; the real
+wall or the real street may be somewhere else. A dead end whose round tip would reach a building is not a reason to cut
+it: that street ends in a straight line instead (bits 3 and 4 of the fifth field of a road in the tiles, set by
+`blocked`). Three cases are treated differently:
 
 - **Service roads** (car parks, private accesses) do not cut anything, because many of them really run through a building.
   Cars can pass through the walls of a building crossed by one.
