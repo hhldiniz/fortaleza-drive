@@ -158,9 +158,15 @@ in `tools/fachadas.json`; and give it a row in `SITES` in `tests/drive.py`. Shar
 - `altura`: height in metres of the tallest volume, judged from the photo; only where OSM has no height or an outdated one.
   On a building part, `altura` and `andares` describe that part alone.
 - `andares`: contados na foto. `torre: true`: mantém garagem e lojas no embasamento.
-- `ponta`: `[tipo, altura em m, cor]`, com tipo `agulha`, `domo`, `duas_aguas` ou `cruz`.
+- `ponta`: `[tipo, altura em m, cor]`, com tipo `agulha`, `domo`, `duas_aguas`, `cruz` ou `quatro_aguas`.
 - `foto`: arquivo do Wikimedia Commons usado como referência; página, autor e licença
   dele ficam em `tools/fotos.json`.
+
+`torres` in the same file lists volumes missing from OSM, mostly bell towers: `em` `[lat, lon]`, `lado` `[width, depth]`
+in metres, `giro` in degrees, `altura`, `andares` and the fields above. `lados` makes a round one with that many sides.
+
+Warehouses, wholesalers and malls of 1,500 m² or more without a height in OSM get 7.5 m, or 10 m from 5,000 m² up
+(`lift_large` in `convert.py`), instead of the 3.5 m given to houses. Schools, ruins and building sites keep 3.5 m.
 
 Depois de editar: `convert.py` e `python3 -I tools/creditos.py` (refaz `CREDITOS.md`).
 Um terceiro argumento em `convert.py` (`data/ids.json`) grava o id de cada

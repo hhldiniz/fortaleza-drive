@@ -34,6 +34,8 @@ SHARD = 2500         # lado da região convertida por processo; múltiplo de TIL
 MARGIN = 470         # vizinhança que cada região enxerga
 PIECE = 350          # ruas mais longas que isto são divididas
 PLAY, VIEW = 150, 600  # quanto se dirige e quanto se desenha além do limite do município
+VAO = 1500           # m²: daqui para cima, sem altura no OSM, o prédio é alto como um galpão
+VAOS = ("yes", "industrial", "warehouse", "hangar", "retail", "commercial", "supermarket", "transportation")
 TOWER = 25           # a partir desta altura o prédio aparece de longe
 BIG_AREA = 40000     # áreas maiores que isto (m²) ficam na base
 
@@ -139,7 +141,7 @@ CASA, COMERCIO, PREDINHO, VARANDA, JANELA, VIDRO, GALPAO, IGREJA, SOBRADO, COLUN
 # Os demais só entram pela tabela tools/fachadas.json, feita olhando fotos.
 NOMES = ["casa", "comercio", "predinho", "varanda", "janela", "vidro", "galpao", "igreja", "sobrado", "colunata", "cobertura",
          "pavilhao", "classico", "grade", "faixa", "brise", "armazem", "pedra", "ferro", "deco", "pele", "liso"]
-PONTAS = ["agulha", "domo", "duas_aguas", "cruz"]
+PONTAS = ["agulha", "domo", "duas_aguas", "cruz", "quatro_aguas"]
 
 # Marcos com modelo próprio em web/landmarks.js ou web/sites.js: o volume do OSM não é desenhado.
 CATEDRAL = 1170435911
@@ -249,6 +251,19 @@ def set_styles(outlines, roads, hoods, stats):
                 p["style"], p["h"] = COBERTURA, max(p["h"], 4.2)
 
 
+def lift_large(vols, stats):
+    """Galpão, atacadista ou shopping sem altura no OSM: 3,5 m é pé-direito de casa, não de um vão de 50 m."""
+    for b in vols:
+        t = b.get("tags", {})
+        if b.get("known", True) or b.get("parts") or "host" in b or b["area"] < VAO or b.get("style") not in (GALPAO, COMERCIO):
+            continue
+        if t.get("building") not in VAOS or t.get("amenity") in ("school", "college", "university", "kindergarten"):
+            continue  # escola térrea, ruína e obra ficam como estão
+        b["h"], b["lv"] = (10, 3) if b["area"] >= 5000 else (7.5, 2)
+        b["style"] = GALPAO  # atacadista e shopping também: sem telha de barro em cima
+        stats["vãos grandes sem altura (7,5 ou 10 m)"] += 1
+
+
 def apply_photos(vols, table, stats):
     """Cor, estilo e andares vistos em foto, por id do OSM (prédio inteiro ou só uma parte)."""
     rgb = lambda c: int(c[1:], 16) if c else -1
@@ -279,6 +294,26 @@ def apply_photos(vols, table, stats):
             kind, h, col = spec["ponta"]
             b["cap"] = [PONTAS.index(kind), round(h * 10), rgb(col)]
     return used
+
+
+def photo_towers(specs):
+    """Torres que o OSM não tem (sineiras, sobretudo), medidas a olho em foto: retângulo girado em volta de um ponto,
+    ou polígono regular de tantos `lados` (torre redonda)."""
+    rgb = lambda c: int(c[1:], 16) if c else -1
+    out = []
+    for n, s in enumerate(specs):
+        (x, y), (a, b), g = proj(*s["em"]), s["lado"], math.radians(s["giro"])
+        o = [(x + u * a / 2 * math.cos(g) - v * b / 2 * math.sin(g), y + u * a / 2 * math.sin(g) + v * b / 2 * math.cos(g))
+             for u, v in ([(math.cos(math.tau * k / s["lados"]), math.sin(math.tau * k / s["lados"])) for k in range(s["lados"])]
+                          if "lados" in s else ((-1, -1), (1, -1), (1, 1), (-1, 1)))]
+        t = {"id": -1 - n, "o": o, "holes": [], "h": s["altura"], "known": True, "lv": s["andares"], "open": False, "area": a * b,
+             "name": s["nome"], "parts": [], "tags": {}, "shop": False, "tile": tile_of((x, y)), "look": 0, "style": NOMES.index(s["estilo"]),
+             "paint": [rgb(s["cor"]), -1, rgb(s.get("telhado"))]}
+        if "ponta" in s:
+            kind, h, col = s["ponta"]
+            t["cap"] = [PONTAS.index(kind), round(h * 10), rgb(col)]
+        out.append(t)
+    return out
 
 
 # ---------------------------------------------------------------- letreiros
@@ -1137,7 +1172,9 @@ def convert_shard(job):
     signs, totems = place_signs(items, roads, edges, stats)
     held = [miolo()] + [b["o"] for b in vols if b["id"] == SAGUAO]
     vols = [b for b in vols if b["id"] not in SEM_VOLUME and b.get("host") not in INTEIROS]
+    lift_large(vols, stats)
     used = apply_photos(vols, ctx["photos"], stats)
+    vols += photo_towers(ctx["torres"])
     vols += [{**{k: v for k, v in b.items() if k != "cap"}, "o": o, "holes": holes} for b in vols for o, *holes in b.get("more", ())]
 
     road_grid, ground_grid = Grid(40), Grid(40)  # todas as vias; só as que tocam o chão
@@ -1420,7 +1457,8 @@ def main(src, web, ids=None):
     out = web / "tiles"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir()
-    photos = json.loads((pathlib.Path(__file__).resolve().parent / "fachadas.json").read_text())["predios"]
+    photos = json.loads((pathlib.Path(__file__).resolve().parent / "fachadas.json").read_text())
+    photos, torres = photos["predios"], photos["torres"]
     photos[str(MEDELIM)] = {"cor": "#a3a29d", "estilo": "liso", "andares": 1}
     centro = [(m, o) for m, o in hoods if m == "Centro"]
     jobs = []
@@ -1429,7 +1467,7 @@ def main(src, web, ids=None):
         close = lambda p: x0 <= p[0] <= x0 + SHARD + 600 and y0 <= p[1] <= y0 + SHARD + 600
         idx = [i for i, p in enumerate(coast) if close(p)]
         near_coast = coast[max(0, idx[0] - 1):idx[-1] + 2] if idx else []
-        ctx = {"hoods": centro, "photos": photos, "coast": near_coast, "limit": [w for w in limit if close(w[0])], "relief": tmp / "relevo.pickle"}
+        ctx = {"hoods": centro, "photos": photos, "torres": torres, "coast": near_coast, "limit": [w for w in limit if close(w[0])], "relief": tmp / "relevo.pickle"}
         jobs.append((tmp / f"{c[0]}_{c[1]}.pickle", ts, out, ctx))
     towers, sizes, used, all_ids = {}, {}, set(), []
     with multiprocessing.Pool() as pool:

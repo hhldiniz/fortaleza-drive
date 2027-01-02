@@ -198,6 +198,9 @@ export function caps(city, P) {
       put(new THREE.CylinderGeometry(r * .92, r * .92, h * .35, 16).translate(0, h * .175, 0)); put(new THREE.SphereGeometry(r * .92, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h * .5 / (r * .92), 1).translate(0, h * .35, 0));
       put(spire(0, 0, r * .16, h * .82, h, 6));
     } else if (kind === 2) put(ridgeX(-L - .3, L + .3, W + .3, 0, h));
+    else if (kind === 4) { // telhado de quatro águas com beiral
+      put(box(-L - .6, L + .6, -.15, .15, -W - .6, W + .6)); put(new THREE.ConeGeometry(Math.SQRT2, h, 4, 1, true).rotateY(Math.PI / 4).scale(L + .6, 1, W + .6).translate(0, h / 2 + .15, 0));
+    }
     else { put(box(-.18, .18, 0, h, -.18, .18)); put(box(-h * .28, h * .28, h * .62, h * .62 + .36, -.18, .18)); }
   }
 }
