@@ -6,7 +6,7 @@ import { BLANK, CANOPY, PAVILION, RIBBON, layer, toLayer } from "./facades.js";
 import { caps, pavilion } from "./landmarks.js";
 import { H, drape, reliefBox } from "./relief.js";
 import { CUT, Solid, buildDeck, onDeck, unpackDeck } from "./decks.js";
-import { buildStreet } from "./street.js";
+import { BUMP, SIGNAL, STOP, YIELD, buildStreet } from "./street.js";
 
 export const WALL = 0, SOFT = 1, TREE = 2, SEA = 3, LIMIT = 4, LAKE = 5, RAIL = 6, PILLAR = 7; // tipos de obstáculo
 export const LAYERS = 11; // camadas do chão, de baixo para cima
@@ -475,6 +475,7 @@ export function buildTile(city, ox, oy, size) {
     ground: ground(city, roads, ox, oy, size), mesh, solid, road, roads: roads.map(({ name, prio, w, walk, one }) => ({ name, prio, w, walk, one })),
     deck: pack(out.deck), pit: pack(out.pit), hole: out.hole.p.length ? pack({ p: out.hole.p }) : null,
     trees, street: street && { body: pack(street.b), lens: pack(street.s) }, lamps: lamps.length ? new Float32Array(lamps) : null, extra: extra.length ? plain(merge(extra)) : null,
+    rules: (city.posts || []).filter(([k]) => k === STOP || k === YIELD || k === SIGNAL || k === BUMP).map(([k, x, y, deg, extra]) => [k, x / 10 + ox, y / 10 + oy, deg * Math.PI / 180, extra]), // o que o trânsito obedece
     signs: city.signs || city.totems || city.corners ? { names, signs: city.signs || [], totems: city.totems || [], corners: city.corners || [] } : null,
   };
 }

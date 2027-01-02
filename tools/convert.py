@@ -26,6 +26,7 @@ import recorte
 import rede
 import relevo
 import ruas
+import sinais
 from geo import ORIGIN, TILE, Grid, area, centroid, crossings_of, cut, foot, hit, in_ring, num, offset, pack, proj, rings, seg_dist, tile_of, unproj
 from relevo import BRIDGE, CUT, EMBANK, TUNNEL
 
@@ -1488,6 +1489,7 @@ def main(src, web, ids=None):
     seen = lambda box: any((i, j) in tiles for i in range(math.floor(box[0] / TILE), math.floor(box[2] / TILE) + 1)
                            for j in range(math.floor(box[1] / TILE), math.floor(box[3] / TILE) + 1))
     big = sorted(((k, -size, o, hs) for (k, o, hs, size), box in areas if seen(box)), key=lambda a: (RANK[a[0]], a[1]))
+    sizes.update(sinais.apply(out, gzip.decompress(network), stats))
     digest = hashlib.sha256()
     for t in sorted(sizes):
         digest.update((out / f"{t[0]}_{t[1]}.json.gz").read_bytes())
@@ -1516,7 +1518,7 @@ def main(src, web, ids=None):
     if ids:  # índice só para conferência: de qual prédio do OSM veio cada volume
         pathlib.Path(ids).write_text(json.dumps(sorted(all_ids, key=lambda a: a[:2]), ensure_ascii=False))
     for k, v in stats.items():  # os demais contam em dobro o que fica na folga entre regiões
-        if k.startswith(("saída", "km", "largura", "prédios", "níveis", "m de", "rede")):
+        if k.startswith(("saída", "km", "largura", "prédios", "níveis", "m de", "rede", "sinais")):
             print(f"{round(v):8d}  {k}")
     if set(photos) - used:
         print("fachadas.json: ids que não existem no mapa:", sorted(set(photos) - used))
