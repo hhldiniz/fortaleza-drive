@@ -179,6 +179,14 @@ Mucuripe e nada da orla; KartaView não respondeu. Mapillary exige conta.
 
 `python3 tests/drive.py URL`, com um Chrome em `--remote-debugging-port=9333`.
 
+The game advances at most 0.1 s per frame, so below 10 frames per second it runs in slow motion. The suite therefore
+waits in game time (`wait`), not in wall-clock time, and gives the same results on a slow machine; it only takes longer.
+The four frame-rate checks need a graphics card. With a software renderer such as SwiftShader they are printed as `fora`
+(left out) instead of passing or failing.
+
+To compare building heights with a photo, add the terrain altitude under each building: it rises about 20 m within a few
+blocks of the Meireles seafront.
+
 ## Licenças
 
 Código: MIT (`LICENSE`). Ela não cobre os dados do mapa nem os arquivos de terceiros abaixo.

@@ -32,12 +32,24 @@ def load(p, url):
         if p.js("!!window.game || /Não foi/.test(document.getElementById('status')?.textContent)"):
             break
     check("carrega", p.js("!!window.game"), f"{time.time() - t:.1f}s")
+    p.js("window.T=0;{let l=performance.now();(function f(n){T+=Math.min(.1,Math.max(0,n-l)/1000);l=n;requestAnimationFrame(f)})(l)}")
+
+
+# O jogo anda no máximo .1 s por quadro: abaixo de 10 quadros por segundo ele fica em câmera lenta. As esperas
+# contam o tempo do jogo, para o resultado não depender da máquina.
+def wait(secs):
+    t, end = time.time(), p.js("T") + secs
+    time.sleep(secs)
+    while p.js("T") < end:
+        if time.time() - t > 60 + secs * 60:
+            raise RuntimeError("o jogo parou de desenhar")
+        time.sleep(.02)
 
 
 def settle(limit=30):  # espera o mapa em volta do carro
-    t = time.time()
+    t, end = time.time(), p.js("T") + limit
     time.sleep(.1)
-    while time.time() - t < limit:
+    while p.js("T") < end and time.time() - t < limit * 20:
         if p.js("!game.busy() && game.world.covers(game.car.x, game.car.y, game.world.radius)"):
             return True
         time.sleep(.1)
@@ -48,7 +60,7 @@ def pick(i):
     p.js(f"document.querySelectorAll('#places button')[{i}].click()")
     if not settle():
         check(f"lugar {i} carrega", False)
-    time.sleep(.4)
+    wait(.4)
 
 
 p = Page()
@@ -66,7 +78,7 @@ for i in range(p.js("document.querySelectorAll('#places button').length")):
     s = state()
     print("     lugar", i, s["st"], "/", s["h"])
     p.shot(OUT / f"p{i}.png")
-    p.js("game.setView(2)"); time.sleep(.3); p.shot(OUT / f"a{i}.png"); p.js("game.setView(0)")
+    p.js("game.setView(2)"); wait(.3); p.shot(OUT / f"a{i}.png"); p.js("game.setView(0)")
 
 # Todo bairro da lista leva a uma rua dentro dele.
 r = json.loads(p.js("""(async()=>{const bad=[],s=document.getElementById('hoods');for(let i=0;i<s.length;i++){s.selectedIndex=i;gohood.click();
@@ -76,46 +88,56 @@ check(f"{r[0]} bairros na lista", r[0] == 121 and not r[1], r[1])
 
 pick(0)
 a = state()
-p.key("ArrowUp", True); time.sleep(5); b = state(); p.shot(OUT / "correndo.png"); p.key("ArrowUp", False)
+p.key("ArrowUp", True); wait(5); b = state(); p.shot(OUT / "correndo.png"); p.key("ArrowUp", False)
 check("acelera com a seta", b["v"] > 10, f"{b['v'] * 3.6:.0f} km/h em 5 s")
-s = state(); p.key("ArrowDown", True); time.sleep(1); check("freia", state()["v"] < s["v"] - 4); p.key("ArrowDown", False)
+s = state(); p.key("ArrowDown", True); wait(1); check("freia", state()["v"] < s["v"] - 4); p.key("ArrowDown", False)
 pick(3)
-p.key("KeyW", True); time.sleep(2); a = state()["a"]; p.key("KeyA", True); time.sleep(.5); check("A vira à esquerda", state()["a"] > a); p.key("KeyA", False); p.key("KeyW", False)
+p.key("KeyW", True); wait(2); a = state()["a"]; p.key("KeyA", True); wait(.5); check("A vira à esquerda", state()["a"] > a); p.key("KeyA", False); p.key("KeyW", False)
 p.key("KeyM", True); p.key("KeyM", False); check("M abre os lugares", state()["m"] == "menu")
 pick(0)
-p.js("game.car.a += Math.PI; game.car.v = 12"); p.key("ArrowUp", True); time.sleep(1.7); s = state(); p.key("ArrowUp", False)
+p.js("game.car.a += Math.PI; game.car.v = 12"); p.key("ArrowUp", True); wait(1.7); s = state(); p.key("ArrowUp", False)
 check("avisa contramão", s["at"] == "Contramão" and s["al"] == "on")
 pick(0)
-p.js("Object.assign(game.car, {x: 1150, y: 185, a: Math.PI / 2, v: 5})"); p.key("ArrowUp", True); time.sleep(9); s = state(); p.key("ArrowUp", False)
+p.js("Object.assign(game.car, {x: 1150, y: 185, a: Math.PI / 2, v: 5})"); p.key("ArrowUp", True); wait(9); s = state(); p.key("ArrowUp", False)
 check("o mar segura o carro", "mar" in s["at"] and s["al"] == "on", s)
 
 # Carro: farol ilumina, luz de freio acende e os vidros refletem a rua (o cubo não fica vazio nem parado).
 FACE = """(()=>{const c=game.model.cube,b=new Uint16Array(4*c.width*c.height);let h=0,on=0;for(let f=0;f<6;f++){game.renderer.readRenderTargetPixels(c,0,0,c.width,c.height,b,f);for(let i=0;i<b.length;i+=4){if(b[i+1])on++;h=(h*31+b[i+1])>>>0}}return JSON.stringify([on/(6*c.width*c.height),h])})()"""
 pick(3)
 r = [json.loads(p.js(FACE))]
-p.key("ArrowUp", True); time.sleep(4); r.append(json.loads(p.js(FACE))); p.key("ArrowUp", False)
+p.key("ArrowUp", True); wait(4); r.append(json.loads(p.js(FACE))); p.key("ArrowUp", False)
 check("os vidros refletem a cidade", r[0][0] > .9 and r[1][0] > .9 and r[0][1] != r[1][1], r)
 TAIL = "game.model.shell.children.filter(o=>o.isSprite&&o.material.color.r>.9&&o.material.color.g<.1&&o.material.opacity>.1).length"
-a = p.js(TAIL); p.key("ArrowDown", True); time.sleep(.3); b = p.js(TAIL); p.key("ArrowDown", False)
+a = p.js(TAIL); p.key("ArrowDown", True); wait(.3); b = p.js(TAIL); p.key("ArrowDown", False)
 check("a luz de freio acende só ao frear", a == 0 and b == 2, (a, b))
 check("os faróis iluminam", p.js("game.model.beam.intensity") > 20)
-p.js("game.setView(3)"); time.sleep(.5); p.shot(OUT / "carro.png"); p.js("game.setView(0)")
+p.js("game.setView(3)"); wait(.5); p.shot(OUT / "carro.png"); p.js("game.setView(0)")
 
 # Atravessa a cidade a 130 km/h: blocos entram e saem sem pausa e sem acumular memória.
 def cross(i, secs):
     pick(i)
-    return json.loads(p.js("""new Promise(ok=>{const c=game.car,w=game.world,D=[],t0=performance.now(),x0=c.x,y0=c.y;let last=t0,miss=0,tiles=0,heap=0;
-(function f(){const n=performance.now();D.push(n-last);last=n;const s=(n-t0)*.036;Object.assign(c,{x:x0+s*.1,y:y0-s,z:game.H(x0+s*.1,y0-s),a:-1.5,v:0});
+    return json.loads(p.js("""new Promise(ok=>{const c=game.car,w=game.world,D=[],t0=performance.now(),x0=c.x,y0=c.y;let last=t0,at=0,miss=0,tiles=0,heap=0;
+(function f(){const n=performance.now();D.push(n-last);at+=Math.min(100,n-last);last=n;const s=at*.036;Object.assign(c,{x:x0+s*.1,y:y0-s,z:game.H(x0+s*.1,y0-s),a:-1.5,v:0});
  if(!w.covers(c.x,c.y,300))miss++;tiles=Math.max(tiles,w.tiles.size);heap=Math.max(heap,performance.memory.usedJSHeapSize/1e6);
- if(n-t0<SECS*1000)requestAnimationFrame(f);else{D.sort((a,b)=>a-b);const m=game.renderer.info.memory;ok(JSON.stringify({fps:Math.round(D.length/SECS),p99:Math.round(D[D.length*.99|0]),pior:Math.round(D[D.length-1]),miss,tiles,heap:Math.round(heap),geometrias:m.geometries,texturas:m.textures}))}})()})""".replace("SECS", str(secs))))
+ if(at<SECS*1000)requestAnimationFrame(f);else{D.sort((a,b)=>a-b);const m=game.renderer.info.memory;ok(JSON.stringify({fps:Math.round(D.length/(n-t0)*1000),p99:Math.round(D[D.length*.99|0]),pior:Math.round(D[D.length-1]),miss,tiles,heap:Math.round(heap),geometrias:m.geometries,texturas:m.textures}))}})()})""".replace("SECS", str(secs))))
+
+
+GPU = p.js("(()=>{const g=game.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)})()")
+
+
+def smooth(name, r):  # sem placa de vídeo, os quadros por segundo medem a máquina, não o jogo
+    if any(w in GPU for w in ("SwiftShader", "llvmpipe", "Software")):
+        print("fora ", name + ": 50 quadros por segundo", f"{r['fps']} em {GPU}")
+    else:
+        check(name + ": 50 quadros por segundo", r["fps"] > 50, r)
 
 
 r = cross(2, 40)
-check("cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 70, r)
+check("cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["tiles"] < 70, r); smooth("cruza a cidade sem esperar o mapa", r)
 
 # Dia e noite: o sol bate com a hora, e à noite os postes acendem, clareiam a rua e não pesam.
 def at_hour(h):
-    p.js(f"game.setClock('{h}')"); time.sleep(.6)
+    p.js(f"game.setClock('{h}')"); wait(.6)
     return json.loads(p.js("""(()=>{const g=game,L=g.world.lamps,b=new Uint16Array(4);if(g.night.on.value>0)g.renderer.readRenderTargetPixels(L.rt,512,512,1,1,b);let posts=0,shown=0;for(const t of g.world.tiles.values())if(t.posts){posts+=t.posts.count;shown+=t.halos.visible?1:0}
      return JSON.stringify({sol:Math.round(g.sky.alt),postes:g.night.on.value,luz:+g.sky.sun.intensity.toFixed(2),janelas:+g.night.awake.value.toFixed(2),posts,shown,mancha:b[0]})})()"""))
 pick(3)
@@ -127,7 +149,7 @@ at_hour("20:00")
 for i in (0, 2, 3, 8):
     pick(i); p.shot(OUT / f"noite{i}.png")
 r = cross(2, 20)
-check("cruza a cidade à noite", r["miss"] == 0 and r["fps"] > 50, r)
+check("cruza a cidade à noite", r["miss"] == 0, r); smooth("cruza a cidade à noite", r)
 at_hour("12:00")
 
 # Em vários bairros: bate nas paredes a 90 km/h e anda pelo eixo das ruas procurando obstáculo.
@@ -167,7 +189,7 @@ for i in (3, 8, 9):
 check("há placas e semáforos em volta", all(q["placas"] > 20 and 0 < q["perto"] < q["placas"] for q in r.values()), {i: (q["placas"], q["perto"]) for i, q in r.items()})
 check("parques e canteiros têm árvores e arbustos", all(q["plantas"] > 400 and q["mudas"] > 50 for q in r.values()) and r[8]["plantas"] > 2000, {i: (q["plantas"], q["mudas"]) for i, q in r.items()})
 check("nenhuma planta no asfalto", not any(q["asfalto"][0] for q in r.values()), {i: q["asfalto"] for i, q in r.items()})
-a = p.js("game.world.street.time.value"); time.sleep(.5); check("os semáforos andam", p.js("game.world.street.time.value") > a + .3)
+a = p.js("game.world.street.time.value"); wait(.5); check("os semáforos andam", p.js("game.world.street.time.value") > a + .3)
 heads, clash = [], 0  # nos dados: quem se cruza nunca abre junto
 for f in (pathlib.Path(__file__).parent.parent / "web/tiles").glob("*.gz"):
     i, j = map(int, f.name.split(".")[0].split("_"))
@@ -182,7 +204,7 @@ check("semáforos de ruas que se cruzam não abrem juntos", len(heads) > 2000 an
 
 # Cruzamento de ruas de blocos diferentes: o asfalto segue liso de uma à outra, de onde quer que se olhe.
 # Só com o chão à vista e sem a pintura, mede a cor ao longo de cada rua; o meio-fio é bem mais claro que o asfalto.
-p.js("game.place(2004.4, -1284.9, .5, true)"); settle(); time.sleep(.3)
+p.js("game.place(2004.4, -1284.9, .5, true)"); settle(); wait(.3)
 r = json.loads(p.js("""(()=>{const {renderer:R,camera:C,scene:S,model}=game,gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,b=new Uint8Array(4),v=C.position.clone(),out=[],X=2004.4,Y=-1284.9,Z=game.H(X,Y),arms=[],hid=[],off=(o)=>{if(o.visible){o.visible=false;hid.push(o)}};
  off(model.root);off(game.world.mat.ground.at(-1));for(const t of game.world.tiles.values())for(const o of t.group.children)if(o.renderOrder!==-5)off(o);
  game.world.streets(X,Y,1,s=>{for(const [x,y] of [[s.ax,s.ay],[s.bx,s.by]]){const d=Math.hypot(x-X,y-Y);if(d>4&&Math.min(Math.hypot(s.ax-X,s.ay-Y),Math.hypot(s.bx-X,s.by-Y))<.2)arms.push([(x-X)/d,(y-Y)/d])}});
@@ -217,14 +239,14 @@ for x, y, a, half in [(2312.5, -1389, math.atan2(7.2, 4.8), 3.3)] + seams[::max(
 check(f"{len(r)} de {len(seams)} emendas de viadutos e rampas sem fresta", len(r) > 10 and not any(r.values()), r)
 
 # Casa da Rua Medelim: o modelo fica rente à calçada, na rua de calçamento, e o muro segura o carro em toda a frente.
-p.js("game.place(-13629.5, -7201.5, Math.PI, true)"); settle(); time.sleep(.3); p.shot(OUT / "medelim.png")
+p.js("game.place(-13629.5, -7201.5, Math.PI, true)"); settle(); wait(.3); p.shot(OUT / "medelim.png")
 r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},out=[];for(const x of [-13625.5,-13628,-13631,-13633.5]){Object.assign(c,{x,y:-7202,a:-Math.PI/2+.124,v:6,slide:0,steer:0});for(let i=0;i<90;i++)g.step(1/60);out.push(+c.y.toFixed(1))}Object.assign(c,s);
  return JSON.stringify({rua:g.at()?.r.name,y:out})})()"""))
 check("a casa da Rua Medelim segura o carro em toda a frente", r["rua"] == "Rua Medelim" and all(y > -7208 for y in r["y"]), r)
 
 # Arena Castelão: o modelo está no lugar e na altura das fotos, o bloco genérico de 27 m saiu do mapa e a esplanada
 # segura o carro dos quatro lados.
-p.js("game.place(-1766, -8930, Math.PI, true)"); settle(); time.sleep(.3); p.shot(OUT / "castelao.png")
+p.js("game.place(-1766, -8930, Math.PI, true)"); settle(); wait(.3); p.shot(OUT / "castelao.png")
 r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},m=g.scene.getObjectByName('castelao'),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9],out=[];
  for(const o of m.children){o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(o.rotation.x)continue;['x','y','z'].forEach((k,i)=>{lo[i]=Math.min(lo[i],b.min[k]+m.position[k]);hi[i]=Math.max(hi[i],b.max[k]+m.position[k])})}
  for(const [x,y,a] of [[-1779,-8890,Math.PI],[-1897,-8633,-.72],[-2090,-9016,.35],[-1862,-9152,1.57]]){Object.assign(c,{x,y,z:g.H(x,y),vz:0,a,v:8,slide:0,steer:0});for(let i=0;i<240;i++)g.step(1/60);out.push([+c.x.toFixed(1),+c.y.toFixed(1),+Math.hypot(c.x-x,c.y-y).toFixed(1)])}Object.assign(c,s);
@@ -237,7 +259,7 @@ check("a Arena Castelão tem modelo próprio, sem o bloco genérico", not tall a
 check("a esplanada do Castelão segura o carro dos quatro lados", all(not inside(x, y) and 1 < d < 12 for x, y, d in r["out"]), r["out"])
 
 # Centro de Eventos: modelo no lugar dos quatro volumes do mapa; as duas frentes seguram o carro, que passa por baixo da pele.
-p.js("game.place(2560, -4250, 0, true)"); settle(); time.sleep(.3); p.shot(OUT / "eventos.png")
+p.js("game.place(2560, -4250, 0, true)"); settle(); wait(.3); p.shot(OUT / "eventos.png")
 r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},m=g.scene.getObjectByName('eventos'),lo=[1e9,1e9],hi=[-1e9,-1e9],out=[];let top=0;
  for(const o of m.children){if(!o.isMesh)continue;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;lo[0]=Math.min(lo[0],b.min.x+m.position.x);hi[0]=Math.max(hi[0],b.max.x+m.position.x);lo[1]=Math.min(lo[1],-b.max.z-m.position.z);hi[1]=Math.max(hi[1],-b.min.z-m.position.z);top=Math.max(top,b.max.y)}
  for(const [x,y,a] of [[2584,-4165,0],[2591,-4240,0],[2876.7,-4246.6,Math.PI],[2869.7,-4171.6,Math.PI]]){Object.assign(c,{x,y,z:g.H(x,y),vz:0,a,v:8,slide:0,steer:0});for(let i=0;i<240;i++)g.step(1/60);out.push([+c.x.toFixed(1),+Math.hypot(c.x-x,c.y-y).toFixed(1)])}Object.assign(c,s);
@@ -329,7 +351,7 @@ LEVELS = [  # nome, trecho percorrido (x0, y0, x1, y1), menor e maior altura sob
 for name, x0, y0, x1, y1, low, high in LEVELS:
     d = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / d, (y1 - y0) / d
     pick(0)
-    p.js(f"game.place({x0 - ux * 20},{y0 - uy * 20},{math.atan2(uy, ux)},true).then(()=>0)"); settle(); time.sleep(.3)
+    p.js(f"game.place({x0 - ux * 20},{y0 - uy * 20},{math.atan2(uy, ux)},true).then(()=>0)"); settle(); wait(.3)
     p.js("document.querySelector('[data-act=menu]').click()")
     r = json.loads(p.js(PILOT.replace("SECS", str(int(10 + d / 25)))))
     ok = not r["hits"] and r["tranco"] < .8 and r["giro"] < 1.2 and r["dist"] > 100 and (low is None or r["lo"] < low) and (high is None or r["hi"] > high)
@@ -354,7 +376,7 @@ check("a cor da lista pinta o carro", p.js(PAINT) == "1b4fa3" and p.js("colors.q
 p.js("(()=>{const i=colors.querySelector('input');i.value='#12ab34';i.dispatchEvent(new Event('input'))})()")
 check("qualquer outra cor também", p.js(PAINT) == "12ab34" and p.js("colors.querySelectorAll('[aria-pressed=true]').length") == 0)
 for m in r:
-    p.js(f"document.querySelector('[data-model={m}]').click()"); time.sleep(.5); p.shot(OUT / f"carro-{m}.png")
+    p.js(f"document.querySelector('[data-model={m}]').click()"); wait(.5); p.shot(OUT / f"carro-{m}.png")
 p.js("document.querySelector('[data-model=picape]').click()")
 tap("Escape"); check("Esc volta a dirigir", state()["m"] == "" and p.js("game.camera.view?.enabled") is not True)
 load(p, sys.argv[1] + "?hora=12:00")
@@ -363,29 +385,29 @@ for m in ("picape", "bugue"):
     pick(3); tap("KeyV"); p.js(f"document.querySelector('[data-model={m}]').click()"); tap("KeyV")
     q = json.loads(p.js(JOB))
     check(f"paredes seguram: {m}", q["n"] > 20 and q["through"] == 0, f"{q['n']} batidas, {q['through']} atravessadas")
-    pick(3); p.key("ArrowUp", True); time.sleep(2); v = state()["v"]; p.key("ArrowUp", False); check(f"anda: {m}", v > 5, f"{v * 3.6:.0f} km/h")
+    pick(3); p.key("ArrowUp", True); wait(2); v = state()["v"]; p.key("ArrowUp", False); check(f"anda: {m}", v > 5, f"{v * 3.6:.0f} km/h")
 p.js("localStorage.removeItem('carro')")
 
 # A pé: anda, corre, vira no lugar, não atravessa parede, e as pernas acompanham o chão.
-load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyE"); time.sleep(.2)
+load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyE"); wait(.2)
 check("E desce do carro", state()["m"] == "walk" and p.js("game.person.root.visible && !game.model.shell.visible"))
 FEET = """(()=>{const P=game.person,c=game.car;P.root.updateMatrixWorld(true);let lo=1e9,hi=-1e9,bad=0;const v=P.root.position.clone();P.root.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(v.y!==v.y)bad++;lo=Math.min(lo,v.y);hi=Math.max(hi,v.y)}});return JSON.stringify([+(lo-c.z).toFixed(3),+(hi-lo).toFixed(2),bad])})()"""
 r = {}
 for who in ("homem", "mulher"):
-    p.js(f"document.querySelector('[data-person={who}]').click()"); time.sleep(.3); r[who] = [json.loads(p.js(FEET))]
-    a = state(); p.key("ArrowUp", True); time.sleep(1.5); r[who] += [json.loads(p.js(FEET)), round(state()["v"], 1)]; p.shot(OUT / f"pe-{who}.png")
-    p.key("ShiftLeft", True); time.sleep(1.2); r[who] += [json.loads(p.js(FEET)), round(state()["v"], 1)]; p.key("ShiftLeft", False); p.key("ArrowUp", False); time.sleep(.6)
+    p.js(f"document.querySelector('[data-person={who}]').click()"); wait(.3); r[who] = [json.loads(p.js(FEET))]
+    a = state(); p.key("ArrowUp", True); wait(1.5); r[who] += [json.loads(p.js(FEET)), round(state()["v"], 1)]; p.shot(OUT / f"pe-{who}.png")
+    p.key("ShiftLeft", True); wait(1.2); r[who] += [json.loads(p.js(FEET)), round(state()["v"], 1)]; p.key("ShiftLeft", False); p.key("ArrowUp", False); wait(.6)
 check("homem e mulher andam e correm com os pés no chão", all(m[0][1] > 1.6 and not m[0][2] and all(abs(f[0]) < .09 for f in m[0:4:1] if isinstance(f, list)) and m[2] == 1.9 and m[4] == 5.5 for m in r.values()) and r["homem"][0][1] > r["mulher"][0][1], r)
-a = state(); p.key("ArrowLeft", True); time.sleep(.5); p.key("ArrowLeft", False); b = state()
+a = state(); p.key("ArrowLeft", True); wait(.5); p.key("ArrowLeft", False); b = state()
 check("vira sem sair do lugar", b["a"] > a["a"] + .6 and math.hypot(b["x"] - a["x"], b["y"] - a["y"]) < .05)
 n = [0, 0]
 for i in (0, 2, 3, 6):
     pick(i); q = json.loads(p.js(JOB.replace("v:25", "v:5.5").replace("const g=game", "game.keys.add('Run');const g=game").replace("return JSON", "g.keys.clear();return JSON"))); n = [n[0] + q["n"], n[1] + q["through"]]
 check("paredes seguram quem anda", n[0] > 100 and n[1] == 0, f"{n[0]} batidas, {n[1]} atravessadas")
-pick(3); p.key("ArrowUp", True); time.sleep(2); p.key("ArrowUp", False)
+pick(3); p.key("ArrowUp", True); wait(2); p.key("ArrowUp", False)
 check("os passos soam e o motor cala", p.js("game.sound.trod") is not None and p.js("game.sound.motor.gain.value") < .01, p.js("game.sound.trod"))
 load(p, sys.argv[1] + "?hora=12:00"); check("transporte e personagem ficam guardados", state()["m"] == "menu walk" and p.js("game.person.id") == "mulher", state()["m"])
-pick(3); p.js("game.car.x += 9; game.car.y += 9"); tap("KeyE"); settle(); time.sleep(.3)
+pick(3); p.js("game.car.x += 9; game.car.y += 9"); tap("KeyE"); settle(); wait(.3)
 check("E volta ao carro, na rua", state()["m"] == "" and p.js("(h=>h && h.d < h.r.w / 2)(game.at())") and p.js("game.model.shell.visible && !game.person.root.visible"), state()["st"])
 p.js("localStorage.removeItem('carro')")
 
@@ -404,9 +426,9 @@ def choose(n=0):
 
 
 pick(3); check("a rede de ruas carrega", p.js("game.gps.ready") is True and p.js("game.gps.net.E") > 50000, p.js("game.gps.net?.E"))
-time.sleep(1.2); INK = "(()=>{const c=document.getElementById('%s'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4)s.add(d[i]<<16|d[i+1]<<8|d[i+2]);return s.size})()"
+wait(1.2); INK = "(()=>{const c=document.getElementById('%s'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4)s.add(d[i]<<16|d[i+1]<<8|d[i+2]);return s.size})()"
 check("o mini mapa fica no canto de cima, à direita, e tem desenho", p.js("(b=>b.right > innerWidth - 30 && b.top < 30 && b.width > 100)(mini.getBoundingClientRect())") and p.js(INK % "minimap") > 20)
-p.js("mini.click()"); time.sleep(.4); check("o mini mapa abre a escolha de destino", state()["m"] == "map" and p.js("results.children.length") > 10 and p.js("document.activeElement.id") == "search")
+p.js("mini.click()"); wait(.4); check("o mini mapa abre a escolha de destino", state()["m"] == "map" and p.js("results.children.length") > 10 and p.js("document.activeElement.id") == "search")
 for c in ("KeyE", "KeyM", "KeyG", "KeyN"):
     tap(c)
 check("letras na busca não são atalhos", state()["m"] == "map" and p.js("game.sound.on") is True)
@@ -420,19 +442,19 @@ r = json.loads(p.js("""(async()=>{const R=await import('./rede.js'),g=game.gps,n
 check("60 rotas pela cidade sem contramão, salto nem conversão proibida", r["none"] == 0 and not r["bad"] and r["km"] > 300 and r["slow"] < 1500, r)
 search("castelao"); choose(); p.shot(OUT / "gps-rota.png")
 check("o destino mostra distância e tempo", p.js("tname.textContent") == "Arena Castelão" and " km, cerca de " in p.js("tinfo.textContent"), p.js("tinfo.textContent"))
-p.js("gstart.click()"); time.sleep(.6); p.shot(OUT / "gps-guia.png")
+p.js("gstart.click()"); wait(.6); p.shot(OUT / "gps-guia.png")
 check("o guia diz a próxima manobra", state()["m"] == "" and p.js("!guide.hidden && gdist.textContent !== '' && gtext.textContent !== ''"), p.js("gdist.textContent + ': ' + gtext.textContent"))
 # Percorre a rota inteira em passos de 3 m e anota cada instrução.
 FOLLOW = """(()=>{const g=game.gps,c=game.car,r=g.active,said=[];let i=1,far=0;for(let s=0;s<r.length+5&&g.active;s+=3){while(i<r.cum.length-1&&r.cum[i]<s)i++;const t=Math.min(1,(s-r.cum[i-1])/(r.cum[i]-r.cum[i-1]||1)),x=r.pts[i*2-2],y=r.pts[i*2-1],dx=r.pts[i*2]-x,dy=r.pts[i*2+1]-y;
  Object.assign(c,{x:x+dx*t,y:y+dy*t,a:Math.atan2(dy,dx),v:12});g.follow(r,.2);if(g.active)far=Math.max(far,Math.abs(r.done-s));if(said[said.length-1]!==gtext.textContent)said.push(gtext.textContent)}c.v=0;
  return JSON.stringify({said,far,left:!!g.active,at:document.getElementById('alert').textContent,near:Math.hypot(c.x-r.stop.x,c.y-r.stop.y)})})()"""
 r = json.loads(p.js(FOLLOW)); check("o guia leva até o destino", not r["left"] and r["at"] == "Você chegou: Arena Castelão" and r["near"] < 25 and r["far"] < 6 and p.js("guide.hidden"), r)
-pick(0); tap("KeyG"); search("shopping iguatemi"); choose(); p.js("gstart.click()"); time.sleep(.5); r = json.loads(p.js(FOLLOW))
+pick(0); tap("KeyG"); search("shopping iguatemi"); choose(); p.js("gstart.click()"); wait(.5); r = json.loads(p.js(FOLLOW))
 check("as instruções trazem curvas, rotatória e nome das ruas", any(s.startswith("Vire à direita na Rua") for s in r["said"]) and any("rotatória" in s for s in r["said"]), r["said"])
-pick(0); tap("KeyG"); search("shopping iguatemi"); choose(); p.js("gstart.click()"); time.sleep(.4); p.js("window.old=game.gps.active;game.place(game.car.x-1200,game.car.y-900,0,true)"); settle(); time.sleep(1.5)
+pick(0); tap("KeyG"); search("shopping iguatemi"); choose(); p.js("gstart.click()"); wait(.4); p.js("window.old=game.gps.active;game.place(game.car.x-1200,game.car.y-900,0,true)"); settle(); wait(1.5)
 check("recalcula ao sair da rota", p.js("game.gps.active && game.gps.active !== window.old && game.gps.off === 0"))
-p.js("game.car.a += Math.PI"); time.sleep(.5); check("manda dar meia-volta", p.js("gtext.textContent") == "Dê meia-volta", p.js("gtext.textContent")); p.js("game.car.a -= Math.PI")
-a = p.js("game.gps.active.time"); tap("KeyE"); time.sleep(1); check("a pé, a rota é outra", p.js("game.gps.active.foot") is True and p.js("game.gps.active.time") > a * 2); tap("KeyE"); time.sleep(.6)
+p.js("game.car.a += Math.PI"); wait(.5); check("manda dar meia-volta", p.js("gtext.textContent") == "Dê meia-volta", p.js("gtext.textContent")); p.js("game.car.a -= Math.PI")
+a = p.js("game.gps.active.time"); tap("KeyE"); wait(1); check("a pé, a rota é outra", p.js("game.gps.active.foot") is True and p.js("game.gps.active.time") > a * 2); tap("KeyE"); wait(.6)
 tap("KeyG"); check("G abre o mapa", state()["m"] == "map"); tap("Escape"); check("Esc fecha o mapa", state()["m"] == "")
 p.js("gstop.click()"); check("encerra a rota", p.js("guide.hidden && !game.gps.active && !minihint.hidden"))
 p.js("localStorage.clear()")
@@ -452,48 +474,48 @@ check("nenhum motor é agudo", all(m["agudo"] < .3 and m["giro"] < 3600 for m in
 check("as marchas sobem e o giro volta à lenta", all(m["marcha"] >= 3 and abs(m["parado"]) < 5 for m in r.values()))
 HEAR = """(async()=>{const s=game.sound,a=s.tap||=(()=>{const a=s.ctx.createAnalyser();a.fftSize=8192;s.master.connect(a);return a})();await new Promise(r=>setTimeout(r,400));
 const d=new Float32Array(8192);a.getFloatTimeDomainData(d);return Math.sqrt(d.reduce((t,x)=>t+x*x,0)/8192)})()"""
-pick(3); tap("KeyC"); tap("KeyC"); tap("KeyC"); tap("KeyC"); time.sleep(.5)
+pick(3); tap("KeyC"); tap("KeyC"); tap("KeyC"); tap("KeyC"); wait(.5)
 check("o som liga na primeira tecla", p.js("game.sound.ctx?.state") == "running", p.js("game.sound.ctx?.state"))
 a, g = p.js(HEAR), p.js("game.sound.box.rpm")
-p.key("ArrowUp", True); time.sleep(2); b, h = p.js(HEAR), p.js("game.sound.box.rpm"); p.key("ArrowUp", False)
+p.key("ArrowUp", True); wait(2); b, h = p.js(HEAR), p.js("game.sound.box.rpm"); p.key("ArrowUp", False)
 check("o motor sobe de giro e de volume ao acelerar", h > g * 1.6 and b > a * 1.2 > 0, (a, b, g, h))
-tap("KeyV"); p.js("document.querySelector('[data-model=picape]').click()"); time.sleep(.5); h = p.js("game.sound.box.rpm"); time.sleep(1)
+tap("KeyV"); p.js("document.querySelector('[data-model=picape]').click()"); wait(.5); h = p.js("game.sound.box.rpm"); wait(1)
 check("trocar de carro troca o motor", p.js("game.sound.engine?.id") == "picape" and h > 1200, h)
 check("pneu e batida carregados", p.js("!!game.sound.tyres && !!game.sound.bang"))
-tap("KeyV"); tap("KeyM"); time.sleep(.6); check("o menu fica em silêncio", p.js(HEAR) < .002)
-tap("KeyM"); tap("KeyN"); time.sleep(.3)
+tap("KeyV"); tap("KeyM"); wait(.6); check("o menu fica em silêncio", p.js(HEAR) < .002)
+tap("KeyM"); tap("KeyN"); wait(.3)
 check("N desliga o som", p.js("game.sound.ctx.state") == "suspended" and p.js("sounds.querySelector('[aria-pressed=true]').textContent") == "Desligado")
 load(p, sys.argv[1] + "?hora=12:00"); check("e ele continua desligado ao recarregar", p.js("game.sound.on") is False)
 p.js("localStorage.clear()")
 
 p.size(844, 390, True, 2); load(p, sys.argv[1] + "?hora=12:00"); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")
-p.size(390, 844, True, 2); time.sleep(.5); p.shot(OUT / "cel-retrato.png")
+p.size(390, 844, True, 2); wait(.5); p.shot(OUT / "cel-retrato.png")
 q = json.loads(p.js("(()=>{const r=document.querySelector('[data-key=ArrowUp]').getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"))
-p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": q[0], "y": q[1]}]); time.sleep(2)
-v = state()["v"]; p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); time.sleep(.2)
+p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": q[0], "y": q[1]}]); wait(2)
+v = state()["v"]; p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); wait(.2)
 check("acelera pelo toque", v > 3 and p.js("game.keys.size") == 0, f"{v * 3.6:.0f} km/h")
 load(p, sys.argv[1] + "?hora=12:00"); p.shot(OUT / "cel-menu-retrato.png")
 r = cross(6, 20)
-p.js("game.setClock('20:00')"); time.sleep(.5); p.shot(OUT / "cel-noite.png")
+p.js("game.setClock('20:00')"); wait(.5); p.shot(OUT / "cel-noite.png")
 q = cross(2, 15)
-p.js("localStorage.clear()"); load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyV"); time.sleep(.5); p.shot(OUT / "cel-config.png")
-p.js("document.querySelector('#rides [data-to=walk]').click()"); time.sleep(.5); p.shot(OUT / "cel-config-pe.png"); p.js("ready.click()"); time.sleep(.4); p.shot(OUT / "cel-pe.png")
+p.js("localStorage.clear()"); load(p, sys.argv[1] + "?hora=12:00"); pick(3); tap("KeyV"); wait(.5); p.shot(OUT / "cel-config.png")
+p.js("document.querySelector('#rides [data-to=walk]').click()"); wait(.5); p.shot(OUT / "cel-config-pe.png"); p.js("ready.click()"); wait(.4); p.shot(OUT / "cel-pe.png")
 b = json.loads(p.js("(()=>{const r=run.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"))
-p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": b[0], "y": b[1]}]); time.sleep(1.2)
+p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": b[0], "y": b[1]}]); wait(1.2)
 v = state()["v"]; p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); check("corre pelo toque", v > 5, v)
 # Nada se cobre na tela do celular, em pé ou deitado, com a rota ligada; e o toque no mapa escolhe o destino.
 p.js("document.querySelector('#rides [data-to=car]').click()"); over = []
 for w, h in ((390, 844), (844, 390)):
-    p.size(w, h, True, 2); pick(0); p.js("mini.click()"); time.sleep(.5); search("castelao"); choose(); p.js("gstart.click()"); time.sleep(.5); p.shot(OUT / f"cel-gps-{w}.png")
+    p.size(w, h, True, 2); pick(0); p.js("mini.click()"); wait(.5); search("castelao"); choose(); p.js("gstart.click()"); wait(.5); p.shot(OUT / f"cel-gps-{w}.png")
     over += p.js("""(()=>{const b=[...document.querySelectorAll('#gear,#mini,#guide,#plate,#speed,#touch button')].filter(e=>e.offsetWidth).map(e=>[e.id||e.textContent,e.getBoundingClientRect()]),o=[];
      b.forEach(([n,p],i)=>{if(p.left<0||p.top<0||p.right>innerWidth||p.bottom>innerHeight)o.push(n+' sai da tela');b.slice(i+1).forEach(([m,q])=>{if(p.left<q.right&&p.right>q.left&&p.top<q.bottom&&p.bottom>q.top)o.push(n+' sobre '+m)})});return o})()""")
     p.js("gstop.click()")
 check("celular: nada se cobre com o guia ligado", not over, over)
-p.size(390, 844, True, 2); p.js("mini.click()"); time.sleep(.5); p.shot(OUT / "cel-mapa.png")
-p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": 200, "y": 700}]); p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); time.sleep(1); p.shot(OUT / "cel-destino.png")
+p.size(390, 844, True, 2); p.js("mini.click()"); wait(.5); p.shot(OUT / "cel-mapa.png")
+p.cmd("Input.dispatchTouchEvent", type="touchStart", touchPoints=[{"x": 200, "y": 700}]); p.cmd("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[]); wait(1); p.shot(OUT / "cel-destino.png")
 check("celular: tocar no mapa escolhe o destino", p.js("!!game.gps.plan?.pts && !trip.hidden"), p.js("tname.textContent"))
-check("celular: cruza a cidade à noite", q["miss"] == 0 and q["fps"] > 50, q)
-check("celular: cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["fps"] > 50 and r["tiles"] < 40, r)
+check("celular: cruza a cidade à noite", q["miss"] == 0, q); smooth("celular: cruza a cidade à noite", q)
+check("celular: cruza a cidade sem esperar o mapa", r["miss"] == 0 and r["tiles"] < 40, r); smooth("celular: cruza a cidade sem esperar o mapa", r)
 err = [x for x in p.log if "GL Driver Message" not in x and "404" not in x]
 check("sem erros no console", not err, err)
 sys.exit(bool(fails))
