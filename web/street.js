@@ -6,8 +6,9 @@ import { lit, night } from "./lamps.js";
 
 // A ordem é a mesma de tools/ruas.py.
 const [PARE, PREFERENCIA, VELOCIDADE, PROIBIDO, PEDESTRE, LOMBADA, ONIBUS, ABRIGO, RADAR, SEMAFORO, HIDRANTE, BANCO, LIXEIRA] = [...Array(13).keys()];
-export const SIGNAL = SEMAFORO, SHELTER = ABRIGO;
-const GRID = 4, WHITE = 0, FACE = { [PARE]: 1, [PREFERENCIA]: 2, [PROIBIDO]: 3, [PEDESTRE]: 4, [LOMBADA]: 5, [ONIBUS]: 6, [ABRIGO]: 6, [RADAR]: 7 };
+export const SIGNAL = SEMAFORO, SHELTER = ABRIGO, STOP = PARE, YIELD = PREFERENCIA, BUMP = LOMBADA;
+const ESCOLA = 22, SIGNS = 13; // de 13 em diante: as placas de tools/sinais.py, na mesma ordem dos desenhos 16 a 25
+const GRID = 6, WHITE = 0, FACE = { [PARE]: 1, [PREFERENCIA]: 2, [PROIBIDO]: 3, [PEDESTRE]: 4, [LOMBADA]: 5, [ONIBUS]: 6, [ABRIGO]: 6, [RADAR]: 7 };
 const speedFace = (v) => 7 + Math.max(1, Math.min(8, Math.round(v / 10))); // células 8 a 15: 10 a 80 km/h
 
 const K = { post: 0x9da1a3, back: 0x8b8f91, dark: 0x1d1f21, metal: 0x5f666a, blue: 0x2a5c9c, glass: 0xa9c4cc, wood: 0x8a6646, concrete: 0xb5b0a4, red: 0xb3261e, orange: 0xd9772b, face: 0xffffff };
@@ -59,6 +60,7 @@ export function buildStreet(city, ox, oy, H, wall) {
     if (kind === PARE || kind === PREFERENCIA || kind === PROIBIDO) { kit.pole(2.75); kit.plate(FACE[kind], .8, .8, 2.45); }
     else if (kind === VELOCIDADE) { kit.pole(2.75); kit.plate(speedFace(extra), .8, .8, 2.45); }
     else if (kind === PEDESTRE || kind === LOMBADA) { kit.pole(2.8); kit.plate(FACE[kind], .95, .95, 2.4); }
+    else if (kind >= SIGNS) { const s = kind === ESCOLA ? .95 : .7; kit.pole(2.75); kit.plate(kind + 3, s, s, 2.42); }
     else if (kind === ONIBUS) { kit.pole(2.8); kit.plate(FACE[kind], .55, .75, 2.4); }
     else if (kind === ABRIGO) {
       const s = extra ? -1 : 1, L = (a, b) => s > 0 ? [-b, -a] : [a, b]; // o fundo fica do lado oposto à rua
@@ -118,6 +120,23 @@ function atlas() {
   });
   cell(7, () => { g.fillStyle = "#fff"; g.fillRect(-122, -76, 244, 152); g.strokeStyle = BLK; g.lineWidth = 6; g.strokeRect(-114, -68, 228, 136); text("FISCALIZAÇÃO", 40, -24, BLK, 208); text("ELETRÔNICA", 40, 28, BLK, 208); });
   for (let k = 1; k <= 8; k++) cell(7 + k, () => { disc(124, RED); disc(98, "#fff"); text(k * 10, 108, -4, BLK, 160); text("km/h", 34, 58, BLK); });
+  // Regulamentação: fundo branco e orla vermelha; a tarja corta só as proibições.
+  const rule = (k, draw, no) => cell(k, () => { disc(124, RED); disc(98, "#fff"); g.save(); draw(); g.restore(); if (no) line(18, RED, [-70, -70], [70, 70]); });
+  const mirror = (draw) => () => { g.scale(-1, 1); draw(); };
+  const turn = () => { line(20, BLK, [30, 60], [30, -18], [-44, -18]); line(20, BLK, [-14, -50], [-48, -18], [-14, 14]); };
+  const ahead = () => { line(20, BLK, [0, 62], [0, -48]); line(20, BLK, [-34, -18], [0, -56], [34, -18]); };
+  const aside = () => { line(20, BLK, [62, 0], [-48, 0]); line(20, BLK, [-18, -34], [-56, 0], [-18, 34]); };
+  rule(16, turn, true); rule(17, mirror(turn), true);
+  rule(18, () => { g.strokeStyle = BLK; g.lineWidth = 20; g.lineCap = "round"; g.beginPath(); g.moveTo(36, 60); g.lineTo(36, -16); g.arc(0, -16, 36, 0, Math.PI, true); g.lineTo(-36, 30); g.stroke(); line(20, BLK, [-62, 8], [-36, 38], [-10, 8]); }, true);
+  rule(19, turn); rule(20, mirror(turn)); rule(21, ahead);
+  rule(22, () => { for (let i = 0; i < 3; i++) { g.save(); g.rotate(i * Math.PI * 2 / 3); g.strokeStyle = BLK; g.lineWidth = 17; g.lineCap = "round"; g.beginPath(); g.arc(0, 0, 52, .5, 2, false); g.stroke(); line(17, BLK, [57, 48], [45, 26], [22, 38]); g.restore(); } });
+  rule(23, aside); rule(24, mirror(aside));
+  cell(25, () => warn(() => { // área escolar: duas crianças
+    for (const [x, s] of [[-24, 1], [26, .84]]) {
+      g.save(); g.translate(x, 48); g.scale(s, s); g.fillStyle = BLK; g.beginPath(); g.arc(2, -100, 13, 0, 7); g.fill();
+      line(20, BLK, [0, -76], [0, -40]); line(12, BLK, [0, -38], [-15, 0]); line(12, BLK, [0, -38], [15, 0]); line(10, BLK, [0, -72], [-22, -46]); line(10, BLK, [0, -72], [22, -50]); g.restore();
+    }
+  }));
   const t = new THREE.CanvasTexture(g.canvas);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;

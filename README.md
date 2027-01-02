@@ -40,7 +40,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   áreas verdes vão numa malha de 6,25 m com uma letra por célula; o sorteio da posição (`scatter`) é repetido em `web/tile.js`.
   As contas de geometria comuns aos conversores estão em `tools/geo.py`.
 - `web/street.js` monta placas, semáforos, abrigos e mobiliário, e desenha os rostos das placas. Os semáforos seguem um ciclo de
-  44 s, igual em toda a cidade, com atraso pela posição; são só cenário, e o jogo não multa quem avança.
+  44 s, igual em toda a cidade, com atraso pela posição. O trânsito simulado para neles; o jogo não multa quem avança.
 - `web/trees.js` traz os quatro tipos de planta (folhosa, palmeira, arbusto e mangue), cada um com menos detalhe conforme a distância.
 - `web/rede.bin.gz`: a rede de ruas da cidade inteira (1 MB), com mãos, velocidades, conversões proibidas e cerca de 9.900 lugares com nome.
   Quem faz é `tools/rede.py`. Carrega uma vez, depois que o jogo abre.
@@ -54,7 +54,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   A escolha fica guardada no navegador.
 - `web/person.js` desenha quem anda a pé, homem ou mulher, com pernas e braços articulados. O passo segue a distância andada,
   então os pés não deslizam. A pessoa usa o mesmo estado do carro (`car`, em `web/app.js`); `body` diz qual dos dois está em uso.
-- As configurações (botão na tela, V ou Esc) reúnem transporte, carro, personagem, cores, câmera e som.
+- As configurações (botão na tela, V ou Esc) reúnem transporte, carro, personagem, cores, câmera, som e trânsito.
 - `web/car.js` monta o modelo escolhido. Os vidros refletem a cidade em volta, redesenhada em baixa resolução
   uma face por quadro. Os faróis ficam acesos e ganham força nos túneis; as lanternas mostram freio e ré.
 - `web/sound.js` faz o som do carro com gravações livres de carros de verdade: um hatch, um sedã, um V6 no SUV, um
@@ -111,7 +111,7 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
 - Rios e lagoas seguram o carro; as pontes ficam livres.
 - Em vielas, paredes a menos de 1,1 m do eixo da rua não colidem.
 - O GPS conhece as conversões proibidas que estão no mapa; outras podem faltar. Ele não fala: as instruções só aparecem escritas.
-- Sem trânsito. Os semáforos funcionam, mas nada obriga a parar.
+- O trânsito vem desligado e é estimado: ver [Simulated traffic and road signs](#simulated-traffic-and-road-signs) (em inglês). Nada obriga o jogador a parar no sinal.
 
 ## Buildings and streets that overlap
 
@@ -127,6 +127,34 @@ it: that street ends in a straight line instead (bits 3 and 4 of the fifth field
   Cars can pass through the walls of a building crossed by one.
 - **Open roofs** (petrol stations, canopies) are only cut when they cover more than 50 m² of asphalt.
 - **Gatehouses** mapped with `tunnel=building_passage` or `covered=yes` keep their shape and are drawn as a roof on pillars.
+
+## Simulated traffic and road signs
+
+Traffic is off by default. Turn it on in the settings or with T; the browser remembers the choice.
+
+- `web/transito.js` is the simulation. Cars follow the street network (`web/rede.js`) lane by lane, within 270 m of the
+  player. They know the traffic lights, signs and speed bumps because each tile lists them in `rules`.
+- **Rules they follow:** red and yellow lights, a full stop at PARE, yielding, priority inside roundabouts, one-way streets,
+  banned turns, speed limits, speed bumps and turn signals. Without signs, the larger road goes first, then whoever comes
+  from the right. Right turns leave from the right lane and left turns from the left lane.
+- **Junctions:** a car asks for its path through the junction before entering. It waits if the path crosses one in use, if
+  someone with priority is about to arrive, or if there is no room on the other side. This avoids crashes and gridlock.
+- **The player** is an obstacle like any other. Cars brake, wait, and after a few seconds drive around a parked player if
+  the street is wide enough. Hitting a car stops both.
+- `web/frota.js` draws the vehicles with instancing: the player's car models, plus a bus, a motorcycle and a truck. Cars far
+  away use a simpler shape. At most 60 vehicles exist at a time, or 26 on phones.
+- `tools/sinais.py` adds signs from data that is already published: banned and mandatory turns, roundabouts, one-way
+  arrows and school areas. `convert.py` runs it, and it can also run alone (`python3 tools/sinais.py web`) without the map
+  extract. Running it again replaces its own signs.
+
+| From the map | Estimated |
+|---|---|
+| Traffic light locations, one-way streets, banned turns, roundabouts, schools | The exact spot of each pole, and which corners have a one-way arrow |
+| Speed limits, where the map has them | Traffic volume by road type and hour, vehicle mix, and speed on streets without a limit |
+| Part of the PARE signs and speed bumps | Light timing: 18 s green and 3 s yellow everywhere, so real cycles differ |
+
+Two-way streets narrower than 5.2 m get no traffic, because two cars cannot pass each other there. Buses follow no real
+route and do not stop at bus stops. There are no pedestrians, and vehicles other than the player's make no sound.
 
 ## Hand-modelled buildings
 

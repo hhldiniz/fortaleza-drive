@@ -15,6 +15,8 @@ import { Sound } from "./sound.js";
 import { buildLandmarks } from "./landmarks.js";
 import { PLACES } from "./places.js";
 import { Gps } from "./gps.js";
+import { Traffic } from "./transito.js";
+import { FLEET, Fleet } from "./frota.js";
 
 const $ = (id) => document.getElementById(id);
 const COARSE = matchMedia("(pointer: coarse)").matches;
@@ -60,7 +62,7 @@ addEventListener("resize", resize); resize();
 // Quem se move: o carro ou, a pé, a pessoa. body é o corpo em uso: model (carro) ou person.
 const car = { x: 0, y: 0, z: 0, vz: 0, deck: false, rise: 0, slope: 0, bank: 0, a: 0, v: 0, steer: 0, slide: 0, roll: 0, pitch: 0, spin: 0, lat: 0, hit: 0, pace: 0, feet: 0 };
 const keys = new Set(), sound = new Sound();
-let city, world, gps, model, person, body, ride = "car", busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
+let city, world, gps, traffic, fleet, model, person, body, ride = "car", busy = null, view = 0, running = false, here = null, wrong = 0, alertUntil = 0;
 const cam = { a: 0, d: 7, slope: 0, ready: false };
 
 const onFoot = () => body === person;
@@ -86,7 +88,7 @@ function step(dt) {
   car.a += car.v / L * Math.tan(car.steer) * dt;
   car.x += Math.cos(car.a) * car.v * dt;
   car.y += Math.sin(car.a) * car.v * dt;
-  collide();
+  collide(); if (traffic.on) bump();
   settle(dt);
 
   const lat = car.v * car.v / L * Math.tan(car.steer), ease = 1 - Math.exp(-dt * 8);
@@ -103,7 +105,8 @@ function walk(dt) { // a pé: vira no lugar, anda, corre e dá passos para trás
   car.steer += (turn * 2.6 - car.steer) * (1 - Math.exp(-dt * 12)); car.a += car.steer * dt;
   const { x, y } = car, c = Math.cos(car.a), n = Math.sin(car.a);
   car.x += c * car.v * dt; car.y += n * car.v * dt;
-  collide(); settle(dt);
+  collide(); if (traffic.on) bump();
+  settle(dt);
   const went = (car.x - x) * c + (car.y - y) * n; // contra a parede, as pernas param
   car.pace += (went / dt - car.pace) * (1 - Math.exp(-dt * 15));
   car.feet += person.move(went, car.steer, dt);
@@ -153,6 +156,17 @@ function collide() {
       }
     });
   }
+}
+
+function bump() { // o jogador contra os carros do trânsito
+  const R = body.size.wide || .92, end = body.size.reach, foot = onFoot();
+  for (const off of end ? [end, 0, -end] : [0]) traffic.near(car.x + Math.cos(car.a) * off, car.y + Math.sin(car.a) * off, R, car.z, (c, q, min) => {
+    const nx = (car.x + Math.cos(car.a) * off - q.x) / q.d, ny = (car.y + Math.sin(car.a) * off - q.y) / q.d;
+    car.x += nx * (min - q.d); car.y += ny * (min - q.d); c.stun = 2.5;
+    if (foot) return;
+    const into = (car.v * Math.cos(car.a) - c.v * Math.cos(c.a)) * -nx + (car.v * Math.sin(car.a) - c.v * Math.sin(c.a)) * -ny; // rapidez com que se aproximam
+    if (into > 0) { car.hit += into; car.v += into * .9 * (Math.cos(car.a) * nx + Math.sin(car.a) * ny); }
+  });
 }
 
 function nearestRoad(x, y, a, reach, named, z = null) { // z: altura de quem procura; sem ela, qualquer nível serve
@@ -279,6 +293,7 @@ function draw(dt) {
   const texel = shade * 2 / 2048, ahead = foot || view === 2 ? 30 : 60; // passo fixo evita tremor da sombra
   const tx = Math.round((car.x + Math.cos(cam.a) * ahead) / texel) * texel, tz = Math.round(-(car.y + Math.sin(cam.a) * ahead) / texel) * texel;
   sun.target.position.set(tx, Math.round(Z), tz); sun.position.copy(sky.toward).multiplyScalar(350).add(sun.target.position);
+  if (fleet) { fleet.group.visible = traffic.on; if (traffic.on) fleet.draw(traffic.cars, camera, sky.lamps, renderer.domElement.height, last); }
   renderer.render(scene, camera);
 }
 
@@ -324,6 +339,7 @@ function frame(now) {
   if (running && !loading) {
     for (left += dt; left >= 1 / 120; left -= 1 / 120) step(1 / 120);
     lean(dt);
+    if (traffic.on) for (let t = dt; t > 1e-4; t -= .05) traffic.step(Math.min(.05, t), world.street.time.value);
     plateT += dt;
     if (plateT > .15) { updatePlate(plateT); plateT = 0; }
     $("kmh").textContent = Math.round(Math.abs(car.pace) * 3.6);
@@ -367,16 +383,18 @@ const ACT = {
   esc() { show(mode === "config" ? back : mode === "menu" || mode === "map" ? "drive" : "config"); },
   ride() { choose({ ride: ride === "car" ? "walk" : "car" }); if (running) alertMsg(onFoot() ? "A pé" : "De carro"); },
   sound() { sound.toggle(); labels(); },
+  traffic() { choose({ traffic: !choice.traffic }); if (running) alertMsg(choice.traffic ? "Trânsito ligado" : "Trânsito desligado"); },
 };
 function look(v) { view = v; cam.ready = false; labels(); }
 
 // Tudo o que se escolhe nas configurações fica guardado no navegador, menos a câmera.
-const choice = { ride: "car", model: "hatch", color: COLORS[0][1], person: "mulher", shirt: COLORS[5][1] };
+const choice = { ride: "car", model: "hatch", color: COLORS[0][1], person: "mulher", shirt: COLORS[5][1], traffic: false };
 try {
   const old = JSON.parse(localStorage.getItem("carro")) || {}, rgb = /^#[0-9a-f]{6}$/;
   if (old.ride === "walk") choice.ride = old.ride;
   if (Object.hasOwn(MODELS, old.model)) choice.model = old.model;
   if (Object.hasOwn(PERSONS, old.person)) choice.person = old.person;
+  choice.traffic = old.traffic === true;
   if (rgb.test(old.color)) choice.color = old.color;
   if (rgb.test(old.shirt)) choice.shirt = old.shirt;
 } catch { /* sem armazenamento: vale o padrão */ }
@@ -386,6 +404,8 @@ function choose(change) {
   if (person.id !== choice.person) person.dress(choice.person);
   model.color(choice.color); person.color(choice.shirt);
   if (!body || ride !== choice.ride) board(choice.ride);
+  if (choice.traffic && !fleet) fleet = new Fleet(scene, traffic.cap);
+  if (traffic.on !== choice.traffic) traffic.toggle(choice.traffic);
   labels();
   try { localStorage.setItem("carro", JSON.stringify(choice)); } catch { /* idem */ }
 }
@@ -404,7 +424,7 @@ function board(to) { // troca de transporte: a pessoa desce onde o carro está; 
 }
 const press = (box, key, value) => { let any = false; for (const b of $(box).querySelectorAll("button")) { const on = b.dataset[key] === String(value); any ||= on; b.setAttribute("aria-pressed", on); } return any; };
 function labels() { // deixa o painel de acordo com as escolhas
-  press("rides", "to", ride); press("models", "model", choice.model); press("persons", "person", choice.person); press("views", "view", view); press("sounds", "on", sound.on);
+  press("rides", "to", ride); press("models", "model", choice.model); press("persons", "person", choice.person); press("views", "view", view); press("sounds", "on", sound.on); press("traffics", "on", choice.traffic);
   for (const [box, value] of [["colors", choice.color], ["shirts", choice.shirt]]) { const preset = press(box, "color", value), own = $(box).querySelector("input"); own.value = value; own.parentElement.classList.toggle("on", !preset); }
   $("views").querySelector("[data-view='1']").textContent = onFoot() ? "Pelos olhos" : "Por dentro";
   frameView();
@@ -416,6 +436,7 @@ function fillConfig() {
   for (const [id, name] of Object.entries(PERSONS)) button("persons", "person", id, name, () => choose({ person: id }));
   ["De trás", "Por dentro", "Do alto", "De frente"].forEach((name, i) => button("views", "view", i, name, () => look(i)));
   for (const on of [true, false]) button("sounds", "on", on, on ? "Ligado" : "Desligado", () => { if (sound.on !== on) ACT.sound(); });
+  for (const on of [true, false]) button("traffics", "on", on, on ? "Ligado" : "Desligado", () => { if (choice.traffic !== on) choose({ traffic: on }); });
   for (const [box, key] of [["colors", "color"], ["shirts", "shirt"]]) {
     for (const [name, hex] of COLORS) { const b = button(box, "color", hex, "", () => choose({ [key]: hex })); b.title = name; b.setAttribute("aria-label", name); b.style.background = hex; }
     const own = document.createElement("label"), i = document.createElement("input");
@@ -423,7 +444,7 @@ function fillConfig() {
   }
 }
 const ALIAS = { KeyW: "ArrowUp", KeyS: "ArrowDown", KeyA: "ArrowLeft", KeyD: "ArrowRight", ShiftLeft: "Shift", ShiftRight: "Shift" };
-const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "esc", KeyV: "config", KeyE: "ride", KeyN: "sound", KeyG: "map" };
+const ONCE = { KeyC: "cam", KeyR: "reset", KeyM: "menu", Escape: "esc", KeyV: "config", KeyE: "ride", KeyN: "sound", KeyT: "traffic", KeyG: "map" };
 addEventListener("keydown", (e) => {
   if (!city || e.ctrlKey || e.metaKey || e.altKey) return;
   const act = ONCE[e.code];
@@ -455,6 +476,10 @@ async function start() {
   base.hoods = base.hoods.map(([name, p]) => { const ring = unpack(p); return { name, ring, box: new THREE.Box2().setFromPoints(ring) }; });
   await signFont();
   world = new World(base, relief, renderer, RADIUS);
+  traffic = new Traffic({
+    world, H, fleet: FLEET, cap: COARSE ? 26 : 60, net: () => gps?.net, hour: () => clock.hour,
+    player: () => ({ x: car.x, y: car.y, z: car.z, a: car.a, v: car.v, foot: onFoot(), len: onFoot() ? .5 : body.size.long * 2, wide: onFoot() ? .5 : 1.75 }),
+  });
   model = buildCar(renderer, sky, COARSE); person = buildPerson(); fillConfig(); choose({}); scene.add(world.group, buildLandmarks(base), model.root, person.root);
   city = base;
 
@@ -478,7 +503,7 @@ async function start() {
   go(PLACES[0]);
   $("status").textContent = "A cidade inteira, com as ruas, os sentidos e a altura dos prédios do mapa real. Escolha onde começar.";
   $("places").hidden = $("byhood").hidden = $("tocar").hidden = false;
-  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, person, car, keys, sound, city, world, gps, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: look, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
+  window.game = { sky, night, clock, setClock: (t) => { clock.set(t); dawn = 0; }, model, person, car, keys, sound, city, world, gps, traffic, place, renderer, scene, camera, step, lean, near: nearestRoad, kindOf, roadOf, heightOf, stops, H, setView: look, at: () => here, busy: () => !!busy, go: (i) => go(PLACES[i]) };
   requestAnimationFrame(frame);
 }
 

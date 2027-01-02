@@ -294,6 +294,25 @@ for i, j in ((-12, -2), (-3, -20), (-4, -20), (-8, 1), (2, -21), (-5, -2), (-18,
                 seen += 1
                 over += [[i * 500 + round(x), j * 500 + round(y)] for q in cells.get((x // 20, y // 20), ()) if within(x, y, q)]
 check("nenhum prédio em cima da rua", seen > 1000 and not over, (seen, over[:5]))
+
+# Placas de tools/sinais.py: existem de todos os tipos e nenhuma fica no asfalto.
+kinds, inside = collections.Counter(), []
+for f in sorted((OUT.parents[1] / "web/tiles").glob("*.json.gz")):
+    d, near = json.loads(gzip.decompress(f.read_bytes())), collections.defaultdict(list)
+    new = [v for v in d.get("posts", []) if v[0] > 12]
+    kinds.update(v[0] for v in new)
+    for r in d.get("roads", []) if new else []:
+        q = line(r[5])
+        for a, b in zip(q, q[1:]) if r[1] else []:
+            for c in itertools.product(*(range(int(min(v) // 20) - 1, int(max(v) // 20) + 2) for v in zip(a, b))):
+                near[c].append((a, b, r[2] / 20))
+    for _, x, y, *_ in new:
+        for (ax, ay), (bx, by), h in near[x // 200, y // 200]:
+            dx, dy = bx - ax, by - ay
+            t = max(0, min(1, ((x / 10 - ax) * dx + (y / 10 - ay) * dy) / (dx * dx + dy * dy or 1)))
+            if math.hypot(ax + dx * t - x / 10, ay + dy * t - y / 10) < h:
+                inside.append((f.name, x, y))
+check("placas de conversão, rotatória, mão única e escola", len(kinds) == 10 and sum(kinds.values()) > 9000 and not inside, (sum(kinds.values()), inside[:5]))
 p.js("game.place(-5859, -805, 0, true)"); settle()
 r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},q=g.near(-5859,-805,0,30,false);if(!q)return 'null';
  const a=Math.atan2(q.dy,q.dx),x=q.x-20*Math.cos(a),y=q.y-20*Math.sin(a);Object.assign(c,{x,y,z:g.H(x,y),vz:0,a,v:8,slide:0,steer:0});
@@ -492,6 +511,30 @@ tap("KeyV"); tap("KeyM"); wait(.6); check("o menu fica em silêncio", p.js(HEAR)
 tap("KeyM"); tap("KeyN"); wait(.3)
 check("N desliga o som", p.js("game.sound.ctx.state") == "suspended" and p.js("sounds.querySelector('[aria-pressed=true]').textContent") == "Desligado")
 load(p, sys.argv[1] + "?hora=12:00"); check("e ele continua desligado ao recarregar", p.js("game.sound.on") is False)
+p.js("localStorage.clear()")
+
+# Trânsito: a simulação é adiantada aqui em passos de .05 s, sem desenhar, e cada passo confere as regras.
+load(p, sys.argv[1] + "?hora=12:00"); pick(3); settle()
+check("o trânsito vem desligado", p.js("!game.traffic.on && !game.traffic.cars.length && traffics.querySelector('[aria-pressed=true]').textContent") == "Desligado")
+tap("KeyV"); p.js("document.querySelector('#traffics [data-on=true]').click()"); p.shot(OUT / "config-transito.png"); tap("KeyV")
+DRIVE = """(async(S)=>{const {light}=await import('./transito.js'),T=game.traffic,w=game.world,step=T.step.bind(T),hit=new Set(),o={cruzou:0,vermelho:0,pare:0,fora:0,proibida:0,contramao:0,v:0,n:0};T.step=()=>{};let t=w.street.time.value,ms=0;
+const spine=c=>[-1,-.5,0,.5,1].map(u=>{const l=(c.len-c.wide)/2*u;return [c.x+Math.cos(c.a)*l,c.y+Math.sin(c.a)*l]});
+for(let i=0;i<S*20;i++){t+=.05;const was=T.cars.map(c=>[c,c.path[c.i],c.s]),t0=performance.now();step(.05,t);ms+=performance.now()-t0;
+ for(const [c,q,s] of was){if(q.link||!T.cars.includes(c))continue;const now=c.path[c.i],same=!now.link&&now.w===q.w;for(const g of q.w.signals){const line=q.len-g.back,a=s+c.len/2;if(a<=line&&(same?c.s+c.len/2:1e9)>line&&light(g,t)===0)o.vermelho++}
+  if(!same){o.cruzou++;if(q.w.halt?.kind===0&&c.halted!==q)o.pare++;if(T.bans.has(q.w.k*262144+now.to.w.k))o.proibida++;const n=game.gps.net,k=now.to.w.k;if(k&1&&n.flag[k>>1]&1)o.contramao++}}
+ if(i%10)continue;const C=T.cars,P=C.map(spine);C.forEach((c,a)=>{o.v+=c.v;o.n++;let on=false;w.streets(c.x,c.y,12,s=>{const r=game.roadOf(s),dx=s.bx-s.ax,dy=s.by-s.ay,u=Math.max(0,Math.min(1,((c.x-s.ax)*dx+(c.y-s.ay)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(s.ax+dx*u-c.x,s.ay+dy*u-c.y)<r.w/2)on=true});if(!on)o.fora++;
+  for(let b=0;b<a;b++){const d=C[b];if(Math.abs(c.x-d.x)+Math.abs(c.y-d.y)<18&&Math.abs(c.z-d.z)<2&&Math.min(...P[a].flatMap(([x,y])=>P[b].map(([X,Y])=>Math.hypot(x-X,y-Y))))<(c.wide+d.wide)/2-.25)hit.add(c.id+'_'+d.id)}})}
+delete T.step;return JSON.stringify({...o,v:+(o.v/o.n*3.6).toFixed(1),batidas:hit.size,carros:T.cars.length,parados:T.cars.filter(c=>c.still>60).length,ms:+(ms/S/20).toFixed(2)})})(SEGS)"""
+r = json.loads(p.js(DRIVE.replace("SEGS", "60"))); p.shot(OUT / "transito.png")
+check("o trânsito enche as ruas e anda", r["carros"] > 30 and r["v"] > 8 and r["cruzou"] > 100 and r["parados"] < 6, r)
+check("ninguém bate nem sai do asfalto", r["batidas"] <= 1 and r["fora"] < r["n"] * .01, r)
+check("todos respeitam sinal, PARE, mão e conversão proibida", r["vermelho"] <= r["cruzou"] * .01 + 1 and not r["pare"] + r["proibida"] + r["contramao"], r)
+r = json.loads(p.js("""(()=>{const T=game.traffic,c=game.car,k=T.cars.filter(k=>!k.path[k.i].link&&k.len<6&&Math.hypot(k.x-c.x,k.y-c.y)<150&&!T.cars.some(o=>o!==k&&Math.hypot(o.x-k.x,o.y-k.y)<16))[0],s=T.step.bind(T);T.step=()=>{};let t=game.world.street.time.value;
+Object.assign(c,{x:k.x-Math.cos(k.a)*9,y:k.y-Math.sin(k.a)*9,a:k.a,z:k.z,v:18});let d=99;for(let i=0;i<60;i++){for(let j=0;j<6;j++)game.step(1/120);s(.05,t+=.05);d=Math.min(d,(k.x-c.x)*Math.cos(k.a)+(k.y-c.y)*Math.sin(k.a))}delete T.step;return JSON.stringify([d-k.len/2-2,c.hit,c.v])})()"""))
+check("o carro do jogador bate nos outros, sem atravessar", r[0] > -.6 and r[1] > 3 and abs(r[2]) < 15, r)
+p.js("game.setClock('20:00')"); wait(.5); p.shot(OUT / "transito-noite.png")
+tap("KeyT"); check("T desliga o trânsito", p.js("!game.traffic.on && !game.traffic.cars.length"))
+tap("KeyT"); load(p, sys.argv[1] + "?hora=12:00"); check("a escolha do trânsito fica guardada", p.js("game.traffic.on") is True)
 p.js("localStorage.clear()")
 
 p.size(844, 390, True, 2); load(p, sys.argv[1] + "?hora=12:00"); p.shot(OUT / "cel-menu.png"); pick(0); p.shot(OUT / "cel-paisagem.png")

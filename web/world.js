@@ -210,7 +210,7 @@ export class World {
   mount({ i, j, k, out }) {
     this.wait.delete(k);
     if (this.gap(i, j) > this.radius + 400) return; // o carro já foi embora
-    const g = new THREE.Group(), t = { i, j, ox: i * this.size, oy: j * this.size, group: g, solid: out.solid, road: out.road, roads: out.roads, street: [], plants: [] };
+    const g = new THREE.Group(), t = { i, j, ox: i * this.size, oy: j * this.size, group: g, solid: out.solid, road: out.road, roads: out.roads, rules: out.rules, street: [], plants: [] };
     g.position.set(t.ox, 0, -t.oy);
     if (out.ground) {
       const geo = ball(flat(out.ground), out.ground.ball);
