@@ -268,7 +268,7 @@ old = [b[0] for b in json.loads(gzip.open(OUT.parents[1] / "web/tiles/5_-9.json.
 check("o Centro de Eventos tem modelo próprio, sem os blocos genéricos", not old and 20 < r["top"] < 30 and 2575 < r["lo"][0] < 2593 and 2868 < r["hi"][0] < 2886, [old, r["lo"], r["hi"], r["top"]])
 check("o Centro de Eventos segura o carro dos dois lados", all(d > 1 for _, d in r["out"]) and all(x < 2602 for x, _ in r["out"][:2]) and all(x > 2858 for x, _ in r["out"][2:]), r["out"])
 
-# Os dez prédios de web/sites.js: o modelo está sobre o contorno do mapa, na altura esperada (do chão ao ponto mais alto), e
+# Os prédios de web/sites.js e as igrejas de web/churches.js: o modelo está sobre o contorno do mapa, na altura esperada (do chão ao ponto mais alto), e
 # os volumes genéricos saíram. Quem bate de frente em qualquer lado maior fica fora do contorno; já a rua que passa por
 # baixo do hall do aeroporto e da cobertura da rodoviária continua livre.
 base = json.loads(gzip.open(OUT.parents[1] / "web/base.json.gz").read())
@@ -320,7 +320,9 @@ r = json.loads(p.js("""(()=>{const g=game,c=g.car,s={...c},q=g.near(-5859,-805,0
 check("a rua antes tapada por um prédio está livre", r and r > 20, r)
 SITES = {  # nome: (altura mínima e máxima, contornos que seguram o carro, contorno com rua por baixo)
     "aeroporto": (28, 62, [2], 0), "pv": (20, 50, [0], None), "rodoviaria": (9, 20, [1], 0), "estacao": (9, 20, [0], None), "mercado": (18, 40, [0], None),
-    "abolicao": (9, 15, [0, 1, 3], None), "nautico": (18, 26, [0], None), "teatro": (16, 21, [0], None), "mis": (11, 16, [0, 1], None), "farol": (12, 15, [0], None)}
+    "abolicao": (9, 15, [0, 1, 3], None), "nautico": (18, 26, [0], None), "teatro": (16, 21, [0], None), "mis": (11, 16, [0, 1], None), "farol": (12, 15, [0], None),
+    "pequeno": (28, 36, [0], None), "cristorei": (34, 42, [0, 1], None), "carmo": (24, 31, [0], None), "bomjesus": (15, 20, [0], None),
+    "messejana": (20, 26, [0], None), "navegantes": (17, 22, [0], None), "coracao": (34, 42, [0], None), "saovicente": (18, 24, [0], None)}
 for name, (least, most, held, under) in SITES.items():
     rings = [line(part[0]) for part in base["sites"][name]] + ([line(base["sites"]["terminal"][2])] if name == "aeroporto" else [])  # o miolo do terminal
     xs, ys = zip(*itertools.chain(*rings))
@@ -346,7 +348,10 @@ for name, (least, most, held, under) in SITES.items():
     left = []
     for i, j in {(math.floor(x / 500), math.floor(y / 500)) for x, y in zip(xs, ys)}:
         tile = OUT.parents[1] / f"web/tiles/{i}_{j}.json.gz"
-        left += [b[0] for b in json.loads(gzip.open(tile).read())["bld"] if any(within(i * 500 + b[5][0] / 10 + .3, j * 500 + b[5][1] / 10 + .3, q) for q in rings)] if tile.exists() else []
+        for b in json.loads(gzip.open(tile).read())["bld"] if tile.exists() else []:
+            q = line(b[5])  # o meio dos cantos: um vizinho encostado tem só a beira no contorno
+            if any(within(i * 500 + sum(x for x, _ in q) / len(q), j * 500 + sum(y for _, y in q) / len(q), ring) for ring in rings):
+                left.append(b[0])
     check(f"{name}: modelo próprio no lugar, sem bloco genérico", r and not left and least < r["top"] < most and all(abs(a - b) < 60 for a, b in zip(r["box"], (min(xs), min(ys), max(xs), max(ys)))), r and [round(r["top"], 1), [round(a - b) for a, b in zip(r["box"], (min(xs), min(ys), max(xs), max(ys)))], left])
     check(f"{name}: segura o carro em volta", r and spots and not any(within(x, y, rings[i]) for x, y, _ in r["out"] for i in held) and max(d for *_, d in r["out"]) > 1, r and [[round(v, 1) for v in o] for o in r["out"]])
     if under is not None:

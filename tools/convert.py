@@ -144,14 +144,14 @@ NOMES = ["casa", "comercio", "predinho", "varanda", "janela", "vidro", "galpao",
          "pavilhao", "classico", "grade", "faixa", "brise", "armazem", "pedra", "ferro", "deco", "pele", "liso"]
 PONTAS = ["agulha", "domo", "duas_aguas", "cruz", "quatro_aguas"]
 
-# Marcos com modelo próprio em web/landmarks.js ou web/sites.js: o volume do OSM não é desenhado.
+# Marcos com modelo próprio em web/landmarks.js, web/sites.js ou web/churches.js: o volume do OSM não é desenhado.
 CATEDRAL = 1170435911
 # Arena Castelão: o estádio, a esplanada em volta (prédio e parte) e o gramado. No mapa, a parte da esplanada
 # cai dentro do estádio e herdaria a altura dele; os contornos vão para a base e o modelo sai deles.
 ARENA, ESPLANADA, ESPLANADA_PISO, GRAMADO = 7211708, 15339550, 15339549, 491374499
 # Centro de Eventos do Ceará: pavilhões oeste e leste, bloco do meio e ligação ao norte.
 EVENTOS, EVENTOS_PARTES = 15800219, (1168115616, 1168115880, 1168115951, 1168115788)
-# Prédios de web/sites.js: nome -> contornos que seguem para a base, na ordem em que o modelo os lê.
+# Prédios de web/sites.js e web/churches.js: nome -> contornos que seguem para a base, na ordem em que o modelo os lê.
 MODELOS = {
     "aeroporto": [1093286804, 1093286805],  # hall suspenso e torre; o terminal sai de AEROPORTO
     "pv": [8722925, 621505274],
@@ -163,7 +163,17 @@ MODELOS = {
     "teatro": [15829061],
     "mis": [1235309783, 15470154],
     "farol": [709260459],
+    "pequeno": [1170435781],
+    "cristorei": [246471856, 1170436277],
+    "carmo": [243212225],
+    "bomjesus": [383496875],
+    "messejana": [245549417],
+    "navegantes": [243227509],
+    "coracao": [1170435739],
+    "saovicente": [488349082],
 }
+# Igrejas que no mapa são partes de um conjunto maior: só elas saem, e o contorno delas segura o carro.
+PARTES = {1170435781, 246471856, 1170436277, 488349082}
 # Terminal do aeroporto, de oeste para leste: o lado da rua e o do pátio, sem as pontes de embarque. Tirado do contorno
 # 19955515. Ruas de serviço passam sob a beira do pátio: só o miolo, recuado, segura o carro.
 AEROPORTO = [
@@ -172,7 +182,8 @@ AEROPORTO = [
     [(-4072, -5694.6), (-4034.8, -5696), (-4020, -5698), (-4003, -5699.9), (-3984.9, -5705.3), (-3954.8, -5713.3), (-3920.3, -5722.6), (-3876.8, -5736.6), (-3846.5, -5752),
      (-3820.1, -5760.9), (-3767.9, -5795.3), (-3730.7, -5825.5), (-3715, -5837.4), (-3673.4, -5861.7), (-3647.5, -5871.6), (-3565.6, -5893.6)],
 ]
-TROCADOS = {19955515, 1093286804, 1093286805, 8722925, 621505274, 1093711036, 1144194658, 24395456, 1218913605, 1218913666, 15870504, 15829061, 1235309783, 15470154, 709260459}
+TROCADOS = {19955515, 1093286804, 1093286805, 8722925, 621505274, 1093711036, 1144194658, 24395456, 1218913605, 1218913666, 15870504, 15829061, 1235309783, 15470154, 709260459,
+            243212225, 383496875, 245549417, 243227509, 1170435739} | PARTES
 INTEIROS = {CATEDRAL, EVENTOS} | TROCADOS  # somem com todas as partes
 SEM_VOLUME = INTEIROS | {ARENA, ESPLANADA, ESPLANADA_PISO}
 # Sem volume, mas o contorno segura o carro. Ruas passam por baixo do hall do aeroporto e da cobertura da rodoviária.
@@ -1176,7 +1187,9 @@ def convert_shard(job):
     set_styles(outlines, roads, ctx["hoods"], stats)
     lines, arrows = markings(roads)
     signs, totems = place_signs(items, roads, edges, stats)
-    held = [miolo()] + [b["o"] for b in vols if b["id"] == SAGUAO]
+    held = [miolo()] + [b["o"] for b in vols if b["id"] == SAGUAO or b["id"] in PARTES]
+    near = lambda s, r: min(seg_dist((s[1] / 10, s[2] / 10), a, b) for a, b in zip(r, r[1:] + r[:1])) < 0.6
+    signs = [(t, s) for t, s in signs if not any(near(s, b["o"]) for b in vols if b["id"] in PARTES)]  # a parede mudou
     vols = [b for b in vols if b["id"] not in SEM_VOLUME and b.get("host") not in INTEIROS]
     lift_large(vols, stats)
     used = apply_photos(vols, ctx["photos"], stats)
