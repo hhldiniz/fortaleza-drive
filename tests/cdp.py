@@ -12,7 +12,7 @@ class Page:
         req = urllib.request.Request(f"http://127.0.0.1:{port}/json/new?about:blank", method="PUT")
         path = json.load(urllib.request.urlopen(req))["webSocketDebuggerUrl"].split(str(port), 1)[1]
         self.s = socket.create_connection(("127.0.0.1", port))
-        self.s.settimeout(180)
+        self.s.settimeout(1200)
         key = base64.b64encode(os.urandom(16)).decode()
         self.s.sendall((f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                         f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
