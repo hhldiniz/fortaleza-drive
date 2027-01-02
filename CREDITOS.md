@@ -2,7 +2,7 @@
 
 As cores e os tipos de fachada destes prédios foram conferidos, a olho, em fotos do Wikimedia Commons. As fotos não são distribuídas com o jogo.
 
-Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo Federal Brasileiro (9), Fronteira (6), Porto Neto (6), ME/Portal da Copa (5), Paul R. Burley (5), Ruan moreira (3), copagov (2), Amancio do Compromisso (2), Ruan Moreira Peixoto (2), Alexandro Dias (2), David Moraes de Andrade (2), Arthur Fonseca (2), Esquilo (2), W26 (2), Falcão Jr. (When a Brazilian website uses photos that wasn't made by their staff, they use the word "Divulgação") (1), PauloSilas90 (1), Lyssuel Calvet from São Luis, Brasil (1), Marinha do Brasil (1), Ivan Stesso (1), Demetrio Jereissati (1), handerson1755 (1), Gabriel de Carvalho (1), pt:Usuário:Mansueto77 (1), Thais S Monteiro (1), Grupo Aço Cearense (1), Brunofbrandao (1), Dominique Greusard (1), Fábio Lima/Portal da Copa/Março de 2013 (1), Jorge Colares (1), Tom Junior (1), Boris Karpuk (1), MACÍLIO GOMES (1), Patricialaraia (1), Mvdiogo (1), Tiago Stille (1), Pasparal (1), Joalpe (1).
+Autores: Joelkaula (159), GLandovsky (35), Porto Neto (11), Claudio Oliveira Lim… (9), Governo Federal Brasileiro (9), Fronteira (6), ME/Portal da Copa (5), Paul R. Burley (5), David Moraes de Andrade (3), Ruan moreira (3), copagov (2), Amancio do Compromisso (2), Davidandrade (2), Ruan Moreira Peixoto (2), Alexandro Dias (2), Arthur Fonseca (2), Esquilo (2), W26 (2), Falcão Jr. (When a Brazilian website uses photos that wasn't made by their staff, they use the word "Divulgação") (1), PauloSilas90 (1), Lyssuel Calvet from São Luis, Brasil (1), Marinha do Brasil (1), Ivan Stesso (1), Demetrio Jereissati (1), handerson1755 (1), Gabriel de Carvalho (1), pt:Usuário:Mansueto77 (1), Thais S Monteiro (1), Grupo Aço Cearense (1), Brunofbrandao (1), Dominique Greusard (1), Fábio Lima/Portal da Copa/Março de 2013 (1), Jorge Colares (1), Tom Junior (1), Boris Karpuk (1), Jangadeiro Online (1), MACÍLIO GOMES (1), Patricialaraia (1), Mvdiogo (1), Tiago Stille (1), EUDOXIO (1), Pasparal (1), Joalpe (1).
 
 | Prédio | Foto | Autor | Licença |
 |---|---|---|---|
@@ -103,12 +103,14 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Palácio da Abolição (modelo próprio) | [Complexo Palácio da Abolição CE 04.jpg](https://commons.wikimedia.org/wiki/File:Complexo_Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o_CE_04.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Conselho Central da Sociedade São Vicente de Paulo | [Conselho Central de Fortaleza da Sociedade São Vicente de Paulo.jpg](https://commons.wikimedia.org/wiki/File:Conselho_Central_de_Fortaleza_da_Sociedade_S%C3%A3o_Vicente_de_Paulo.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Antigo prédio da Contax | [Contax Site Nascente - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Contax_Site_Nascente_-_panoramio.jpg) | handerson1755 | CC BY-SA 3.0 |
+| Moinho Dias Branco, Moinho Dias Branco (silos) | [Dona Benta e Moinho Dias Branco.jpg](https://commons.wikimedia.org/wiki/File:Dona_Benta_e_Moinho_Dias_Branco.jpg) | Davidandrade | CC BY-SA 3.0 |
 | Edifício Alvorada | [Edifício Alvorada.jpg](https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Alvorada.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Edifício Antônio Gomes Guimarães | [Edifício Antonio Gomes Guimarães 01.jpg](https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Antonio_Gomes_Guimar%C3%A3es_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Edifício Senador César Cals | [Edifício Senador César Cals.JPG](https://commons.wikimedia.org/wiki/File:Edif%C3%ADcio_Senador_C%C3%A9sar_Cals.JPG) | Gabriel de Carvalho | CC BY-SA 4.0 |
 | Escola Jesus, Maria e José | [Escola Jesus, Maria e José - Fortaleza CE 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_Jesus,_Maria_e_Jos%C3%A9_-_Fortaleza_CE_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Escola de Artes e Ofícios Thomaz Pompeu Sobrinho | [Escola de Artes e Ofícios Thomaz Pompeu Sobrinho 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_de_Artes_e_Of%C3%ADcios_Thomaz_Pompeu_Sobrinho_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Escola de Gastronomia e Hotelaria do Ceará | [Escola de Gastronomia e Hotelaria do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Escola_de_Gastronomia_e_Hotelaria_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Escola de Saúde Pública do Ceará | [Escola de Saúde Pública do Ceará.jpg](https://commons.wikimedia.org/wiki/File:Escola_de_Sa%C3%BAde_P%C3%BAblica_do_Cear%C3%A1.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Estádio Presidente Vargas (modelo próprio) | [EstadioPesidenteVargas.JPG](https://commons.wikimedia.org/wiki/File:EstadioPesidenteVargas.JPG) | pt:Usuário:Mansueto77 | Public domain |
 | Estação João Felipe (modelo próprio) | [Estação Ferroviária João Felipe 02.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_Ferrovi%C3%A1ria_Jo%C3%A3o_Felipe_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Estação João Felipe (modelo próprio) | [Estação das Artes Belchior 01.jpg](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_das_Artes_Belchior_01.jpg) | Ruan Moreira Peixoto | CC BY-SA 4.0 |
@@ -119,6 +121,7 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Faculdade de Economia, Administração, Atuária e Contabilidade da UFC, Faculdade de Economia, Administração, Atuária e Contabilidade da UFC (anexo) | [Fachada FEAAC.jpg](https://commons.wikimedia.org/wiki/File:Fachada_FEAAC.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Geral Dr. Waldemar Alcântara, Hospital Geral Dr. Waldemar Alcântara (painel) | [Fachada do Hospital Geral Dr. Waldemar Alcântara (HGWA).jpg](https://commons.wikimedia.org/wiki/File:Fachada_do_Hospital_Geral_Dr._Waldemar_Alc%C3%A2ntara_%28HGWA%29.jpg) | Brunofbrandao | CC BY 4.0 |
 | Aeroporto Pinto Martins – terminal (modelo próprio) | [Fachada do Terminal do Aeroporto Internacional de Fortaleza - Pinto Martins.jpg](https://commons.wikimedia.org/wiki/File:Fachada_do_Terminal_do_Aeroporto_Internacional_de_Fortaleza_-_Pinto_Martins.jpg) | Alexandro Dias | CC BY-SA 4.0 |
+| Colégio Militar de Fortaleza | [Fachada principal do Colégio Militar de Fortaleza.jpg](https://commons.wikimedia.org/wiki/File:Fachada_principal_do_Col%C3%A9gio_Militar_de_Fortaleza.jpg) | David Moraes de Andrade | CC BY-SA 2.5 |
 | Farol do Mucuripe (modelo próprio) | [Farol antigo de Fortaleza.jpg](https://commons.wikimedia.org/wiki/File:Farol_antigo_de_Fortaleza.jpg) | David Moraes de Andrade | CC BY 3.0 |
 | Farol do Mucuripe (modelo próprio) | [Farol de Mucuripe.jpg](https://commons.wikimedia.org/wiki/File:Farol_de_Mucuripe.jpg) | Dominique Greusard | CC BY-SA 4.0 |
 | Arena Castelão (modelo próprio) | [Fortaleza Arena.jpg](https://commons.wikimedia.org/wiki/File:Fortaleza_Arena.jpg) | Fábio Lima/Portal da Copa/Março de 2013 | CC BY 3.0 br |
@@ -138,11 +141,14 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Ginásio Poliesportivo da Parangaba | [Ginásio Poliesportivo da Parangaba 01.jpg](https://commons.wikimedia.org/wiki/File:Gin%C3%A1sio_Poliesportivo_da_Parangaba_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Grande Loja Maçônica do Ceará | [Grande Loja Maçônica do Estado do Ceará.jpg](https://commons.wikimedia.org/wiki/File:Grande_Loja_Ma%C3%A7%C3%B4nica_do_Estado_do_Cear%C3%A1.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hemoce | [HEMOCE 01.jpg](https://commons.wikimedia.org/wiki/File:HEMOCE_01.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Hospital Haroldo Juaçaba | [HHJ-ICC 01.jpg](https://commons.wikimedia.org/wiki/File:HHJ-ICC_01.jpg) | Porto Neto | CC BY-SA 4.0 |
+| Hospital Haroldo Juaçaba (Anexo I) | [HHJ-ICC Anexo I.jpg](https://commons.wikimedia.org/wiki/File:HHJ-ICC_Anexo_I.jpg) | Porto Neto | CC BY-SA 4.0 |
+| Hospital Haroldo Juaçaba (Anexo II) | [HHJ-ICC Anexo II.jpg](https://commons.wikimedia.org/wiki/File:HHJ-ICC_Anexo_II.jpg) | Porto Neto | CC BY-SA 4.0 |
+| Hospital Haroldo Juaçaba (prédio antigo) | [HHJ-ICC Hospital Antigo.jpg](https://commons.wikimedia.org/wiki/File:HHJ-ICC_Hospital_Antigo.jpg) | Porto Neto | CC BY-SA 4.0 |
 | Hospital Central de Fortaleza | [Hospital Central de Fortaleza 05.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Central_de_Fortaleza_05.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Geral César Cals | [Hospital Cesar Cals 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Cesar_Cals_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Cura d'Ars | [Hospital Cura d'Ars 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Cura_d%27Ars_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Geral de Fortaleza | [Hospital Geral de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Geral_de_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Hospital Infantil Albert Sabin | [Hospital Infantil Albert Sabin.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Infantil_Albert_Sabin.jpg) | Jangadeiro Online | CC BY-SA 3.0 br |
 | Hospital Luís França | [Hospital Luis de França.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Luis_de_Fran%C3%A7a.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Nosso Lar | [Hospital Nosso Lar 04.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Nosso_Lar_04.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hospital Pronto Socorro de Acidentados | [Hospital Pronto Socorro de Acidentados 01.jpg](https://commons.wikimedia.org/wiki/File:Hospital_Pronto_Socorro_de_Acidentados_01.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -155,6 +161,7 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Ideal Clube | [Ideal Clube 05.jpg](https://commons.wikimedia.org/wiki/File:Ideal_Clube_05.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja Matriz de São José, Vila Peri, Igreja Matriz de São José, Vila Peri (torre) | [Igreja Matriz de São José - Vila Peri 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_Matriz_de_S%C3%A3o_Jos%C3%A9_-_Vila_Peri_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Capelania Militar Nossa Senhora das Graças | [Igreja Nossa Senhora das Graças - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Igreja_Nossa_Senhora_das_Gra%C3%A7as_-_panoramio.jpg) | Claudio Oliveira Lim… | CC BY-SA 3.0 |
+| Igreja Presbiteriana da Aldeota | [Igreja Presbiteriana da Aldeota - Fortaleza.JPG](https://commons.wikimedia.org/wiki/File:Igreja_Presbiteriana_da_Aldeota_-_Fortaleza.JPG) | Porto Neto | CC BY-SA 4.0 |
 | Igreja de Cristo Rei (conjunto) | [Igreja de Cristo Rei 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Cristo_Rei_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de Cristo Rei, Igreja de Cristo Rei (torre) | [Igreja de Cristo Rei 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Cristo_Rei_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de Nossa Senhora da Conceição, Messejana, Igreja de Nossa Senhora da Conceição, Messejana (nave), Igreja de Nossa Senhora da Conceição, Messejana (torre) | [Igreja de Nossa Senhora da Conceição (Messejana) 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_da_Concei%C3%A7%C3%A3o_%28Messejana%29_01.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -163,6 +170,7 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Igreja do Patrocínio, Igreja do Patrocínio (torre) | [Igreja de Nossa Senhora do Patrocínio 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_do_Patroc%C3%ADnio_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Prédio de brises na Praça José de Alencar | [Igreja de Nossa Senhora do Patrocínio 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Nossa_Senhora_do_Patroc%C3%ADnio_02.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de Santa Luzia, Igreja de Santa Luzia (torre) | [Igreja de Santa Luzia - Meireles.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_Santa_Luzia_-_Meireles.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Santuário de São Benedito | [Igreja de São Benedito em Fortaleza.JPG](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Benedito_em_Fortaleza.JPG) | Porto Neto | CC BY-SA 4.0 |
 | Igreja de São Gerardo, Igreja de São Gerardo (torre) | [Igreja de São Gerardo - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Gerardo_-_panoramio.jpg) | Claudio Oliveira Lim… | CC BY-SA 3.0 |
 | Igreja de São Pedro Apóstolo | [Igreja de São Pedro Apóstolo 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_Ap%C3%B3stolo_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja de São Pedro Apóstolo (torre) | [Igreja de São Pedro Apóstolo 02.jpg](https://commons.wikimedia.org/wiki/File:Igreja_de_S%C3%A3o_Pedro_Ap%C3%B3stolo_02.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -174,10 +182,11 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Igreja do Rosário (torre) | [Igreja do Rosário de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Ros%C3%A1rio_de_Fortaleza_01.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Santuário Sagrado Coração de Jesus, Santuário Sagrado Coração de Jesus (alpendre), Santuário Sagrado Coração de Jesus (torre) | [Igreja do Sagrado Coração de Jesus (Fortaleza).jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Sagrado_Cora%C3%A7%C3%A3o_de_Jesus_%28Fortaleza%29.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Igreja do Senhor Bom Jesus dos Aflitos, Igreja do Senhor Bom Jesus dos Aflitos (nave) | [Igreja do Senhor Bom Jesus dos Aflitos (Fortaleza) 01.jpg](https://commons.wikimedia.org/wiki/File:Igreja_do_Senhor_Bom_Jesus_dos_Aflitos_%28Fortaleza%29_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Igreja de Nossa Senhora dos Remédios | [Igreja dos Remédios em Fortaleza.JPG](https://commons.wikimedia.org/wiki/File:Igreja_dos_Rem%C3%A9dios_em_Fortaleza.JPG) | Porto Neto | CC BY-SA 4.0 |
 | Igreja Matriz da Santíssima Trindade, Igreja Matriz da Santíssima Trindade (nave), Igreja Matriz da Santíssima Trindade (torre) | [Igreja-Matriz Paróquia Santíssima Trindade - Bairro José Walter - Fortaleza - CE - panoramio (1).jpg](https://commons.wikimedia.org/wiki/File:Igreja-Matriz_Par%C3%B3quia_Sant%C3%ADssima_Trindade_-_Bairro_Jos%C3%A9_Walter_-_Fortaleza_-_CE_-_panoramio_%281%29.jpg) | MACÍLIO GOMES | CC BY 3.0 |
 | Rua Barão do Rio Branco com Senador Alencar | [Imóvel Rua Barão do Rio Branco com Senador Alencar 02.jpg](https://commons.wikimedia.org/wiki/File:Im%C3%B3vel_Rua_Bar%C3%A3o_do_Rio_Branco_com_Senador_Alencar_02.jpg) | Joelkaula | CC BY-SA 4.0 |
-| Instituto Doutor José Frota | [Instituto Doutor José Frota - IJF 01.jpg](https://commons.wikimedia.org/wiki/File:Instituto_Doutor_Jos%C3%A9_Frota_-_IJF_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Instituto do Ceará | [Instituto do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Instituto_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| J. Macêdo (Dona Benta) | [J Macedo-sede.jpg](https://commons.wikimedia.org/wiki/File:J_Macedo-sede.jpg) | Davidandrade | CC BY-SA 3.0 |
 | Theatro José de Alencar (modelo próprio) | [José de Alencar Theatre (2).jpg](https://commons.wikimedia.org/wiki/File:Jos%C3%A9_de_Alencar_Theatre_%282%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
 | Liceu do Ceará | [Liceu do Ceará 01.jpg](https://commons.wikimedia.org/wiki/File:Liceu_do_Cear%C3%A1_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Loja Maçônica Fortaleza, Loja Maçônica Fortaleza (torre) | [Loja Maçônica - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Loja_Ma%C3%A7%C3%B4nica_-_panoramio.jpg) | Claudio Oliveira Lim… | CC BY-SA 3.0 |
@@ -210,6 +219,7 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Palácio da Abolição (modelo próprio) | [Palácio da Abolição.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Aboli%C3%A7%C3%A3o.jpg) | Tiago Stille | CC BY 2.5 |
 | Palácio da Fazenda | [Palácio da Fazenda 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Fazenda_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Palácio da Luz | [Palácio da Luz 01.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Luz_01.jpg) | GLandovsky | CC BY-SA 4.0 |
+| Palácio da Polícia Civil | [Palácio da Polícia Civil - Ceará.jpg](https://commons.wikimedia.org/wiki/File:Pal%C3%A1cio_da_Pol%C3%ADcia_Civil_-_Cear%C3%A1.jpg) | EUDOXIO | CC BY-SA 3.0 |
 | Paróquia Santo Antônio de Pádua, Maraponga, Paróquia Santo Antônio de Pádua (vela), Paróquia Santo Antônio de Pádua (vela norte) | [Paróquia Santo Antônio de Pádua na Maraponga.jpg](https://commons.wikimedia.org/wiki/File:Par%C3%B3quia_Santo_Ant%C3%B4nio_de_P%C3%A1dua_na_Maraponga.jpg) | Porto Neto | CC BY-SA 4.0 |
 | Torre azul e tijolo da Beira-Mar, Hotel Luzeiros, Torre escura da Beira-Mar, Prédio creme da Beira-Mar, Landscape Beira Mar, Torre marrom-acinzentada | [Praia do Meireles 04.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles_04.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Hotel Oásis Atlântico, Praiano Hotel, Torre branca de topo curvo, Torre bege atrás do Praiano, Prédio cinza de varandas laranja | [Praia do Meireles 06.jpg](https://commons.wikimedia.org/wiki/File:Praia_do_Meireles_06.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -222,6 +232,7 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Estádio Presidente Vargas (modelo próprio) | [Presidente Vargas Stadium (3).jpg](https://commons.wikimedia.org/wiki/File:Presidente_Vargas_Stadium_%283%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
 | Estádio Presidente Vargas (modelo próprio) | [Presidente Vargas Stadium (4).jpg](https://commons.wikimedia.org/wiki/File:Presidente_Vargas_Stadium_%284%29.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
 | Estádio Presidente Vargas (modelo próprio) | [Presidente Vargas Stadium.jpg](https://commons.wikimedia.org/wiki/File:Presidente_Vargas_Stadium.jpg) | Governo Federal Brasileiro | CC BY-SA 3.0 |
+| R. Chagas | [R Chagas.jpg](https://commons.wikimedia.org/wiki/File:R_Chagas.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Radioterapia da Santa Casa | [Radioterapia Santa Casa 01.jpg](https://commons.wikimedia.org/wiki/File:Radioterapia_Santa_Casa_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Rede Cuca Mondubim, Rede Cuca Mondubim (ala sul), Rede Cuca Mondubim (empena amarela) | [Rede CUCA Mondubim.jpg](https://commons.wikimedia.org/wiki/File:Rede_CUCA_Mondubim.jpg) | Ruan Moreira Peixoto | CC BY-SA 4.0 |
 | Reitoria da UFC | [Reitoria da UFC 15.jpg](https://commons.wikimedia.org/wiki/File:Reitoria_da_UFC_15.jpg) | Joelkaula | CC BY-SA 4.0 |
@@ -260,6 +271,10 @@ Autores: Joelkaula (154), GLandovsky (35), Claudio Oliveira Lim… (9), Governo 
 | Shopping Lisbonense | [Shopping Lisbonense.jpg](https://commons.wikimedia.org/wiki/File:Shopping_Lisbonense.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Shopping Parangaba | [Shopping Parangaba 01.jpg](https://commons.wikimedia.org/wiki/File:Shopping_Parangaba_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Via Sul Shopping | [Shopping Via Sul 01.jpg](https://commons.wikimedia.org/wiki/File:Shopping_Via_Sul_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torres gêmeas brancas de varandas azuis, Centro, Par de torres brancas ao lado do Banco Central, Torre rosa perto da Av. Heráclito Graça, Edifício Palácio Coronado, Prédio branco perto do Banco Central, Torre creme, Joaquim Távora | [Skyline de Fortaleza 01.jpg](https://commons.wikimedia.org/wiki/File:Skyline_de_Fortaleza_01.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Torre branca e marrom, Centro, Torre branca de faixa laranja, Centro, Prédio creme e azul, Centro, Torre creme de varandas, Centro, Prédio branco, Centro, Torre amarela clara, Centro, Prédio bege, Centro, Prédio claro, Centro, Prédio cor de tijolo, Centro | [Skyline de Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Skyline_de_Fortaleza_02.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Instituto Doutor José Frota, Torre branca de janelas pequenas, Centro, Edifício Butano | [Skyline de Fortaleza 03.jpg](https://commons.wikimedia.org/wiki/File:Skyline_de_Fortaleza_03.jpg) | Joelkaula | CC BY-SA 4.0 |
+| Prédio de varandas marrons ao lado do Alvorada, Prédio de empena dourada, Centro | [Skyline de Fortaleza 04.jpg](https://commons.wikimedia.org/wiki/File:Skyline_de_Fortaleza_04.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Sobrado Dr. José Lourenço | [Sobrado Dr. José Lourenço - Fortaleza 02.jpg](https://commons.wikimedia.org/wiki/File:Sobrado_Dr._Jos%C3%A9_Louren%C3%A7o_-_Fortaleza_02.jpg) | GLandovsky | CC BY-SA 4.0 |
 | Sobrado do Pastor | [Sobrado do Pastor 01.jpg](https://commons.wikimedia.org/wiki/File:Sobrado_do_Pastor_01.jpg) | Joelkaula | CC BY-SA 4.0 |
 | Solar Carvalho Mota | [Solar Carvalho Mota 02.jpg](https://commons.wikimedia.org/wiki/File:Solar_Carvalho_Mota_02.jpg) | Joelkaula | CC BY-SA 4.0 |
