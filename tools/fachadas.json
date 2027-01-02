@@ -414,7 +414,7 @@
 "1169928843": {"nome": "Prédio de varandas marrons ao lado do Alvorada", "cor": "#b8764f", "estilo": "faixa", "foto": "Skyline de Fortaleza 04.jpg"},
 "1170435591": {"nome": "Prédio de empena dourada, Centro", "cor": "#d6c7a2", "estilo": "grade", "foto": "Skyline de Fortaleza 04.jpg"},
 "15829079": {"nome": "Palácio da Polícia Civil", "cor": "#dfe0e2", "estilo": "deco", "foto": "Palácio da Polícia Civil - Ceará.jpg"},
-"15826000": {"nome": "Torre branca de janelas pequenas, Centro", "cor": "#e4e6ea", "estilo": "janela", "foto": "Skyline de Fortaleza 03.jpg"},
+"15826000": {"nome": "Banco do Brasil da Avenida Duque de Caxias", "cor": "#ebe9e0", "terreo": "#d9dee8", "estilo": "janela", "foto": "Banco do Brasil.jpg"},
 "15826042": {"nome": "Edifício Butano", "cor": "#aaa68c", "estilo": "faixa", "foto": "Skyline de Fortaleza 03.jpg"},
 "15708897": {"nome": "Hospital Haroldo Juaçaba (prédio antigo)", "cor": "#c9b384", "estilo": "janela", "foto": "HHJ-ICC Hospital Antigo.jpg"},
 "15708889": {"nome": "Hospital Haroldo Juaçaba (Anexo I)", "cor": "#d2cabb", "terreo": "#4b4a78", "estilo": "faixa", "foto": "HHJ-ICC Anexo I.jpg"},
@@ -803,7 +803,13 @@
 "1170435286": {"nome": "Edifício Savannah", "cor": "#c9c6be", "estilo": "grade", "foto": "Antigo Abrigo Central - panoramio.jpg"},
 "731769459": {"nome": "Edifício Sul América", "cor": "#cbbda2", "estilo": "janela", "foto": "Antigo Abrigo Central - panoramio.jpg"},
 "1170435444": {"nome": "Edifício Sul América", "cor": "#cbbda2", "estilo": "janela", "foto": "Antigo Abrigo Central - panoramio.jpg"},
-"731750728": {"nome": "Oi Telecomunicações (Fuscão Preto)", "cor": "#b9893f", "estilo": "janela", "foto": "Skyline de Fortaleza 04.jpg"}
+"731750728": {"nome": "Oi Telecomunicações (Fuscão Preto)", "cor": "#b9893f", "estilo": "janela", "foto": "Skyline de Fortaleza 04.jpg"},
+"759190138": {"nome": "Torre bege de janelas altas, Meireles", "cor": "#cfc5b5", "estilo": "janela", "foto": "JADEQUEIROZ PRAIA DO MEIRELES FORTALEZA CE (40209529135).jpg"},
+"1144524697": {"nome": "Prédio bege, Meireles", "cor": "#d9cfba", "estilo": "janela", "foto": "JADEQUEIROZ PRAIA DO MEIRELES FORTALEZA CE (40209529135).jpg"},
+"1144524411": {"nome": "Prédio cinza-malva de varandas, Meireles", "cor": "#857d83", "estilo": "varanda", "foto": "JADEQUEIROZ PRAIA DO MEIRELES FORTALEZA CE (40209529135).jpg"},
+"1144523630": {"nome": "Prédio branco e chumbo, Meireles", "cor": "#cbc7cd", "estilo": "faixa", "foto": "JADEQUEIROZ PRAIA DO MEIRELES FORTALEZA CE (40209529135).jpg"},
+"14763259": {"nome": "Colégio Juvenal de Carvalho", "cor": "#b9ad92", "estilo": "sobrado", "andares": 2, "foto": "COLÉGIO JUVENAL de CARVALHO - panoramio.jpg"},
+"731739084": {"nome": "Anexo do Fórum Autran Nunes", "cor": "#f1f1f0", "terreo": "#b9473c", "estilo": "comercio", "foto": "Fórum Autran Nunes 02.jpg"}
 },
 "torres": [
 {"nome": "Igreja do Carmo (torre)", "em": [-3.732214, -38.52969], "lado": [5, 5], "giro": 71.4, "altura": 20, "andares": 4, "estilo": "igreja", "cor": "#f3f3f1", "ponta": ["domo", 4.5, "#e9e9e6"], "foto": "Igreja do Carmo (Fortaleza) 01.jpg"},
