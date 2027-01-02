@@ -6,6 +6,7 @@ import { unpack } from "./util.js";
 import { H } from "./relief.js";
 import { box, ridgeX, ridgeZ, spire, solid, canvas, plate, textured, join, noise, tubes, pitch } from "./pieces.js";
 import { buildSites } from "./sites.js";
+import { buildChurches } from "./churches.js";
 
 const STONE = "#c4beb0", LIGHT = "#ddd6c5", DARK = "#6b665c", HOLE = "#2d2c2b";
 
@@ -435,6 +436,6 @@ function eventos(city) {
 }
 
 export function buildLandmarks(city) {
-  const g = new THREE.Group(); g.add(cathedral(), dragao(city), pier(), medelim(), castelao(city), eventos(city), buildSites(city));
+  const g = new THREE.Group(); g.add(cathedral(), dragao(city), pier(), medelim(), castelao(city), eventos(city), buildSites(city), buildChurches());
   return g;
 }

@@ -1,4 +1,4 @@
-// Peças comuns aos modelos feitos à mão (web/landmarks.js e web/sites.js): sólidos, texturas desenhadas e tubos.
+// Peças comuns aos modelos feitos à mão (web/landmarks.js, web/sites.js e web/churches.js): sólidos, texturas desenhadas e tubos.
 import * as THREE from "./vendor/three.module.min.js";
 import { lit } from "./lamps.js";
 import { merge } from "./util.js";

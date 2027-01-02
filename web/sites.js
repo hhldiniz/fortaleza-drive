@@ -6,11 +6,11 @@ import { unpack } from "./util.js";
 import { H } from "./relief.js";
 import { box, solid, canvas, plate, textured, join, noise, tubes, pitch } from "./pieces.js";
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t;
-const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+export const V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t;
+export const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 // Superfície entre fileiras de pontos, de baixo para cima. Textura em metros: wide na horizontal, tall na vertical.
-function grid(rows, wide = 1, tall = 1) {
+export function grid(rows, wide = 1, tall = 1) {
   const n = rows[0].length, last = rows[rows.length - 1], pos = [], uv = [], idx = [], across = new Array(n).fill(0);
   rows.forEach((row, r) => {
     let run = 0;
@@ -26,13 +26,13 @@ function grid(rows, wide = 1, tall = 1) {
   return geo;
 }
 // Paredes de um contorno {x, y} entre duas alturas; lid fecha por cima (ou por baixo).
-const walls = (ring, y0, y1, wide = 1, tall = y1 - y0) => join(ring.map((p, i) => { const q = ring[(i + 1) % ring.length]; return grid([[V(p.x, y0, -p.y), V(q.x, y0, -q.y)], [V(p.x, y1, -p.y), V(q.x, y1, -q.y)]], wide, tall); }));
-const lid = (ring, y, holes = []) => { const s = new THREE.Shape(ring.map((p) => new THREE.Vector2(p.x, p.y))); s.holes = holes.map((h) => new THREE.Path(h.map((p) => new THREE.Vector2(p.x, p.y)))); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0); };
-const post = (x, z, r, y0, y1, n = 12, r1 = r) => new THREE.CylinderGeometry(r1, r, y1 - y0, n).translate(x, (y0 + y1) / 2, z);
-const face = (pts) => { const geo = new THREE.BufferGeometry().setFromPoints(pts.slice(2).flatMap((p, i) => [pts[0], pts[i + 1], p])); geo.computeVertexNormals(); return geo; }; // polígono convexo
+export const walls = (ring, y0, y1, wide = 1, tall = y1 - y0) => join(ring.map((p, i) => { const q = ring[(i + 1) % ring.length]; return grid([[V(p.x, y0, -p.y), V(q.x, y0, -q.y)], [V(p.x, y1, -p.y), V(q.x, y1, -q.y)]], wide, tall); }));
+export const lid = (ring, y, holes = []) => { const s = new THREE.Shape(ring.map((p) => new THREE.Vector2(p.x, p.y))); s.holes = holes.map((h) => new THREE.Path(h.map((p) => new THREE.Vector2(p.x, p.y)))); return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, y, 0); };
+export const post = (x, z, r, y0, y1, n = 12, r1 = r) => new THREE.CylinderGeometry(r1, r, y1 - y0, n).translate(x, (y0 + y1) / 2, z);
+export const face = (pts) => { const geo = new THREE.BufferGeometry().setFromPoints(pts.slice(2).flatMap((p, i) => [pts[0], pts[i + 1], p])); geo.computeVertexNormals(); return geo; }; // polígono convexo
 
 // Grupo no ponto c (metros do mapa), girado para que x siga a direção turn. P junta os sólidos lisos; skin, os texturados.
-function site(name, c, turn = 0, base = 0) {
+export function site(name, c, turn = 0, base = 0) {
   const g = new THREE.Group(), P = [], maps = new Map(), rods = new Map(), cos = Math.cos(turn), sin = Math.sin(turn);
   g.name = name; g.position.set(c[0], base, -c[1]); g.rotation.y = turn;
   const local = (p) => ({ x: (p.x - c[0]) * cos + (p.y - c[1]) * sin, y: (p.y - c[1]) * cos - (p.x - c[0]) * sin });
@@ -51,7 +51,7 @@ function site(name, c, turn = 0, base = 0) {
 }
 
 // Texturas repetidas.
-const fill = (k, col, x, y, w, h) => { k.fillStyle = col; k.fillRect(x, y, w, h); };
+export const fill = (k, col, x, y, w, h) => { k.fillStyle = col; k.fillRect(x, y, w, h); };
 const panes = (nx, ny, top, low, frame, line = 2) => canvas(256, 256, (k, w, h) => { // vidro com caixilhos; cada placa reflete de um jeito
   for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { fill(k, y < ny / 2 ? top : low, x * w / nx, y * h / ny, w / nx + 1, h / ny + 1); fill(k, `rgba(255,255,255,${noise(x, y, 11) * .13})`, x * w / nx, y * h / ny, w / nx, h / ny); }
   for (let x = 0; x < nx; x++) fill(k, frame, x * w / nx, 0, line, h);
@@ -61,7 +61,7 @@ const ribs = (col, dark, n = 16) => canvas(128, 128, (k, w, h) => { fill(k, col,
 const text = (k, s, x, y, px, col, weight = 700) => { k.font = `${weight} ${px}px Overpass, system-ui, sans-serif`; k.fillStyle = col; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(s, x, y); };
 
 // Peças de prédio antigo.
-const clay = () => canvas(128, 128, (k, w, h) => { fill(k, "#bd6a48", 0, 0, w, h); for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) fill(k, `rgba(${noise(x, y, 41) > .5 ? "226,148,110" : "88,36,22"},${noise(x, y, 42) * .22})`, x * w / 8, y * h / 8, w / 8, h / 8); for (let x = 0; x < 8; x++) fill(k, "rgba(74,28,16,.5)", x * w / 8, 0, 4, h); for (let y = 0; y < 8; y++) fill(k, "rgba(74,28,16,.25)", 0, y * h / 8, w, 2); });
+export const clay = () => canvas(128, 128, (k, w, h) => { fill(k, "#bd6a48", 0, 0, w, h); for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) fill(k, `rgba(${noise(x, y, 41) > .5 ? "226,148,110" : "88,36,22"},${noise(x, y, 42) * .22})`, x * w / 8, y * h / 8, w / 8, h / 8); for (let x = 0; x < 8; x++) fill(k, "rgba(74,28,16,.5)", x * w / 8, 0, 4, h); for (let y = 0; y < 8; y++) fill(k, "rgba(74,28,16,.25)", 0, y * h / 8, w, 2); });
 // Um vão de fachada por repetição: parede, rodapé, pilastra e uma abertura (em frações da largura e da altura, de baixo para cima).
 const bay = ({ wall, trim, low = 0, high = .7, wide = .4, arch = true, pane = "#3c4a50", bars = trim, pillar = 0, base = .1, top = .06, more }) => canvas(256, 512, (k, w, h) => {
   const Y = (v) => h * (1 - v), x = w * (.5 - wide / 2), d = w * wide, r = arch ? d / 2 : 0, hole = (o) => { k.beginPath(); k.moveTo(x - o, Y(low) + (low ? o : 0)); k.lineTo(x - o, Y(high) + r); if (arch) k.arc(w / 2, Y(high) + r, r + o, Math.PI, 0); else { k.lineTo(x - o, Y(high) - o); k.lineTo(x + d + o, Y(high) - o); } k.lineTo(x + d + o, Y(low) + (low ? o : 0)); k.fill(); };
@@ -73,22 +73,22 @@ const bay = ({ wall, trim, low = 0, high = .7, wide = .4, arch = true, pane = "#
   }
   more?.(k, w, h);
 });
-const grow = (ring, d) => { // contorno afastado d metros para fora
+export const grow = (ring, d) => { // contorno afastado d metros para fora
   const n = ring.length, turn = ring.reduce((s, p, i) => { const q = ring[(i + 1) % n]; return s + p.x * q.y - q.x * p.y; }, 0) < 0 ? -1 : 1, norm = (a, b) => { const l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: (b.y - a.y) / l * turn, y: (a.x - b.x) / l * turn }; };
   return ring.map((p, i) => { const a = norm(ring[(i + n - 1) % n], p), b = norm(p, ring[(i + 1) % n]), k = d / Math.max(.35, 1 + a.x * b.x + a.y * b.y); return { x: p.x + (a.x + b.x) * k, y: p.y + (a.y + b.y) * k }; });
 };
-const rect = (x0, x1, z0, z1) => [{ x: x0, y: -z1 }, { x: x1, y: -z1 }, { x: x1, y: -z0 }, { x: x0, y: -z0 }];
-const slab = (ring, y0, y1, d, col) => { const r = d ? grow(ring, d) : ring; return [[walls(r, y0, y1), col], [lid(r, y1), col], [lid(r, y0), col]]; }; // laje, cornija ou degrau
+export const rect = (x0, x1, z0, z1) => [{ x: x0, y: -z1 }, { x: x1, y: -z1 }, { x: x1, y: -z0 }, { x: x0, y: -z0 }];
+export const slab = (ring, y0, y1, d, col) => { const r = d ? grow(ring, d) : ring; return [[walls(r, y0, y1), col], [lid(r, y1), col], [lid(r, y0), col]]; }; // laje, cornija ou degrau
 const front = (pts, y0, y1, size) => join(pts.slice(1).map((q, i) => { const p = pts[i], d = Math.hypot(q.x - p.x, q.y - p.y); return grid([[V(p.x, y0, -p.y), V(q.x, y0, -q.y)], [V(p.x, y1, -p.y), V(q.x, y1, -q.y)]], d / Math.max(1, Math.round(d / size)), 0); })); // parede com vãos inteiros
 const around = (ring) => [...ring, ring[0]];
-function gable(x0, x1, z0, z1, y0, y1, along = true, hip = 0) { // telhado de duas águas (ou quatro, com hip metros de recuo nas pontas)
+export function gable(x0, x1, z0, z1, y0, y1, along = true, hip = 0) { // telhado de duas águas (ou quatro, com hip metros de recuo nas pontas)
   const m = along ? (z0 + z1) / 2 : (x0 + x1) / 2, a = along ? V(x0 + hip, y1, m) : V(m, y1, z0 + hip), b = along ? V(x1 - hip, y1, m) : V(m, y1, z1 - hip), q = [V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1), V(x0, y0, z1)];
   const [s, t, e, f] = along ? [[q[0], q[1]], [q[3], q[2]], [q[0], q[3]], [q[1], q[2]]] : [[q[0], q[3]], [q[1], q[2]], [q[0], q[1]], [q[3], q[2]]];
   return { roof: [grid([s, [a, b]], 2.4, 2.4), grid([t, [a, b]], 2.4, 2.4), ...hip ? [grid([e, [a, a]], 2.4, 2.4), grid([f, [b, b]], 2.4, 2.4)] : []], ends: hip ? [] : [face([...e, a]), face([...f, b])] };
 }
-const urn = (x, z, y, s = 1) => [post(x, z, .16 * s, y, y + .5 * s, 8), new THREE.SphereGeometry(.3 * s, 8, 6).translate(x, y + .75 * s, z), new THREE.ConeGeometry(.12 * s, .45 * s, 6).translate(x, y + 1.2 * s, z)];
+export const urn = (x, z, y, s = 1) => [post(x, z, .16 * s, y, y + .5 * s, 8), new THREE.SphereGeometry(.3 * s, 8, 6).translate(x, y + .75 * s, z), new THREE.ConeGeometry(.12 * s, .45 * s, 6).translate(x, y + 1.2 * s, z)];
 const column = (x, z, r, y0, y1) => [post(x, z, r, y0, y1, 14, r * .86), box(x - r * 1.35, x + r * 1.35, y0 - .05, y0 + r * .8, z - r * 1.35, z + r * 1.35), box(x - r * 1.3, x + r * 1.3, y1 - r * .7, y1, z - r * 1.3, z + r * 1.3)];
-const paint = (list, col) => list.map((geo) => [geo, col]);
+export const paint = (list, col) => list.map((geo) => [geo, col]);
 
 // Aeroporto Pinto Martins: o terminal de 1998 (abóbada central, alas abobadadas, hall suspenso e torre) e a ampliação
 // envidraçada a leste. Alturas absolutas: a rua fica uns 5 m acima do pátio.

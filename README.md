@@ -104,8 +104,8 @@ Precisa de Python 3, curl, osmium e GDAL. Outra cidade: mude o recorte em `fetch
   fachada e arquibancada foram estimados em fotos. A esplanada é só cenário: o carro não sobe nela.
 - O Centro de Eventos do Ceará também parte dos contornos do mapa, com alturas, dobras da fachada e cores estimadas em fotos. Elas só
   mostram o lado oeste: o leste é cópia dele, porque o contorno é igual a si mesmo virado meia-volta.
-- Outros dez prédios têm modelo próprio em `web/sites.js`; o que é medido e o que é estimado está em
-  [Hand-modelled buildings](#hand-modelled-buildings) (em inglês).
+- Outros dez prédios têm modelo próprio em `web/sites.js`, e oito igrejas em `web/churches.js`; o que é medido e o que é
+  estimado está em [Hand-modelled buildings](#hand-modelled-buildings) (em inglês).
 - A casa da Rua Medelim, 3185, também tem modelo próprio, feito de uma foto noturna: a cor é aproximada, e o que a foto não mostra
   ficou liso. O lugar foi deduzido dos números vizinhos. O calçamento vale para o trecho da rua em frente, que o mapa não informa.
 - Rios e lagoas seguram o carro; as pontes ficam livres.
@@ -158,9 +158,9 @@ route and do not stop at bus stops. There are no pedestrians, and vehicles other
 
 ## Hand-modelled buildings
 
-`web/sites.js` holds ten buildings modelled by hand. Footprints come from OpenStreetMap; heights, proportions, colours
-and ornaments were judged by eye from Wikimedia Commons photos (listed in `CREDITOS.md`, not shipped with the game).
-Parts that no photo shows are plain or repeat the visible side.
+`web/sites.js` holds ten buildings modelled by hand, and `web/churches.js` eight churches. Footprints come from
+OpenStreetMap; heights, proportions, colours and ornaments were judged by eye from Wikimedia Commons photos (listed in
+`CREDITOS.md`, not shipped with the game). Parts that no photo shows are plain or repeat the visible side.
 
 | Building | Group name | Photos from | Worth knowing |
 |---|---|---|---|
@@ -174,10 +174,19 @@ Parts that no photo shows are plain or repeat the visible side.
 | José de Alencar Theatre | `teatro` | 2015–2025 | Includes the iron-and-glass inner façade; the annex next door stays generic |
 | Museum of Image and Sound (MIS) | `mis` | 2023 | New annex and the Fausto Cabral house |
 | Old Mucuripe Lighthouse | `farol` | 2006, 2016 | Painted as in 2006, before it fell into disrepair |
+| Pequeno Grande Church | `pequeno` | 2007–2025 | The chancel end is guesswork |
+| Christ the King Church | `cristorei` | 2025 | Only the front is known from photos |
+| Carmo Church | `carmo` | 2015–2025 | Transept and chancel follow the footprint; their look is guesswork |
+| Bom Jesus dos Aflitos Church, Parangaba | `bomjesus` | 2007–2025 | Painted in yellow, as in the recent photos; it was once blue |
+| Our Lady of the Conception, Messejana | `messejana` | 2025 | Includes the yellow jubilee banners; the long sides are guesswork |
+| Our Lady of the Navigators | `navegantes` | 2012 | |
+| Sacred Heart Sanctuary | `coracao` | 2015–2025 | The dome was sized from a single side view; transept and chancel are guesswork |
+| São Vicente de Paulo Church | `saovicente` | 2015–2025 | Only the front is known from photos |
 
 To add one: list its OSM ids in `MODELOS` (`tools/convert.py`), which drops the generic volume and sends the outline to
-`base.json.gz` under `sites`; write a function in `web/sites.js` that returns a named group; add its photos to `marcos`
-in `tools/fachadas.json`; and give it a row in `SITES` in `tests/drive.py`. Shared shapes live in `web/pieces.js`.
+`base.json.gz` under `sites`; write a function in `web/sites.js` (or `web/churches.js`) that returns a named group; add
+its photos to `marcos` in `tools/fachadas.json`; and give it a row in `SITES` in `tests/drive.py`. Shared shapes live in
+`web/pieces.js`.
 
 ## Fachadas conferidas em foto
 
