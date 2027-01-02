@@ -767,7 +767,21 @@
 "478462213": {"nome": "Estação Conjunto Ceará", "cor": "#cfd0ca", "estilo": "cobertura", "foto": "Estação Conjunto Ceará 01.jpg"},
 "478462208": {"nome": "Estação Padre Andrade", "cor": "#cfd0ca", "estilo": "cobertura", "foto": "Estação Padre Andrade 01.jpg"},
 "478462212": {"nome": "Estação Jurema", "cor": "#cfd0ca", "estilo": "cobertura", "foto": "Estação Jurema.jpg"},
-"409012089": {"nome": "Estação Esperança", "cor": "#cfd0ca", "estilo": "cobertura", "foto": "Estação Esperança.jpg"}
+"409012089": {"nome": "Estação Esperança", "cor": "#cfd0ca", "estilo": "cobertura", "foto": "Estação Esperança.jpg"},
+"1144523938": {"nome": "Torre oliva ao lado da vinho, Meireles", "cor": "#8b7f6a", "estilo": "janela", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1144524992": {"nome": "Prédio salmão, Meireles", "cor": "#c98a6e", "estilo": "varanda", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1144523921": {"nome": "Torre marrom de faixas brancas, Meireles", "cor": "#8a6a66", "telhado": "#5d4450", "estilo": "faixa", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1144524854": {"nome": "Torre vinho-escura de faixas claras, Meireles", "cor": "#744a4c", "estilo": "faixa", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1144523450": {"nome": "Prédio marrom de varandas, Meireles", "cor": "#8a6a5c", "estilo": "varanda", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1218913483": {"nome": "Torre pêssego atrás do Bourbon", "cor": "#c08d78", "estilo": "varanda", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1218913404": {"nome": "Prédio branco e vinho, Meireles", "cor": "#cfc7cc", "telhado": "#8c4f63", "estilo": "faixa", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1218913796": {"nome": "Torre branca esverdeada, Meireles", "cor": "#ccd4d0", "estilo": "faixa", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"14748660": {"nome": "Igreja de Nossa Senhora da Saúde, Mucuripe", "cor": "#dcdad8", "telhado": "#b5563a", "estilo": "igreja", "foto": "Mucuripe 001.jpg"},
+"1107482335": {"nome": "Escola José Ramos Torres de Melo", "cor": "#e0c3a4", "telhado": "#c2643c", "estilo": "janela", "andares": 3, "foto": "Mucuripe 001.jpg"},
+"1107482324": {"nome": "Capela do cemitério do Mucuripe", "cor": "#d6c79e", "telhado": "#b9613c", "estilo": "igreja", "foto": "Mucuripe 001.jpg"},
+"1107481697": {"nome": "Casa da esquina do cemitério, Mucuripe", "cor": "#e6e3dc", "telhado": "#b9613c", "estilo": "casa", "foto": "Mucuripe 001.jpg"},
+"15708001": {"nome": "FEAAC, bloco didático", "cor": "#c27c66", "estilo": "faixa", "foto": "FEAAC - Bloco 3.jpg"},
+"16606632": {"nome": "Prédio cinza baixo atrás do Bourbon", "cor": "#a9a8a8", "estilo": "predinho", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"}
 },
 "torres": [
 {"nome": "Igreja do Carmo (torre)", "em": [-3.732214, -38.52969], "lado": [5, 5], "giro": 71.4, "altura": 20, "andares": 4, "estilo": "igreja", "cor": "#f3f3f1", "ponta": ["domo", 4.5, "#e9e9e6"], "foto": "Igreja do Carmo (Fortaleza) 01.jpg"},
@@ -789,7 +803,8 @@
 {"nome": "Torre de vidro verde da Aldeota (leste)", "em": [-3.735896, -38.489958], "lado": [32, 26], "giro": -18, "altura": 80, "andares": 24, "estilo": "faixa", "cor": "#3f7c82", "foto": "Fortaleza, Brazil (4).jpg"},
 {"nome": "Torre de vidro verde da Aldeota (oeste)", "em": [-3.736303, -38.490498], "lado": [34, 26], "giro": -18, "altura": 80, "andares": 24, "estilo": "faixa", "cor": "#3f7c82", "foto": "Fortaleza, Brazil (4).jpg"},
 {"nome": "Torre laranja e branca do Dionísio Torres (coluna)", "em": [-3.749081, -38.498693], "lado": [13.2, 7], "giro": -18, "altura": 87, "andares": 1, "estilo": "liso", "cor": "#dc7d2e", "foto": "Dionísio Torres - panoramio.jpg"},
-{"nome": "ibis budget Fortaleza Praia de Iracema", "em": [-3.723217, -38.515181], "lado": [35, 17], "giro": 31, "altura": 49, "andares": 14, "estilo": "janela", "cor": "#dfe3e8", "foto": "Vista de Fortaleza, 2021.jpg"}
+{"nome": "ibis budget Fortaleza Praia de Iracema", "em": [-3.723217, -38.515181], "lado": [35, 17], "giro": 31, "altura": 49, "andares": 14, "estilo": "janela", "cor": "#dfe3e8", "foto": "Vista de Fortaleza, 2021.jpg"},
+{"nome": "Igreja de Nossa Senhora da Saúde, Mucuripe (torre)", "em": [-3.724691, -38.483914], "lado": [4.6, 4.6], "giro": 0, "altura": 17, "andares": 4, "estilo": "igreja", "cor": "#dcdad8", "ponta": ["agulha", 6, "#e6e4e0"], "foto": "Mucuripe 001.jpg"}
 ],
 "marcos": [
 {"nome": "Arena Castelão (modelo próprio)", "fotos": ["Fortaleza Arena.jpg", "Arena Castelão 12.jpg", "Arena Castelão 14.jpg", "Castelão Arena (6).jpg", "Castelão Arena (7).jpg"]},
