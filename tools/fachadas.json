@@ -94,8 +94,8 @@
 "1218913969": {"nome": "Torre branca de topo curvo", "cor": "#eef0f0", "estilo": "faixa", "torre": true, "foto": "Praia do Meireles 06.jpg"},
 "1218913574": {"nome": "Torre bege atrás do Praiano", "cor": "#c9b48a", "estilo": "faixa", "torre": true, "foto": "Praia do Meireles 06.jpg"},
 "1218913491": {"nome": "Prédio cinza de varandas laranja", "cor": "#9aa6b2", "estilo": "varanda", "foto": "Praia do Meireles 06.jpg"},
-"1218913476": {"nome": "Torre de varandas verde-água, Meireles", "cor": "#8fb0ab", "estilo": "varanda", "foto": "Bairro Meireles 01.jpg"},
-"1218913526": {"nome": "Torre branca atrás do São Luiz, Meireles", "cor": "#dfe2e4", "estilo": "faixa", "foto": "Bairro Meireles 01.jpg"},
+"1218913476": {"nome": "Torre de faixas brancas e topo amarelo, Meireles", "cor": "#d8dadd", "telhado": "#a89a4c", "estilo": "faixa", "foto": "Beira-Mar de Fortaleza (06).jpg"},
+"1218913526": {"nome": "Torre marrom de faixas claras atrás do Oásis, Meireles", "cor": "#b8a9a6", "estilo": "faixa", "foto": "Beira-Mar de Fortaleza (06).jpg"},
 "1218913808": {"nome": "Torre branca da Beira-Mar", "cor": "#ebebe8", "estilo": "faixa", "torre": true, "foto": "Praia do Meireles.jpg"},
 "1218913418": {"nome": "Torre de malha branca", "cor": "#dcddda", "estilo": "grade", "torre": true, "foto": "Praia do Meireles.jpg"},
 "1218913557": {"nome": "Torre creme e dourada", "cor": "#e3cf9a", "estilo": "grade", "torre": true, "foto": "Praia do Meireles.jpg"},
@@ -794,7 +794,11 @@
 "1169925131": {"nome": "Prédio claro de colunas, Centro", "cor": "#cfccc4", "estilo": "janela", "foto": "JADEQUEIROZ DRAGAO DO MAR FORTALEZA CE (40209562125).jpg"},
 "1170435429": {"nome": "Edifício Portugal", "cor": "#d3d9d9", "telhado": "#5b757a", "estilo": "faixa", "foto": "JADEQUEIROZ DRAGAO DO MAR FORTALEZA CE (40209562125).jpg"},
 "1169923942": {"nome": "Prédio branco e marrom perto do Mercado Central", "cor": "#d8d4d0", "telhado": "#6f534c", "estilo": "janela", "foto": "JADEQUEIROZ DRAGAO DO MAR FORTALEZA CE (40209562125).jpg"},
-"15829074": {"nome": "Edifício Paraguaçu", "cor": "#b9bcbb", "estilo": "faixa", "foto": "JADEQUEIROZ DRAGAO DO MAR FORTALEZA CE (40209562125).jpg"}
+"15829074": {"nome": "Edifício Paraguaçu", "cor": "#b9bcbb", "estilo": "faixa", "foto": "JADEQUEIROZ DRAGAO DO MAR FORTALEZA CE (40209562125).jpg"},
+"1218914025": {"nome": "Torre salmão atrás do Luzeiros, Meireles", "cor": "#c6836f", "estilo": "faixa", "foto": "Beira-Mar de Fortaleza (06).jpg"},
+"1218914009": {"nome": "Prédio branco de faixas atrás do Luzeiros, Meireles", "cor": "#dcdfe0", "estilo": "faixa", "foto": "Beira-Mar de Fortaleza (06).jpg"},
+"1221033800": {"nome": "Edifício Excelsior", "cor": "#b0705c", "estilo": "varanda", "ponta": ["quatro_aguas", 8, "#4fb59c"], "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"},
+"1144523455": {"nome": "Torre bege alta atrás do Oásis, Meireles", "cor": "#cdc4b3", "estilo": "varanda", "foto": "JADEQUEIROZ FEIRINHA BEIRA MAR FORTALEZA CE (27231367638).jpg"}
 },
 "torres": [
 {"nome": "Igreja do Carmo (torre)", "em": [-3.732214, -38.52969], "lado": [5, 5], "giro": 71.4, "altura": 20, "andares": 4, "estilo": "igreja", "cor": "#f3f3f1", "ponta": ["domo", 4.5, "#e9e9e6"], "foto": "Igreja do Carmo (Fortaleza) 01.jpg"},
